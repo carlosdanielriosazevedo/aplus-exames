@@ -334,7 +334,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
 
     return <Shell className="wideStudentShell trainingSetupPage">
       <p className="eyebrow">TREINO LIVRE</p><h1>O que queres praticar?</h1>
-      <details className="progressHelp"><summary>ⓘ Conta para o meu Domínio?</summary><div className="notice"><span>Não diretamente: o Treino Livre serve para praticar. Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</span></div></details>
+      <details className="progressHelp"><summary>ⓘ Conta para o meu Domínio?</summary><div className="notice"><span><b>Não sobe nem desce diretamente o teu Domínio.</b> O Treino Livre serve para praticar. Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</span></div></details>
 
       <h3>1. Ano</h3><div className="chips yearSelector" aria-label="Escolher ano para praticar Português">{SCHOOL_YEARS.map(year=><button type="button" key={year} className={practiceYear===year?"sel":""} aria-pressed={practiceYear===year} onClick={()=>{setPracticeYear(year);setPracticeDomain("leitura");setPracticeCompetencyId("pt-leitura-informacao");setPracticeLiteraryWorkId(null)}}>{year}</button>)}</div>
 

@@ -1706,7 +1706,7 @@ function Train({s,setS,go,start,resumePending}){
 
   return <Shell className="wideStudentShell trainingSetupPage">
     <p className="eyebrow">TREINO LIVRE</p><h1>O que queres praticar?</h1>
-    <details className="progressHelp"><summary>ⓘ Conta para o meu Domínio?</summary><div className="notice"><span>Não diretamente: o Treino Livre serve para praticar. Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</span></div></details>
+    <details className="progressHelp"><summary>ⓘ Conta para o meu Domínio?</summary><div className="notice"><span><b>Não sobe nem desce diretamente o teu Domínio.</b> O Treino Livre serve para praticar. Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</span></div></details>
 
     <h3>1. Ano</h3><div className="chips yearSelector">{["10.º","11.º","12.º"].map(y=><button key={y} className={year===y?"sel":""} onClick={()=>changeYear(y)}>{y}</button>)}</div>
     <h3>2. Tema</h3><div className="themeGrid">{themes.map(t=>{
