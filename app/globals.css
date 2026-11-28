@@ -2207,3 +2207,7 @@ html body .panel .back,html body .panel>.back,html body .trainingSetupPage .back
 @media(max-width:760px){
   html body .panel:has(>.back:first-child){padding-top:max(8px,env(safe-area-inset-top))}
 }
+
+/* Ecrãs com menu inferior: o menu já permite sair, o «Voltar» só ocupava espaço. */
+html body .panel:has(.studentNav)>.back{display:none}
+.examCode{font-size:.5em;font-weight:700;color:var(--app-muted,#687489);letter-spacing:0}

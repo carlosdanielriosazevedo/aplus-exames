@@ -1706,7 +1706,7 @@ function Train({s,setS,go,start,resumePending}){
 
   return <Shell className="wideStudentShell trainingSetupPage">
     <p className="eyebrow">TREINO LIVRE</p><h1>O que queres praticar?</h1>
-    <p className="muted">O Treino Livre serve para praticar. <b>Não sobe nem desce diretamente o teu Domínio.</b> Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</p>
+    <details className="progressHelp"><summary>ⓘ Conta para o meu Domínio?</summary><div className="notice"><span>Não diretamente: o Treino Livre serve para praticar. Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</span></div></details>
 
     <h3>1. Ano</h3><div className="chips yearSelector">{["10.º","11.º","12.º"].map(y=><button key={y} className={year===y?"sel":""} onClick={()=>changeYear(y)}>{y}</button>)}</div>
     <h3>2. Tema</h3><div className="themeGrid">{themes.map(t=>{
@@ -1954,18 +1954,16 @@ function Exams({s,go,startMini,resumePending}){
   const miniConstructed=miniQuestions.filter(isConstructedResponse).length;
   const miniSelection=miniQuestions.length-miniConstructed;
   const miniYears=[...new Set(miniQuestions.map(q=>theme(q.themeId)?.year).filter(Boolean))];
-  return <Shell className="wideStudentShell examHub"><StudentTop s={s} go={go}/><div className="sectionIntro"><p className="eyebrow">EXAMES</p><h1>Matemática A · 635</h1></div>
-    <ApronsoNudge pose="crossed" tone="dark">Aqui não dou pistas durante as perguntas. No fim, volto para te ajudar a perceber o resultado.</ApronsoNudge>
+  return <Shell className="wideStudentShell examHub"><StudentTop s={s} go={go}/><div className="sectionIntro"><h1>Exames <small className="examCode">· prova 635</small></h1></div>
     <FriendsBetaDisclaimer s={s} compact/>
     {pausedExamDraft&&<div className="pausedSession"><div><PausedActivityEyebrow kind={pausedExamDraft.kind}/><b>{pausedExamDraft.kind==="mini_exam"?"Mini-exame de Matemática A":pausedExamDraft.kind==="training"?"Treino Livre de Matemática A":pausedExamDraft.kind==="diagnostic"?"Diagnóstico de Matemática A":(pausedExamDraft.plan?.focus||"Missão de hoje")}</b><div className="missionCardMeta"><PausedSessionMeta position={pausedExamDraft.kind==="training"?pausedPosition(pausedExamDraft.i,pausedExamDraft.questions?.length):null}/></div></div><button onClick={()=>resumePending?resumePending():go(draftScreen(pausedExamDraft)||"home")}>Continuar sessão</button></div>}
-    {pausedExamDraft&&<p className="pausedSessionNote">Tens um Mini-exame a meio. Continua-o antes de começares outro.</p>}
     <button className="exam examAction" disabled={!miniReady||!!pausedExamDraft} onClick={()=>miniReady&&!pausedExamDraft&&startMini()}>
       <div><b>⚡ Mini-exame misto</b><span>{miniReady?`${miniSelection} seleção + ${miniConstructed} construção · ~25–30 min · ${miniYears.join(" · ")}`:`${miniAvailable}/${MATH_MINI_EXAM_QUESTIONS} questões elegíveis neste modo`}</span></div><strong>{miniReady&&!pausedExamDraft?"Começar →":"🔒"}</strong>
     </button>
     {!miniReady&&<div className="notice warning"><b>Mini-exame protegido</b><span>O motor não encontrou perguntas elegíveis suficientes para completar este Mini-exame de 12 itens segundo o estado editorial atual. Não completa a prova com conteúdo não aprovado só para atingir o número pretendido.</span></div>}
     {last&&<div className="lastExam"><div><small>ÚLTIMO MINI-EXAME</small><b>{examScoreLabel(last)}</b></div><span>{last.earnedPoints!==undefined?`${String(last.earnedPoints).replace(".",",")}/${last.maxPoints} pontos${last.reviewRequired?" confirmados":""}`:`${last.correctCount}/${last.total} corretas`}</span></div>}
     <p className="examSoon">🔒 Em breve: Exame Completo e exames oficiais.</p>
-    <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não há feedback pergunta a pergunta: o resultado só aparece no fim e conta mais para o teu plano do que uma Missão. Não é uma previsão da tua nota no Exame Nacional.</span></div></details><StudentNav active="train" go={go}/>
+    <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não dou pistas durante as perguntas; no fim, vês o resultado e revês as respostas. Não há feedback pergunta a pergunta: o resultado só aparece no fim e conta mais para o teu plano do que uma Missão. Não é uma previsão da tua nota no Exame Nacional.</span></div></details><StudentNav active="train" go={go}/>
   </Shell>
 }
 

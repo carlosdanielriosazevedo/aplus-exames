@@ -30,9 +30,8 @@ export default function PortugueseLearnPanel({schoolYear="12.º"}){
   }));
 
   return <section id="portugueseLearn" className="progressDetails" aria-label="Rever matéria de Português">
-    <div className="sectionIntro"><p className="eyebrow">REVER MATÉRIA</p><h1>Português, organizado para compreender, interpretar e responder melhor.</h1></div>
-    <p className="muted">Escolhe uma unidade e segue um percurso contínuo: começa pela visão global, avança pela leitura orientada e pelos exemplos e termina com aquilo que tens mesmo de reter e evitar.</p>
-    <div className="notice"><b>Modo de estudo</b><span>Aqui não há perguntas, pontuação nem avaliação. Usa este espaço para organizar as ideias; quando quiseres testar se as consegues aplicar num texto novo, volta a “Treinar” e escolhe “Praticar”.</span></div>
+    <div className="sectionIntro"><h1>Rever matéria</h1></div>
+      <details className="progressHelp"><summary>ⓘ Modo de estudo: como funciona</summary><div className="notice"><span>Aqui não há perguntas, pontuação nem avaliação. Usa este espaço para organizar as ideias; quando quiseres testar se as consegues aplicar num texto novo, volta a “Treinar” e escolhe “Praticar”. Escolhe uma unidade e segue um percurso contínuo: começa pela visão global, avança pela leitura orientada e pelos exemplos e termina com aquilo que tens mesmo de reter e evitar.</span></div></details>
     {yearRow&&(!unit?<ReviewMatterNavigator
       years={navigationYears}
       selectedYear={year}

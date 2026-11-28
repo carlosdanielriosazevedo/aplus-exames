@@ -32,9 +32,8 @@ export default function MathReviewMatter({s,go}){
   return <Shell className="wideStudentShell reviewStudyPage">
     <StudentTop s={s} go={go}/>
     <section className="progressDetails" aria-label="Rever matéria de Matemática A">
-      <div className="sectionIntro"><p className="eyebrow">REVER MATÉRIA</p><h1>Matemática A, organizada para perceber antes de praticar.</h1></div>
-      <p className="muted">Escolhe uma matéria e segue um percurso com princípio, desenvolvimento e consolidação: primeiro compreendes as ideias, depois acompanhas exemplos e, no fim, fixas o essencial e os erros a evitar.</p>
-      <div className="notice"><b>Modo de estudo</b><span>Aqui não há perguntas, pontuação nem avaliação. Lê ao teu ritmo; quando quiseres confirmar que consegues aplicar a matéria sem apoio, volta a “Treinar” e escolhe “Praticar”.</span></div>
+      <div className="sectionIntro"><h1>Rever matéria</h1></div>
+      <details className="progressHelp"><summary>ⓘ Modo de estudo: como funciona</summary><div className="notice"><span>Aqui não há perguntas, pontuação nem avaliação. Lê ao teu ritmo; quando quiseres confirmar que consegues aplicar a matéria sem apoio, volta a “Treinar” e escolhe “Praticar”. Escolhe uma matéria e segue um percurso com princípio, desenvolvimento e consolidação: primeiro compreendes as ideias, depois acompanhas exemplos e, no fim, fixas o essencial e os erros a evitar.</span></div></details>
       {!selected?<ReviewMatterNavigator
         years={SCHOOL_YEARS}
         selectedYear={year}
