@@ -61,7 +61,8 @@ assert.match(page,/friendsBetaInfo/);
 assert.match(page,/Informação do teste/);
 assert.match(page,/className="progressDetails"/);
 assert.match(page,/className="progressHelp"><summary>ⓘ Como interpretar o teu progresso<\/summary>[\s\S]*?Domínio ≠ Certeza do Apronso[\s\S]*?Variantes não contam/);
-assert.ok((page.match(/<ApronsoNudge/g)||[]).length>=1,"O Apronso deve acompanhar ecrãs onde acrescenta orientação útil, sem repetir a interface.");
+// Product owner (2026-11-28): sem caixas do Apronso com texto; o Apronso fica nos títulos e nos momentos-chave.
+assert.match(page,/mobileHeadingApronso/u,"O Apronso deve continuar presente nos títulos dos ecrãs do aluno.");
 assert.match(studyModeHub,/<Apronso className="mobileHeadingApronso" pose="(?:welcome|books)"/u,"O Apronso deve acompanhar o título do hub partilhado, sem cartão duplicado.");
 assert.match(page,/Índice parcial[\s\S]*?O índice não prevê a tua nota de exame\./);
 assert.match(chrome,/function StudySessionHeader[\s\S]*?className="focusTop sessionTop"[\s\S]*?className="focusTrack"/);

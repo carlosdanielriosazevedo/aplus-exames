@@ -48,7 +48,7 @@ assert.match(portugueseSubject,/if\(!session&&view==="train"\)return[\s\S]{0,260
 // 2026-11-21: o Apronso do Progresso passou para o topo (igual nas três disciplinas e aos outros separadores).
 assert.match(portugueseSubject,/<Apronso className="mobileHeadingApronso" pose="progress" alt="Apronso acompanha o teu progresso"\/>/u,"o progresso de Português deve reutilizar o mesmo Apronso e dimensionamento de Matemática A");
 assert.match(globalCss,/\.divisionBadge\{display:flex;flex-direction:column;align-items:center;justify-content:center\}/u,"o cartão semanal de XP deve centrar verticalmente medalha, divisão e XP");
-assert.match(learnPanel,/REVER MATÉRIA/u,"o ecrã dedicado deve usar a nomenclatura Rever matéria");
+assert.match(learnPanel,/REVER MATÉRIA|<h1>Rever matéria<\/h1>/u,"o ecrã dedicado deve usar a nomenclatura Rever matéria");
 assert.match(learnPanel,/SCHOOL_YEARS/u,"Rever matéria deve permitir consultar explicitamente os três anos do secundário");
 assert.match(learnPanel,/unit\.connections\?\.length\?unit\.connections:unit\.keyPoints\|\|\[\]\)\.map/u,"cada unidade de Aprender deve apresentar pontos essenciais acionáveis");
 assert.doesNotMatch(learnPanel,/onPractice|startPractice|trainingRun|go\("training/u,"Rever matéria de Português deve ser estudo passivo, sem iniciar treino");

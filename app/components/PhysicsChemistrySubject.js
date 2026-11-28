@@ -372,7 +372,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   if(view==="train")return <Shell className="wideStudentShell trainHub">{sharedTop}<StudyModeHub subjectId={SUBJECT_ID} go={go}/>{sharedNav}</Shell>;
   if(view==="reviewMatter")return <Shell className="wideStudentShell reviewStudyPage">{sharedTop}<PhysicsChemistryLearnPanel schoolYear={currentYear}/>{sharedNav}</Shell>;
 
-  if(view==="exams")return <Shell className="wideStudentShell examHub">{sharedTop}<div className="sectionIntro"><h1>Exames <small className="examCode">· prova 715</small></h1></div>
+  if(view==="exams")return <Shell className="wideStudentShell examHub">{sharedTop}<div className="sectionIntro"><div className="mobileMainTitle"><h1>Exames <small className="examCode">· prova 715</small></h1><Apronso className="mobileHeadingApronso" pose="crossed" alt=""/></div></div>
     {examDrafts.map(({id,title,route,draft})=><div className="pausedSession" key={id}><div><PausedActivityEyebrow kind={draft.review?"review":title.toLowerCase().includes("completo")?"full_exam":"mini_exam"}/><b>{title}</b><div className="missionCardMeta"><PausedSessionMeta position={[draft.review?null:pausedPosition(draft.index||0,draft.itemIds?.length),physicsChemistryDraftAgeLabel(draft.updatedAt)].filter(Boolean).join(" · ")}/></div></div><button onClick={()=>go(route)}>Continuar sessão</button></div>)}
     {examDrafts.length===0&&<div className="trainChoices">
       <button onClick={()=>go("physicsChemistryMini1")}><span>📝</span><div><b>Mini-exame · Modelo 1</b><small>12 itens · 45 min · seleção, construção e suportes científicos</small></div><em>→</em></button>

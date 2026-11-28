@@ -1954,7 +1954,7 @@ function Exams({s,go,startMini,resumePending}){
   const miniConstructed=miniQuestions.filter(isConstructedResponse).length;
   const miniSelection=miniQuestions.length-miniConstructed;
   const miniYears=[...new Set(miniQuestions.map(q=>theme(q.themeId)?.year).filter(Boolean))];
-  return <Shell className="wideStudentShell examHub"><StudentTop s={s} go={go}/><div className="sectionIntro"><h1>Exames <small className="examCode">· prova 635</small></h1></div>
+  return <Shell className="wideStudentShell examHub"><StudentTop s={s} go={go}/><div className="sectionIntro"><div className="mobileMainTitle"><h1>Exames <small className="examCode">· prova 635</small></h1><Apronso className="mobileHeadingApronso" pose="crossed" alt=""/></div></div>
     <FriendsBetaDisclaimer s={s} compact/>
     {pausedExamDraft&&<div className="pausedSession"><div><PausedActivityEyebrow kind={pausedExamDraft.kind}/><b>{pausedExamDraft.kind==="mini_exam"?"Mini-exame de Matemática A":pausedExamDraft.kind==="training"?"Treino Livre de Matemática A":pausedExamDraft.kind==="diagnostic"?"Diagnóstico de Matemática A":(pausedExamDraft.plan?.focus||"Missão de hoje")}</b><div className="missionCardMeta"><PausedSessionMeta position={pausedExamDraft.kind==="training"?pausedPosition(pausedExamDraft.i,pausedExamDraft.questions?.length):null}/></div></div><button onClick={()=>resumePending?resumePending():go(draftScreen(pausedExamDraft)||"home")}>Continuar sessão</button></div>}
     <button className="exam examAction" disabled={!miniReady||!!pausedExamDraft} onClick={()=>miniReady&&!pausedExamDraft&&startMini()}>

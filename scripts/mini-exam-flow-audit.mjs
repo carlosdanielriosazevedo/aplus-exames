@@ -108,7 +108,7 @@ assert.deepEqual(recovered.draft.answers.slice(0,3),answers.slice(0,3),"As respo
 assert.equal(draftScreen(recovered.draft),"miniExamRun");
 
 const page=readFileSync(new URL("../app/clientApp.js",import.meta.url),"utf8");
-assert.match(page,/<div className="sectionIntro"><h1>Exames <small className="examCode">· prova 635<\/small><\/h1><\/div>/u,"a área de Matemática A deve usar o mesmo cabeçalho de Exames das restantes disciplinas.");
+assert.match(page,/<div className="sectionIntro"><div className="mobileMainTitle"><h1>Exames <small className="examCode">· prova 635<\/small><\/h1><Apronso className="mobileHeadingApronso" pose="crossed" alt=""\/><\/div><\/div>/u,"a área de Matemática A deve usar o mesmo cabeçalho de Exames das restantes disciplinas.");
 assert.match(page,/Exame Completo/u,"a prova longa deve usar a nomenclatura Exame Completo.");
 assert.match(page,/\{pausedExamDraft&&<div className="pausedSession"><div><PausedActivityEyebrow kind=\{pausedExamDraft\.kind\}\/>/u,"uma sessão em pausa (Mini-exame ou outra) deve ficar visível na própria área de Exames.");
 assert.match(page,/disabled=\{!miniReady\|\|!!pausedExamDraft\}/u,"com outra sessão a meio, «Começar» não pode abrir essa sessão em silêncio (2026-11-22).");

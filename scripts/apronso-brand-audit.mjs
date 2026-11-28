@@ -40,7 +40,8 @@ assert.match(parityCss,/\.diagApronsoHero>\.apronso\{[\s\S]*?position:absolute;[
 assert.match(parityCss,/\.learnIntro::after\{[\s\S]*?background:url\('\/mascot\/apronso-welcome\.webp'\)/u,"Apronso deve continuar integrado no Aprender.");
 assert.match(parityCss,/\.progressPage \.progressHero>\.apronso\{[\s\S]*?position:absolute;/u,"Apronso deve continuar integrado no cartão de Progresso em mobile.");
 
-assert.ok((studentSurfaces.match(/<ApronsoNudge/g)||[]).length>=3,"Apronso must remain on useful shared student surfaces without duplicating nearby UI copy");
+// Product owner (2026-11-28): sem caixas do Apronso com texto; o Apronso fica nos títulos e nos momentos-chave.
+assert.ok((studentSurfaces.match(/mobileHeadingApronso/g)||[]).length>=3,"Apronso must remain on shared student surfaces (heading placement)");
 assert.match(studyModeHub,/<Apronso className="mobileHeadingApronso" pose="(?:welcome|books)"/u,"O Apronso deve acompanhar o título do hub partilhado, sem cartão duplicado.");
 assert.match(portuguese,/Apronso acompanha o teu progresso/u,"Português deve manter Apronso no Progresso.");
 assert.match(fqa,/Apronso acompanha o teu progresso/u,"FQ A deve manter Apronso no Progresso.");
