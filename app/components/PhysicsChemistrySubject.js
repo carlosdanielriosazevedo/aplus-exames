@@ -346,7 +346,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     const levelLabel={auto:"Adaptado ao meu nível",basic:"Básico",mid:"Intermédio",adv:"Avançado",challenge:"Desafio"}[practiceLevel];
     return <Shell className="wideStudentShell trainingSetupPage">
       <p className="eyebrow">TREINO LIVRE</p><h1>O que queres praticar?</h1>
-      <p className="muted">O Treino Livre serve para praticar. <b>Não sobe nem desce diretamente o teu Domínio.</b> Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</p>
+      <details className="progressHelp"><summary>ⓘ Conta para o meu Domínio?</summary><div className="notice"><span><b>Não sobe nem desce diretamente o teu Domínio.</b> O Treino Livre serve para praticar. Um bom desempenho pode gerar um sinal para confirmar mais tarde numa Missão ou Exame.</span></div></details>
 
       <h3>1. Ano</h3><div className="chips yearSelector">{SCHOOL_YEARS.map(year=><button type="button" key={year} className={practiceYear===year?"sel":""} onClick={()=>{const firstDomain=allDomainIdsForYear(year)[0]||null;setPracticeYear(year);setPracticeDomain(firstDomain);setPracticeSubtopic(firstDomain?physicsChemistrySubtopicsForDomain(firstDomain)[0]?.id||null:null)}}>{year}</button>)}</div>
 
@@ -372,15 +372,14 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   if(view==="train")return <Shell className="wideStudentShell trainHub">{sharedTop}<StudyModeHub subjectId={SUBJECT_ID} go={go}/>{sharedNav}</Shell>;
   if(view==="reviewMatter")return <Shell className="wideStudentShell reviewStudyPage">{sharedTop}<PhysicsChemistryLearnPanel schoolYear={currentYear}/>{sharedNav}</Shell>;
 
-  if(view==="exams")return <Shell className="wideStudentShell examHub">{sharedTop}<div className="sectionIntro"><p className="eyebrow">EXAMES</p><h1>Física e Química A · 715</h1></div>
-    <ApronsoNudge pose="crossed" tone="dark">Aqui não dou pistas durante as perguntas. No fim, voltamos à prova para rever as tuas respostas.</ApronsoNudge>
+  if(view==="exams")return <Shell className="wideStudentShell examHub">{sharedTop}<div className="sectionIntro"><div className="mobileMainTitle"><h1>Exames <small className="examCode">· prova 715</small></h1><Apronso className="mobileHeadingApronso" pose="crossed" alt=""/></div></div>
     {examDrafts.map(({id,title,route,draft})=><div className="pausedSession" key={id}><div><PausedActivityEyebrow kind={draft.review?"review":title.toLowerCase().includes("completo")?"full_exam":"mini_exam"}/><b>{title}</b><div className="missionCardMeta"><PausedSessionMeta position={[draft.review?null:pausedPosition(draft.index||0,draft.itemIds?.length),physicsChemistryDraftAgeLabel(draft.updatedAt)].filter(Boolean).join(" · ")}/></div></div><button onClick={()=>go(route)}>Continuar sessão</button></div>)}
-    {examDrafts.length>0&&<p className="pausedSessionNote">Tens uma prova a meio. Continua-a antes de começares outra.</p>}
     {examDrafts.length===0&&<div className="trainChoices">
       <button onClick={()=>go("physicsChemistryMini1")}><span>📝</span><div><b>Mini-exame · Modelo 1</b><small>12 itens · 45 min · seleção, construção e suportes científicos</small></div><em>→</em></button>
       <button onClick={()=>go("physicsChemistryMini2")}><span>🧪</span><div><b>Mini-exame · Modelo 2</b><small>12 itens · 45 min · combinação diferente de 10.º e 11.º</small></div><em>→</em></button>
       <button onClick={()=>go("physicsChemistryExam")}><span>⏱️</span><div><b>Exame Completo · 715</b><small>23 itens · 200 pontos · 120 min + 30 min de tolerância</small></div><em>→</em></button>
-    </div>}{sharedNav}</Shell>;
+    </div>}
+    <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não dou pistas durante as perguntas; no fim, vês o resultado e revês as respostas. O Exame Completo segue a estrutura 15 obrigatórios + 8 opcionais, contando os 4 melhores opcionais.</span></div></details>{sharedNav}</Shell>;
 
   if(view==="progress"){
     const rows=PHYSICS_CHEMISTRY_A_DOMAINS.map(domain=>{

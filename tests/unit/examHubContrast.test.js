@@ -16,9 +16,12 @@ describe("exam hub Apronso contrast",()=>{
     ["Matemática A",math],
     ["Português",portuguese],
     ["Física e Química A",physicsChemistry]
-  ])("keeps the shared exam hub callout in %s",(_subject,source)=>{
+  ])("keeps the exam rules one tap away in %s",(_subject,source)=>{
     expect(source).toContain("examHub");
-    // Pose «braços cruzados» no modo exame (sem pistas), pedido do product owner em 2026-11-21.
-    expect(source).toContain('ApronsoNudge pose="crossed" tone="dark"');
+    // Product owner (2026-11-28): sem caixa do Apronso no ecrã de exames; a regra
+    // «sem pistas durante as perguntas» fica em «Como funciona um exame?».
+    expect(source).not.toContain('ApronsoNudge pose="crossed" tone="dark">Aqui não dou pistas');
+    expect(source).toContain("ⓘ Como funciona um exame?");
+    expect(source).toContain("Não dou pistas durante as perguntas");
   });
 });

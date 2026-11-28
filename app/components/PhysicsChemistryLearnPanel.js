@@ -51,9 +51,8 @@ export default function PhysicsChemistryLearnPanel({schoolYear="11.º"}){
   }));
 
   return <section className="progressDetails" aria-label="Rever matéria de Física e Química A">
-    <div className="sectionIntro"><p className="eyebrow">REVER MATÉRIA</p><h1>Física e Química A, organizada para compreender antes de calcular.</h1></div>
-    <p className="muted">Escolhe um domínio e segue um percurso coerente: conceitos primeiro, relações e exemplos depois, trabalho experimental quando aplicável e, no fim, uma consolidação do que tens mesmo de saber fazer.</p>
-    <div className="notice"><b>Modo de estudo</b><span>Aqui não há perguntas, pontuação nem avaliação. Usa este espaço para organizar conceitos e métodos; quando quiseres testar a aplicação sem apoio, volta a “Treinar” e escolhe “Praticar”.</span></div>
+    <div className="sectionIntro"><h1>Rever matéria</h1></div>
+      <details className="progressHelp"><summary>ⓘ Modo de estudo: como funciona</summary><div className="notice"><span>Aqui não há perguntas, pontuação nem avaliação. Usa este espaço para organizar conceitos e métodos; quando quiseres testar a aplicação sem apoio, volta a “Treinar” e escolhe “Praticar”. Escolhe um domínio e segue um percurso coerente: conceitos primeiro, relações e exemplos depois, trabalho experimental quando aplicável e, no fim, uma consolidação do que tens mesmo de saber fazer.</span></div></details>
     {!selected?<ReviewMatterNavigator
       years={navigationYears}
       selectedYear={year}

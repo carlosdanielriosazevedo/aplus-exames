@@ -31,7 +31,7 @@ for(const [pattern,label] of [
   [/function MiniExamCompletedReview\(/u,"revisão"],
   [/function Progress\(/u,"Progresso"]
 ]) assert.match(math,pattern,`Matemática A RC: ${label} must remain wired.`);
-assert.match(math,/EXAMES/u,"Matemática A RC: Exames hub must remain available.");
+assert.match(math,/EXAMES|<h1>Exames /u,"Matemática A RC: Exames hub must remain available.");
 assert.match(math,/Exame Completo/u,"Matemática A RC: Exame Completo must remain available.");
 
 // Português: same product journey, with its dedicated mini-exam/review implementation.

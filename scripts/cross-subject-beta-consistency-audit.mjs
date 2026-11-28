@@ -12,11 +12,11 @@ assert.doesNotMatch(hub,/<b>Mini-exame<\/b>/u,"o acesso comum não deve sugerir 
 assert.match(copy,/Faz Mini-exames ou um Exame Completo/u,"a descrição comum deve abranger os dois formatos.");
 
 for(const [label,source,code] of [
-  ["Matemática A",math,"Matemática A · 635"],
-  ["Português",portuguese,"Português · 639"],
-  ["FQ A",fqa,"Física e Química A · 715"]
+  ["Matemática A",math,"prova 635"],
+  ["Português",portuguese,"prova 639"],
+  ["FQ A",fqa,"prova 715"]
 ]){
-  assert.match(source,/EXAMES/u,label+": deve identificar a área como Exames.");
+  assert.match(source,/EXAMES|<h1>Exames /u,label+": deve identificar a área como Exames.");
   assert.ok(source.includes(code),label+": deve mostrar disciplina e código da prova.");
   assert.match(source,/examHub/u,label+": deve usar a superfície visual comum de exames.");
 }

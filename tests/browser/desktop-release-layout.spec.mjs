@@ -29,7 +29,7 @@ for(const subjectId of ["math-a","portuguese","physics-chemistry-a"]){
     await page.screenshot({path:`/tmp/audit-desktop/${subjectId}-${width}-${tab}.png`});
    }
    await page.getByRole('button',{name:/Rever matéria/u}).click();
-   await expect(page.getByText('REVER MATÉRIA',{exact:true})).toBeVisible();
+   await expect(page.getByRole('heading',{name:'Rever matéria',exact:true})).toBeVisible();
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
    await page.screenshot({path:`/tmp/audit-desktop/${subjectId}-${width}-Rever.png`});
    await testInfo.attach('Rever matéria',{body:await page.screenshot(),contentType:'image/png'});

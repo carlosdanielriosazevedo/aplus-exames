@@ -6,7 +6,7 @@ const portuguese=readFileSync(new URL("../app/components/PortugueseLearnPanel.js
 const fqa=readFileSync(new URL("../app/components/PhysicsChemistryLearnPanel.js",import.meta.url),"utf8");
 
 for(const [label,source] of [["Matemática A",math],["Português",portuguese],["FQ A",fqa]]){
-  assert.match(source,/REVER MATÉRIA/u,label+": deve identificar claramente o modo Rever matéria.");
+  assert.match(source,/REVER MATÉRIA|<h1>Rever matéria<\/h1>/u,label+": deve identificar claramente o modo Rever matéria.");
   assert.match(source,/Aqui não há perguntas, pontuação nem avaliação/u,label+": Rever matéria deve continuar passivo.");
   assert.match(source,/Modo de estudo/u,label+": deve explicar a diferença entre rever e praticar.");
   assert.match(source,/“Praticar”/u,label+": deve indicar como regressar ao treino ativo.");

@@ -357,3 +357,9 @@ html body .rankingHeadingApronso{animation:none!important;transform:none!importa
   html body .trainHub .trainIntro::after{top:-2px!important;bottom:auto!important}
   html body .rankingDesktopShell .rankingHeadingApronso{top:-2px!important;bottom:auto!important}
 }
+
+/* Exames (2026-11-28): sem caixa do Apronso; fica pequeno ao lado do título, como em Treinar e Progresso. */
+@media(max-width:760px){
+  html body .examHub>.panel>.sectionIntro .mobileMainTitle{display:block!important;position:relative!important;box-sizing:border-box!important;margin:0!important;padding:0 clamp(72px,22vw,94px) 0 0!important;min-height:clamp(64px,19vw,84px)}
+  html body .examHub>.panel>.sectionIntro .mobileHeadingApronso{display:block!important;position:absolute!important;right:0!important;top:-6px!important;margin:0!important;width:clamp(58px,18vw,76px)!important;height:clamp(64px,19vw,84px)!important;object-fit:contain!important;object-position:center bottom!important;pointer-events:none!important}
+}
