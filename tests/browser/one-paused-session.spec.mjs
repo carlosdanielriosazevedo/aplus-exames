@@ -113,7 +113,8 @@ test("Matemática A · Mini-exame a meio: «Começar» fica bloqueado e o cartã
   await openExams(page);
   const card=page.locator(".examHub .pausedSession");
   await expect(card.locator(".pausedActivityEyebrow")).toContainText("MINI-EXAME");
-  await expect(page.locator(".pausedSessionNote")).toContainText("Mini-exame a meio");
+  // 2026-11-28: sem frase repetida; o cartão em pausa e o «Começar» bloqueado chegam.
+  await expect(page.locator(".examHub .pausedSessionNote")).toHaveCount(0);
   await expect(page.getByRole("button",{name:/Mini-exame misto/u})).toBeDisabled();
   await card.getByRole("button",{name:"Continuar sessão",exact:true}).click();
   await expect.poll(()=>examDraft(page).then(d=>d?.session?.sessionId)).toBe("paused-mini");
