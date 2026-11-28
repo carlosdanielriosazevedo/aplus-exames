@@ -2201,3 +2201,9 @@ html body button.secondary.accountOptionButton{display:flex;align-items:center;j
 
 /* Informação escondida com ⓘ: o mesmo aspeto em toda a app (pequeno, cinzento, sem caixa). */
 html body .focusDisclosure>summary,html body .progressHelp>summary,html body .demoRankingDisclosure summary{color:var(--app-muted);font-size:12px;font-weight:800;min-height:32px;padding:0 2px}
+
+/* «Voltar» igual em toda a app: pouco espaço em cima e o mesmo espaço até ao conteúdo. */
+html body .panel .back,html body .panel>.back,html body .trainingSetupPage .back,html body .examHub .back,html body .reviewStudyPage>.panel>.back{display:inline-flex;align-items:center;min-height:40px;margin:0 0 8px;padding:0 4px 0 0}
+@media(max-width:760px){
+  html body .panel:has(>.back:first-child){padding-top:max(8px,env(safe-area-inset-top))}
+}
