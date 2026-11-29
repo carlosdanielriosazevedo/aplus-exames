@@ -11,7 +11,10 @@ const parityCss=readFileSync(new URL("../app/apronso-parity.css",import.meta.url
 // automaticamente para uma missão depois do diagnóstico.
 assert.match(subject,/O teu próximo passo\./u,"FQ A: Aprender deve apresentar um próximo passo claro.");
 assert.match(subject,/Conhecer o teu ponto de partida/u,"FQ A: antes do diagnóstico deve existir um ponto de partida explícito.");
-assert.match(subject,/progress\.diagnosticDone\?"Começar Missão":"Começar diagnóstico"/u,"FQ A: o CTA deve mudar de diagnóstico para missão apenas depois do diagnóstico.");
+// O diagnóstico por fazer é sempre a ação dominante, mesmo com a Missão do dia
+// (global) já feita noutra disciplina (auditoria de lançamento, 2026-11-29).
+assert.match(subject,/!progress\.diagnosticDone\?"Começar diagnóstico":subjectMissionDone\?"Continuar a estudar":"Começar Missão"/u,"FQ A: o CTA deve mudar de diagnóstico para missão apenas depois do diagnóstico.");
+assert.match(subject,/const subjectMissionDone=missionDone&&progress\.diagnosticDone;/u,"FQ A: a Missão global feita não pode esconder o diagnóstico desta disciplina.");
 assert.match(subject,/session\.kind==="diagnostic"\?"Ir para o menu inicial"/u,"FQ A: o fim do diagnóstico deve regressar ao menu inicial.");
 assert.match(subject,/const primaryTarget="home"/u,"FQ A: o diagnóstico não deve abrir Progresso ou Missão automaticamente.");
 

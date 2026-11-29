@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {BrandName,Logo,Shell} from "./chrome";
 import {SECONDARY_EXAM_SUBJECTS} from "../data/subjects";
 import {curriculumSubtopicsForTheme,curriculumSubtopicId} from "../data/curriculumVnext";
@@ -7,6 +7,7 @@ import {currentYearThemes,normalizeTaughtSubtopics} from "../lib/curriculumScope
 import {migrateDailyMission} from "../lib/dailyMission";
 import {recordMilestone} from "../lib/productAnalytics";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
+import {draftList,onboardingDraft,saveOnboardingDraft} from "../lib/onboardingProgress";
 
 const DEFAULT_SUBJECT_ID="math-a";
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
@@ -24,12 +25,19 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
   const subjectSettings=s.subjectSettings?.[activeSubject.id]||{};
   const sharedProfileDone=!editing&&s.onboardingSharedProfileDone===true;
   const onboardingStep=subjectOnboardingStep(s,activeSubject.id);
-  const [p,setP]=useState(()=>({
+  // Recarregar a página a meio do onboarding mantém o que já foi preenchido aqui.
+  const savedDraft=editing?null:onboardingDraft(s,"onboard",activeSubject.id)?.profile;
+  const [p,setProfileDraft]=useState(()=>({
     ...(s.profile||initialProfile),
     recentGrade:subjectSettings.profileConfigured?subjectSettings.recentGrade??"":editing?(s.profile?.recentGrade??""):"",
     examTiming:subjectSettings.profileConfigured?subjectSettings.examTiming||"unsure":editing?(s.profile?.examTiming||"unsure"):suggestedExamTimingForYear(s.profile?.schoolYear,s.profile?.examTiming),
-    goal:subjectGoal(s,activeSubject.id)
+    goal:subjectGoal(s,activeSubject.id),
+    ...(savedDraft&&typeof savedDraft==="object"&&!Array.isArray(savedDraft)?savedDraft:{})
   }));
+  function setP(next){
+    setProfileDraft(next);
+    if(!editing)setS(prev=>saveOnboardingDraft(prev,"onboard",activeSubject.id,{profile:next}));
+  }
   const gradeMissing=p.recentGrade===""||p.recentGrade===null||p.recentGrade===undefined||!Number.isFinite(Number(p.recentGrade));
   const profileIncomplete=gradeMissing||!p.schoolYear||!p.examTiming||!Number.isFinite(Number(p.goal));
   function save(){
@@ -125,7 +133,13 @@ export function TaughtCurriculum({s,setS,go,onboarding=false}){
   const themes=currentYearThemes(s.profile);
   const subtopicsByTheme=new Map(themes.map(t=>[t.id,curriculumSubtopicsForTheme(t.id)]));
   const valid=new Set([...subtopicsByTheme.values()].flat().map(row=>row.id));
-  const [selected,setSelected]=useState(()=>normalizeTaughtSubtopics(s.profile));
+  const [selected,setSelected]=useState(()=>{
+    const saved=onboarding?draftList(onboardingDraft(s,"curriculumOnboard","math-a"),"selected"):null;
+    return saved||normalizeTaughtSubtopics(s.profile);
+  });
+  useEffect(()=>{
+    if(onboarding)setS(prev=>saveOnboardingDraft(prev,"curriculumOnboard","math-a",{selected}));
+  },[selected]);
   const selectedSet=new Set(selected);
   const finished=s.profile?.schoolYear==="Já terminei o secundário";
 

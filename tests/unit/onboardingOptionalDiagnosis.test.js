@@ -17,8 +17,19 @@ test("completed onboarding opens Aprender without launching a diagnosis",()=>{
     assert.match(source,/const onboardingDoneScreen="home"/,path);
   }
   const app=src("app/clientApp.js");
+  // A ordem vive em lib/onboardingProgress.js (testada por comportamento abaixo).
+  assert.match(app,/setScreen\(startScreenWithoutSession\(recoveredState,\{openHome,openAccount,fromLanding\}\)\)/);
+});
+
+test("first screen order: account sign-in home, account, onboarding step, configured home, landing, welcome",async()=>{
+  const {startScreenWithoutSession}=await import("../../app/lib/onboardingProgress.js");
+  const configured={selectedSubjectIds:["math-a"],activeSubjectId:"math-a",subjectSettings:{"math-a":{profileConfigured:true}}};
   // Depois de entrar numa conta com progresso (dispositivo limpo), abre no menu (2026-11-22).
-  assert.match(app,/setScreen\(openHome\?"home":openAccount\?"account":activeSubjectConfigured\?"home":\(fromLanding\?"subjectOnboard":"welcome"\)\)/);
+  assert.equal(startScreenWithoutSession({},{openHome:true,openAccount:true,fromLanding:true}),"home");
+  assert.equal(startScreenWithoutSession({},{openAccount:true,fromLanding:true}),"account");
+  assert.equal(startScreenWithoutSession(configured,{fromLanding:true}),"home");
+  assert.equal(startScreenWithoutSession({},{fromLanding:true}),"subjectOnboard");
+  assert.equal(startScreenWithoutSession({}),"welcome");
 });
 
 test("Math Aprender offers explicit per-subject diagnostic entry",()=>{

@@ -2211,3 +2211,18 @@ html body .panel .back,html body .panel>.back,html body .trainingSetupPage .back
 /* Ecrãs com menu inferior: o menu já permite sair, o «Voltar» só ocupava espaço. */
 html body .panel:has(.studentNav)>.back{display:none}
 .examCode{font-size:.5em;font-weight:700;color:var(--app-muted,#687489);letter-spacing:0}
+
+/* Barra de ação das perguntas (Responder / Próxima pergunta). No telemóvel fica
+   fixa no fundo, sempre visível sem scroll; o fim do conteúdo ganha espaço para
+   não ficar tapado. position:sticky não serve aqui: html/body têm overflow-x. */
+.questionActionBar{display:grid;gap:10px}
+.questionActionBar>.primary,.questionActionBar>button{margin-top:12px}
+@media(max-width:760px){
+  .questionActionBar{position:fixed;left:0;right:0;bottom:0;z-index:70;margin:0;
+    padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left));
+    background:rgba(255,255,255,.97);border-top:1px solid var(--app-card-light-border,#e6e9f0);box-shadow:0 -10px 28px rgba(17,26,50,.08)}
+  .questionActionBar>.primary,.questionActionBar>button{margin-top:0;width:100%}
+  .questionActionBar>.examNav{margin:0}
+  body.hasQuestionActionBar .panel{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+@supports(backdrop-filter:blur(8px)){@media(max-width:760px){.questionActionBar{background:rgba(255,255,255,.9);backdrop-filter:blur(8px)}}}

@@ -82,7 +82,8 @@ export function activateSubjectState(state,subjectId){
 
 export function finishSubjectOnboardingState(state,returnSubjectId){
   const activated=activateSubjectState(state,returnSubjectId);
-  return {...activated,onboardingSubjectIds:[],onboardingReturnSubjectId:null,subjectOnboardingMode:null};
+  // O passo guardado para retomar depois de recarregar deixa de fazer sentido.
+  return {...activated,onboardingSubjectIds:[],onboardingReturnSubjectId:null,subjectOnboardingMode:null,onboardingProgress:null};
 }
 
 export const LEGACY_PORTUGUESE_SUBJECT_IDS=Object.freeze(
