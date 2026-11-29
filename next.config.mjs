@@ -31,9 +31,16 @@ const securityHeaders=[
   {key:'X-Frame-Options',value:'DENY'}
 ];
 
+// Endereços curtos para sítios onde não há link clicável (bio do TikTok, cartazes):
+// levam à app e registam a origem como categoria anónima (ver app/lib/funnel.js).
+export const SHORT_LINKS={tiktok:'tiktok',insta:'instagram',instagram:'instagram',whatsapp:'whatsapp',youtube:'youtube',escola:'escola'};
+
 const nextConfig={
   async headers(){
     return [{source:'/:path*',headers:securityHeaders}];
+  },
+  async redirects(){
+    return Object.entries(SHORT_LINKS).map(([path,source])=>({source:`/${path}`,destination:`/?utm_source=${source}`,permanent:false}));
   }
 };
 
