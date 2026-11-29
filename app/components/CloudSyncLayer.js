@@ -5,7 +5,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {saveStudentCloudState,loadStudentCloudState,studentStateForCloud,mergeStudentCloudState} from "../lib/cloud";
 import {getOrCreateDeviceId,saveLocalSnapshot,cloudConflict,safeCloudMerge} from "../lib/cloudReliability";
-import {hasPendingAssessment,preservePendingAssessment} from "../lib/pendingAssessment";
+import {describePendingAssessment,hasPendingAssessment,preservePendingAssessment} from "../lib/pendingAssessment";
+import {FOCUS_SCREENS} from "./chrome";
 import {
   AUTH_CHANGED_EVENT,decideSync,markAutosynced,bindCloudAccount,payloadFingerprint,
   registerCloudFlush,retryDelayMs,rememberCloudSession
@@ -42,6 +43,7 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
   const stateRef=useRef(s);stateRef.current=s;
   const [account,setAccount]=useState(null);
   const [status,setStatus]=useState(null);
+  const [waitDismissed,setWaitDismissed]=useState(false);
   const adoptionRef=useRef(false);
   const busy=useRef(false);
   const again=useRef(false);
@@ -206,6 +208,22 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
 
   const copy=COPY[status];
   if(!copy||screen==="account")return null;
+  if(status==="wait_assessment"){
+    // Dentro da própria sessão não interrompe; fora dela diz qual é e leva lá.
+    if(waitDismissed||FOCUS_SCREENS.has(screen))return null;
+    const pending=describePendingAssessment(s);
+    if(!pending)return null;
+    const resume=()=>{
+      const state={...(window.history.state||{}),approvaScreen:pending.screen,approvaSubjectId:pending.subjectId};
+      window.history.pushState(state,"");
+      window.dispatchEvent(new PopStateEvent("popstate",{state}));
+    };
+    return <div role="status" aria-live="polite" style={styles.pill}>
+      <span aria-hidden="true">⏸</span><span>{pending.text}</span>
+      <button type="button" style={styles.link} onClick={resume}>Continuar</button>
+      <button type="button" aria-label="Fechar aviso" style={styles.close} onClick={()=>setWaitDismissed(true)}>✕</button>
+    </div>;
+  }
   return <div role="status" aria-live="polite" style={styles.pill}>
     <span aria-hidden="true">{copy.icon}</span><span>{copy.text}</span>
     {copy.action&&<button type="button" style={styles.link} onClick={()=>go("account")}>{copy.action}</button>}
@@ -220,5 +238,6 @@ const styles={
   primary:{border:0,background:"var(--app-card-dark, #0f3047)",color:"#fff",borderRadius:12,padding:"14px 16px",fontWeight:900},
   secondary:{border:"1px solid #dfe4eb",background:"#fff",color:"#4d566b",borderRadius:12,padding:"12px 16px",fontWeight:700},
   pill:{position:"fixed",left:12,right:12,bottom:"calc(env(safe-area-inset-bottom, 0px) + 84px)",zIndex:9000,margin:"0 auto",maxWidth:520,display:"flex",gap:8,alignItems:"center",background:"#20293d",color:"#fff",borderRadius:12,padding:"10px 12px",fontSize:13,boxShadow:"0 8px 24px #17203c33"},
-  link:{marginLeft:"auto",border:0,background:"transparent",color:"#ffb13b",fontWeight:900,whiteSpace:"nowrap"}
+  link:{marginLeft:"auto",border:0,background:"transparent",color:"#ffb13b",fontWeight:900,whiteSpace:"nowrap"},
+  close:{border:0,background:"transparent",color:"#aeb6c7",fontSize:16,lineHeight:1,padding:"4px 2px",cursor:"pointer"}
 };
