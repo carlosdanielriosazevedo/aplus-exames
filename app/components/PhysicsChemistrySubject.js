@@ -4,7 +4,7 @@ import {SaveProgressPrompt} from "./SaveProgressPrompt";
 import dynamic from "next/dynamic";
 const InstallAppPrompt=dynamic(()=>import("./InstallAppPrompt"),{ssr:false});
 import {useEffect,useState} from "react";
-import {Apronso,ApronsoNudge,FriendsBetaRibbon,Shell,StudentNav,StudentTop,StudySessionHeader} from "./chrome";
+import {Apronso,ApronsoNudge,FriendsBetaRibbon,QuestionActionBar,Shell,StudentNav,StudentTop,StudySessionHeader} from "./chrome";
 import StudyModeHub from "./StudyModeHub";
 import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPosition} from "./PausedActivityEyebrow";
 import PausedSessionCard from "./PausedSessionCard";
@@ -18,6 +18,7 @@ import {PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT} from "../data/physicsChemistryE
 import {buildAdaptivePhysicsChemistryMission,buildPhysicsChemistryDiagnostic,gradePhysicsChemistryResponse,physicsChemistryCoverage,physicsChemistryScope} from "../lib/physicsChemistryEngine";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
+import {draftList,onboardingDraft,saveOnboardingDraft} from "../lib/onboardingProgress";
 import {missionCompletedToday} from "../lib/engagement";
 import {loadPhysicsChemistryExamDraft,physicsChemistryDraftAgeLabel} from "../lib/physicsChemistryExamDraft";
 import {answerOptionState} from "../lib/feedbackCopy";
@@ -65,7 +66,12 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const taughtUnitIds=initialTaught(settings,currentYear);
   const finishedSecondary=s.profile?.schoolYear==="Já terminei o secundário";
   const completedFqaCourse=finishedSecondary||s.profile?.schoolYear==="12.º";
-  const [scopeDraft,setScopeDraft]=useState(()=>completedFqaCourse?allSubtopicIds():taughtUnitIds);
+  // Recarregar a página a meio do onboarding mantém a matéria já assinalada.
+  const [scopeDraft,setScopeDraft]=useState(()=>(view==="curriculumOnboard"?draftList(onboardingDraft(s,"curriculumOnboard",SUBJECT_ID),"selected"):null)||(completedFqaCourse?allSubtopicIds():taughtUnitIds));
+  useEffect(()=>{
+    if(view==="curriculumOnboard")setS(prev=>saveOnboardingDraft(prev,"curriculumOnboard",SUBJECT_ID,{selected:scopeDraft}));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[scopeDraft,view]);
   const initialPracticeDomain=allDomainIdsForYear(currentYear)[0]||null;
   const [practiceYear,setPracticeYear]=useState(currentYear);
   const [practiceDomain,setPracticeDomain]=useState(initialPracticeDomain);
@@ -84,6 +90,9 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const onboardingStep=subjectOnboardingStep(s,SUBJECT_ID);
   const onboardingDoneScreen="home";
   const missionDone=missionCompletedToday(s);
+  // A Missão do dia é global (uma por dia, em qualquer disciplina), mas o diagnóstico
+  // é desta disciplina: enquanto não estiver feito, é ele a ação dominante da Home.
+  const subjectMissionDone=missionDone&&progress.diagnosticDone;
   useEffect(()=>{
     if(!["home","exams"].includes(view))return;
     const mini1=physicsChemistryMiniExamById("fqa-mini-1");
@@ -260,7 +269,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         {item.responseType==="multiple-choice"&&<div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={!!feedback} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><b>{String.fromCharCode(65+index)}</b>{option}</button>)}</div>}
         {item.responseType==="stepwise"&&<PhysicsChemistryStepwiseEditor item={item} value={answer} onChange={setAnswer} disabled={!!feedback}/>} 
         {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta científica</b><span>Explica o raciocínio com linguagem científica e articula os elementos pedidos.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/></div>}
-        {!feedback?<button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button>:<>
+        {!feedback?<QuestionActionBar questionKey={`${item.id}:${session.current}`}><button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button></QuestionActionBar>:<>
           {item.responseType==="multiple-choice"&&<div className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?item.explanation:<>A resposta correta é:<strong>{item.options[item.answerIndex]}</strong>{item.explanation&&<small>{item.explanation}</small>}</>}</span></div>}
           {item.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
           {item.responseType==="restricted-response"&&<div className="fqaConstructedReview">
@@ -277,7 +286,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
             <p className="muted">A resposta fica fechada depois de submetida. Lê a correção com atenção e usa o feedback para responder melhor numa próxima questão. Uma formulação diferente pode estar correta; por isso, respostas abertas continuam assinaladas como provisórias quando a confiança não é suficiente.</p>
           </div>}
           <ContentReportButton item={item} s={s} setS={setS} subjectId="physics-chemistry-a" compact/>
-          <button className="primary" onClick={next}>{position===session.items.length?"Ver resultado":"Seguinte"}</button>
+          <QuestionActionBar reveal questionKey={`${item.id}:${session.current}`}><button className="primary" onClick={next}>{position===session.items.length?"Ver resultado":"Seguinte"}</button></QuestionActionBar>
         </>}
       </div>
     </Shell>;
@@ -350,7 +359,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
 
       <h3>1. Ano</h3><div className="chips yearSelector">{SCHOOL_YEARS.map(year=><button type="button" key={year} className={practiceYear===year?"sel":""} onClick={()=>{const firstDomain=allDomainIdsForYear(year)[0]||null;setPracticeYear(year);setPracticeDomain(firstDomain);setPracticeSubtopic(firstDomain?physicsChemistrySubtopicsForDomain(firstDomain)[0]?.id||null:null)}}>{year}</button>)}</div>
 
-      <h3>2. Tema</h3><div className="themeGrid">{rows.map(row=><button type="button" key={row.id} className={practiceDomain===row.id?"sel":""} onClick={()=>{setPracticeDomain(row.id);const first=physicsChemistrySubtopicsForDomain(row.id).find(topic=>(coverage.bySubtopic[topic.id]||0)>=7);setPracticeSubtopic(first?.id||null)}}><b>{row.shortTitle}</b><small>{row.area+" · banco disponível"}</small></button>)}</div>
+      <h3>2. Tema</h3><div className="themeGrid">{rows.map(row=><button type="button" key={row.id} className={practiceDomain===row.id?"sel":""} onClick={()=>{setPracticeDomain(row.id);const first=physicsChemistrySubtopicsForDomain(row.id).find(topic=>(coverage.bySubtopic[topic.id]||0)>=7);setPracticeSubtopic(first?.id||null)}}><b>{row.shortTitle}</b><small>{row.area}</small></button>)}</div>
 
       {practiceDomain&&<><h3>3. Em que queres focar-te?</h3><div className="chips fqaSubtopicChips">{subtopics.map(row=><button type="button" key={row.id} className={practiceSubtopic===row.id?"sel":""} onClick={()=>setPracticeSubtopic(row.id)}>{row.label}{(coverage.bySubtopic[row.id]||0)?` (${coverage.bySubtopic[row.id]})`:""}</button>)}</div></>}
 
@@ -428,11 +437,11 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
 
   return <main className="learnHome"><section className="wrap studentSurface">{sharedTop}<FriendsBetaRibbon s={s}/>
     {unrecoverableSession&&<div className="notice warning"><b>Sessão impossível de recuperar</b><span>Uma ou mais perguntas deixaram de estar disponíveis. A tentativa será arquivada sem pontuação adicional.</span><button className="secondary" onClick={recoverUnrecoverableSession}>Resolver sessão irrecuperável</button></div>}
-    <div className="learnIntro"><div className="mobileMainTitle"><p>Olá 👋</p><h1>O teu próximo passo.</h1></div><span>{missionDone?"Missão feita. Podes continuar por tua conta.":progress.diagnosticDone?"Uma recomendação curta, escolhida a partir do teu percurso.":"Primeiro, vamos encontrar o melhor ponto de partida."}</span></div>
+    <div className="learnIntro"><div className="mobileMainTitle"><p>Olá 👋</p><h1>O teu próximo passo.</h1></div><span>{subjectMissionDone?"Missão feita. Podes continuar por tua conta.":progress.diagnosticDone?"Uma recomendação curta, escolhida a partir do teu percurso.":"Primeiro, vamos encontrar o melhor ponto de partida."}</span></div>
     <section className="adaptivePath" aria-label="Caminho adaptativo de Física e Química A">
       <div className={`pathNode ${progress.diagnosticDone?"done":"current"}`}><span>{progress.diagnosticDone?"✓":"●"}</span><div><small>{progress.diagnosticDone?"ÚLTIMO PASSO":"PRIMEIRO PASSO"}</small><b>{progress.diagnosticDone?"Diagnóstico concluído":"Conhecer o teu ponto de partida"}</b></div></div>
       <div className="pathLine active"/>
-      <div className={`pathNode current ${missionDone&&!progress.lastPosition?"complete":""}`}><span>{missionDone&&!progress.lastPosition?"✓":"●"}</span><article>{progress.lastPosition?<PausedActivityEyebrow kind={progress.lastPosition.kind}/>:<small>{progress.diagnosticDone?(missionDone?"MISSÃO CONCLUÍDA":"MISSÃO DE HOJE"):"PRÓXIMO PASSO"}</small>}<h2>{progress.lastPosition?.kind==="diagnostic"?"Diagnóstico de Física e Química A":progress.lastPosition?.label&&progress.lastPosition.kind!=="mission"?progress.lastPosition.label:progress.diagnosticDone?"Física e Química A adaptada ao teu percurso":"Diagnóstico de Física e Química A"}</h2><div className="missionCardMeta">{progress.lastPosition?<PausedSessionMeta position={pausedPosition(progress.lastPosition.current||0,progress.lastPosition.itemIds?.length)}/>:<><span>{progress.diagnosticDone?"~3–5 min":"8 perguntas"}</span>{progress.diagnosticDone&&<span>{currentYear}</span>}</>}</div><button disabled={(!progress.lastPosition&&((!progress.diagnosticDone&&!scopedCoverage.diagnosticReady)||(!missionDone&&progress.diagnosticDone&&!scopedCoverage.missionReady)))} onClick={progress.lastPosition?resume:missionDone?()=>go("train"):progress.diagnosticDone?()=>startMission():()=>go("diag")}>{progress.lastPosition?"Continuar sessão":missionDone?"Continuar a estudar":progress.diagnosticDone?"Começar Missão":"Começar diagnóstico"}</button></article></div>
+      <div className={`pathNode current ${subjectMissionDone&&!progress.lastPosition?"complete":""}`}><span>{subjectMissionDone&&!progress.lastPosition?"✓":"●"}</span><article>{progress.lastPosition?<PausedActivityEyebrow kind={progress.lastPosition.kind}/>:<small>{progress.diagnosticDone?(missionDone?"MISSÃO CONCLUÍDA":"MISSÃO DE HOJE"):"PRÓXIMO PASSO"}</small>}<h2>{progress.lastPosition?.kind==="diagnostic"?"Diagnóstico de Física e Química A":progress.lastPosition?.label&&progress.lastPosition.kind!=="mission"?progress.lastPosition.label:progress.diagnosticDone?"Física e Química A adaptada ao teu percurso":"Diagnóstico de Física e Química A"}</h2><div className="missionCardMeta">{progress.lastPosition?<PausedSessionMeta position={pausedPosition(progress.lastPosition.current||0,progress.lastPosition.itemIds?.length)}/>:<><span>{progress.diagnosticDone?"~3–5 min":"8 perguntas"}</span>{progress.diagnosticDone&&<span>{currentYear}</span>}</>}</div><button disabled={(!progress.lastPosition&&((!progress.diagnosticDone&&!scopedCoverage.diagnosticReady)||(!missionDone&&progress.diagnosticDone&&!scopedCoverage.missionReady)))} onClick={progress.lastPosition?resume:!progress.diagnosticDone?()=>go("diag"):subjectMissionDone?()=>go("train"):()=>startMission()}>{progress.lastPosition?"Continuar sessão":!progress.diagnosticDone?"Começar diagnóstico":subjectMissionDone?"Continuar a estudar":"Começar Missão"}</button></article></div>
       <div className="pathLine"/>
       <div className="pathNode next"><span>○</span><div><small>PRÓXIMO PASSO PROVÁVEL</small><b>{progress.diagnosticDone?"Praticar, rever matéria ou fazer um exame":"Primeira Missão adaptada"}</b><p>Pode mudar com nova evidência.</p></div></div>
     </section>

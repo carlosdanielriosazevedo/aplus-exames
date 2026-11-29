@@ -1,5 +1,5 @@
 "use client";
-import {mergeSelectedSubjects} from "./cloudStateMerge.js";
+import {mergeSelectedSubjects,mergeSubjectSettings,subjectSettingsForCloud} from "./cloudStateMerge.js";
 
 import {createInternalNeonAuth} from "@neondatabase/neon-js/auth";
 import {BetterAuthReactAdapter} from "@neondatabase/neon-js/auth/react/adapters";
@@ -236,7 +236,13 @@ export function studentStateForCloud(s){
     // Disciplinas escolhidas viajam com a conta: noutro dispositivo o aluno não
     // tem de as voltar a escolher.
     selectedSubjectIds:Array.isArray(s.selectedSubjectIds)?s.selectedSubjectIds.filter(id=>typeof id==="string").slice(0,12):[],
-    activeSubjectId:typeof s.activeSubjectId==="string"?s.activeSubjectId:null
+    activeSubjectId:typeof s.activeSubjectId==="string"?s.activeSubjectId:null,
+    // Percurso de cada disciplina (nota recente, data do exame, objetivo, matéria
+    // dada) e o perfil comum já feito: noutro dispositivo o aluno não volta ao
+    // ecrã de boas-vindas nem perde a configuração. Só campos de uma lista fechada;
+    // rascunhos de provas a meio nunca saem deste dispositivo.
+    subjectSettings:subjectSettingsForCloud(s.subjectSettings),
+    onboardingSharedProfileDone:s.onboardingSharedProfileDone===true
   });
 }
 
@@ -269,6 +275,9 @@ export function mergeStudentCloudState(local,remote){
     subjectProgressModelVersion:remote.subjectProgressModelVersion??local.subjectProgressModelVersion??4,
     pedagogicalIdVersion:remote.pedagogicalIdVersion??local.pedagogicalIdVersion??1,
     pedagogicalMemoryVersion:remote.pedagogicalMemoryVersion??local.pedagogicalMemoryVersion??2,
+    // Cópias antigas (sem estes campos) não apagam o que este dispositivo já tem.
+    subjectSettings:remote.subjectSettings!==undefined?mergeSubjectSettings(local.subjectSettings,remote.subjectSettings):local.subjectSettings,
+    onboardingSharedProfileDone:typeof remote.onboardingSharedProfileDone==="boolean"?remote.onboardingSharedProfileDone:local.onboardingSharedProfileDone,
     ...mergeSelectedSubjects(local,remote)
   };
 }

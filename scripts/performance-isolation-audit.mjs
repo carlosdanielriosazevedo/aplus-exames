@@ -10,7 +10,9 @@ assert.doesNotMatch(bootstrap,/from\s+["']\.\/data\/content["']/,"Home bootstrap
 assert.doesNotMatch(bootstrap,/from\s+["']\.\/lib\/engine["']/,"Home bootstrap must not pull the Mathematics engine into the first-visit bundle");
 assert.match(bootstrap,/sessionStorage\.setItem\(ENTRY_KEY,"1"\)/,"New student entry must persist the handoff without a preview URL");
 assert.doesNotMatch(bootstrap,/searchParams\.set\("preview","subjects"\)/,"First visit must not persist a preview selector that bypasses recovery");
-assert.match(page,/fromLanding\?"subjectOnboard":"welcome"/,"Study client must honor the landing handoff during hydration");
+// A decisão do primeiro ecrã vive em lib/onboardingProgress.js (2026-11-29).
+assert.match(page,/startScreenWithoutSession\(recoveredState,\{openHome,openAccount,fromLanding\}\)/,"Study client must honor the landing handoff during hydration");
+assert.match(fs.readFileSync("app/lib/onboardingProgress.js","utf8"),/fromLanding\?"subjectOnboard":"welcome"/,"Study client must honor the landing handoff during hydration");
 
 assert.doesNotMatch(page,/^import\s+\{[\s\S]*?\}\s+from\s+["\']\.\/lib\/engine["\'];?/m,"Mathematics engine must not be statically imported by app/clientApp.js");
 assert.match(page,/import\("\.\/lib\/engine"\)/,"Mathematics engine must remain behind dynamic import()");

@@ -7,7 +7,8 @@ const css=fs.readFileSync("app/globals.css","utf8");
 const diagnostic=fs.readFileSync("app/data/vnextDiagnostic.js","utf8");
 
 const checks=[
-  ["subject selection starts empty",page.includes("const [selected,setSelected]=useState([])")],
+  // Começa vazia; só repõe o que o próprio aluno já tinha marcado antes de recarregar.
+  ["subject selection starts empty",page.includes('const [selected,setSelected]=useState(()=>(draftList(onboardingDraft(s,"subjectOnboard"),"selected")||[])')],
   ["zero-selection state is explicit",page.includes('"Nenhuma disciplina selecionada"')],
   ["availability note is secondary",page.includes('className="subjectAvailabilityNote"')],
   ["continue is blocked with zero subjects",page.includes('disabled={!selected.length} onClick={save}')],

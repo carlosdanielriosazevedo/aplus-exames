@@ -88,6 +88,59 @@ export function StudySessionHeader({progress=0,label="",onExit,exitLabel="Sair d
   };
   return <div className="focusTop sessionTop"><button type="button" onClick={safeExit} aria-label={exitLabel}>×</button><div className="focusTrack"><i style={{width:`${width}%`}}/></div><span>{label&&<>{label} · </>}<strong data-session-progress>{Math.round(width)}%</strong></span></div>
 }
+// Ação principal de uma pergunta (Responder / Próxima pergunta). No telemóvel fica
+// numa barra fixa no fundo do ecrã, sempre visível sem scroll, com espaço
+// reservado no fim do conteúdo para não o tapar (respeita a safe-area). Quando a
+// correção aparece, a página desloca-se até ela: o aluno vê-a antes de avançar.
+const QUESTION_FEEDBACK_SELECTOR=["[data-question-feedback]",".answerFeedback",".portugueseFeedback",".fqaConstructedReview",".practiceResponse>.notice"].join(",");
+const ACTION_BAR_BODY_CLASS="hasQuestionActionBar";
+let actionBarsMounted=0;
+function revealFeedbackAbove(bar){
+  if(typeof window==="undefined"||!bar)return;
+  const scope=bar.closest(".panel")||document;
+  const candidates=[...scope.querySelectorAll(QUESTION_FEEDBACK_SELECTOR)].filter(el=>!bar.contains(el)&&el.getClientRects().length>0);
+  const target=candidates[0];
+  if(!target)return;
+  const fixed=window.getComputedStyle(bar).position==="fixed";
+  const barHeight=fixed?bar.getBoundingClientRect().height:0;
+  const visible=window.innerHeight-barHeight;
+  const rect=target.getBoundingClientRect();
+  if(rect.top>=0&&rect.bottom<=visible-8)return;
+  // Cabe: fica logo acima da barra, com a pergunta por cima. Não cabe: o início
+  // da correção fica no topo do ecrã.
+  const landing=rect.height+24<=visible?visible-rect.height-16:16;
+  const reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  window.scrollTo({top:Math.max(0,window.scrollY+rect.top-landing),behavior:reduce?"auto":"smooth"});
+}
+// Pergunta mostrada da última vez: ao passar à seguinte, a página volta ao topo
+// (o aluno estava em baixo, a ler a correção). Fica fora do componente porque em
+// alguns ecrãs a barra é outra a cada pergunta.
+let lastQuestionKey=null;
+export function QuestionActionBar({children,reveal=false,questionKey=null,className=""}){
+  const ref=useRef(null);
+  const revealed=useRef(false);
+  useEffect(()=>{
+    if(questionKey===null||typeof window==="undefined")return;
+    if(lastQuestionKey!==null&&lastQuestionKey!==questionKey)window.scrollTo({top:0,left:0,behavior:"auto"});
+    lastQuestionKey=questionKey;
+  },[questionKey]);
+  useEffect(()=>{
+    if(typeof document==="undefined")return;
+    actionBarsMounted++;
+    document.body.classList.add(ACTION_BAR_BODY_CLASS);
+    return ()=>{
+      actionBarsMounted=Math.max(0,actionBarsMounted-1);
+      if(!actionBarsMounted)document.body.classList.remove(ACTION_BAR_BODY_CLASS);
+    };
+  },[]);
+  useEffect(()=>{
+    const was=revealed.current;revealed.current=reveal;
+    if(!reveal||was)return;
+    const frame=window.requestAnimationFrame(()=>revealFeedbackAbove(ref.current));
+    return ()=>window.cancelAnimationFrame(frame);
+  },[reveal]);
+  return <div ref={ref} className={`questionActionBar ${className}`.trim()} data-question-action-bar="">{children}</div>;
+}
 export const STUDENT_NAV=[["home","Aprender"],["train","Treinar"],["ranking","Ranking"],["progress","Progresso"]];
 function NavIcon({name}){const common={viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.9",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"};if(name==="home")return <svg {...common}><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.8v10h13v-10"/><path d="M9.5 19.8v-6h5v6"/></svg>;if(name==="train")return <svg {...common}><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="m15.2 8.8 4.3-4.3"/><path d="M16.5 4.5h3v3"/></svg>;if(name==="ranking")return <svg {...common}><path d="M8 20v-6H4.5v6"/><path d="M13.75 20V9H10.25v11"/><path d="M19.5 20V4h-3.5v16"/></svg>;return <svg {...common}><path d="M4 18.5V13"/><path d="M9.3 18.5V9.5"/><path d="M14.7 18.5V6"/><path d="M20 18.5V3.5"/><path d="M3.5 20.5h17"/></svg>}
 export function StudentNav({active,go}){return <nav className="studentNav" aria-label="Navegação principal">{STUDENT_NAV.map(([id,label])=><button type="button" key={id} className={active===id?"active":""} aria-current={active===id?"page":undefined} onClick={()=>go(id)}><span className="studentNavIcon"><NavIcon name={id}/></span><b>{label}</b></button>)}</nav>}

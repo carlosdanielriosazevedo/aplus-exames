@@ -18,7 +18,7 @@ import {prepIndex,measuredThemes} from "../lib/engine";
 import {demoIdentity} from "../lib/identity";
 import {academicScopeThemes} from "../lib/curriculumScope";
 import {normalizeAfterCloud} from "../lib/cloudApply";
-import {flushCloudNow,rememberCloudSession,bindCloudAccount,profilesDiffer} from "../lib/cloudAutosync";
+import {flushCloudNow,rememberCloudSession,bindCloudAccount,profilesDiffer,hasMeaningfulProgress} from "../lib/cloudAutosync";
 import {CLOUD_ACCOUNT_HINT_KEY} from "../lib/cloudSessionHint";
 import {queueSignupConsent,flushPendingConsent} from "../lib/consentClient";
 import {activeStateAccount,archiveActiveAccount,switchDeviceToAccount,purgeAccountFromDevice,hasAcademicData,eraseAcademicDataFromDevice,discardAnonymousArchive,discardUnsavedDeviceProgress,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/accountDeviceStorage";
@@ -67,6 +67,9 @@ export function AccountCloud({s,setS,go,gate=false}){
   const socialProviders=enabledSocialProviders();
   const [socialConsent,setSocialConsent]=useState(false);
   const [logoutPrompt,setLogoutPrompt]=useState(null);
+  // Entrar numa conta com estudo feito sem conta neste dispositivo: avisar antes
+  // (a regra não muda: a conta manda). {kind:"email"} ou {kind:"social",provider}.
+  const [signinWarning,setSigninWarning]=useState(null);
   const [deletePassword,setDeletePassword]=useState("");
   const [deleteConfirmation,setDeleteConfirmation]=useState("");
   // Como confirmar a eliminação: palavra-passe (conta de email) ou voltar a entrar
@@ -143,8 +146,20 @@ export function AccountCloud({s,setS,go,gate=false}){
     window.location.reload();
   }
 
-  async function continueWithProvider(provider){
+  function deviceHasStudyWithoutAccount(){
+    try{return !activeStateAccount()&&hasAcademicData()&&hasMeaningfulProgress(s)}catch{return false}
+  }
+
+  function confirmSigninWarning(){
+    const warning=signinWarning;
+    setSigninWarning(null);
+    if(warning?.kind==="social")continueWithProvider(warning.provider,{confirmedDeviceStudy:true});
+    else submit({confirmedDeviceStudy:true});
+  }
+
+  async function continueWithProvider(provider,{confirmedDeviceStudy=false}={}){
     if(mode==="signup"&&!socialConsent)return;
+    if(mode!=="signup"&&!confirmedDeviceStudy&&deviceHasStudyWithoutAccount()){setSigninWarning({kind:"social",provider});return}
     setBusy(true);setMessage(null);
     try{
       markSocialSignInPending(provider);
@@ -178,7 +193,8 @@ export function AccountCloud({s,setS,go,gate=false}){
     finally{setBusy(false)}
   }
 
-  async function submit(){
+  async function submit({confirmedDeviceStudy=false}={}){
+    if(mode==="signin"&&!confirmedDeviceStudy&&deviceHasStudyWithoutAccount()){setSigninWarning({kind:"email"});return}
     if(mode==="signup"&&!(signupAge&&signupTerms)){
       setMessage({ok:false,text:"Para criar conta, confirma que tens 13 anos ou mais e que aceitas os termos e a política de privacidade."});
       return;
@@ -560,9 +576,14 @@ export function AccountCloud({s,setS,go,gate=false}){
     {cfg.configured&&session.loading&&<div className="cloudLoading">A verificar sessão…</div>}
 
     {cfg.configured&&!session.loading&&!user&&<>
-      <div className="authTabs"><button className={mode==="signin"?"sel":""} onClick={()=>setMode("signin")}>Entrar</button><button className={mode==="signup"?"sel":""} onClick={()=>{setMode("signup");setEmailInUse(false)}}>Criar conta</button></div>
+      <div className="authTabs"><button className={mode==="signin"?"sel":""} onClick={()=>{setMode("signin");setSigninWarning(null)}}>Entrar</button><button className={mode==="signup"?"sel":""} onClick={()=>{setMode("signup");setEmailInUse(false);setSigninWarning(null)}}>Criar conta</button></div>
       {emailInUse&&mode==="signin"&&<div className="emailInUseNotice" role="status"><b>Este email já tem conta.</b><span>Entra com a tua palavra-passe: o teu progresso está na conta. Depois podes mudar o ano, as disciplinas, a matéria dada e o objetivo no menu (•••).</span></div>}
-      {mode==="reset"?<div className="realAuthForm">
+      {signinWarning&&mode==="signin"?<div className="logoutPrompt warn signinDeviceWarning" role="alertdialog" aria-live="assertive" aria-label="Entrar na conta">
+        <p>Este dispositivo tem estudo feito sem conta. Ao entrar, fica o progresso da tua conta.</p>
+        <button className="primary" onClick={confirmSigninWarning} disabled={busy} autoFocus>Entrar</button>
+        <button className="secondary" onClick={()=>setSigninWarning(null)} disabled={busy}>Cancelar</button>
+      </div>
+      :mode==="reset"?<div className="realAuthForm">
         <b className="resetTitle">Recuperar a palavra-passe</b>
         <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nome@email.pt" disabled={resetStep==="code"}/></label>
         {resetStep==="request"
@@ -591,7 +612,7 @@ export function AccountCloud({s,setS,go,gate=false}){
           <label className="rankConsent"><input type="checkbox" checked={signupAge} onChange={e=>setSignupAge(e.target.checked)}/><span>Tenho 13 anos ou mais.</span></label>
           <label className="rankConsent"><input type="checkbox" checked={signupTerms} onChange={e=>setSignupTerms(e.target.checked)}/><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
         </>}
-        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!(signupAge&&signupTerms))} onClick={submit}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
+        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!(signupAge&&signupTerms))} onClick={()=>submit()}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
         {mode==="signin"&&<button type="button" className="linkButton" onClick={()=>{setMode("reset");setResetStep("request");setMessage(null)}}>Esqueci-me da palavra-passe</button>}
       </div></>}
       <small className="cloudPrivacy">A palavra-passe é tratada pelo serviço de autenticação. A APProva+ não a guarda nos dados de progresso.</small>

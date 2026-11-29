@@ -13,8 +13,10 @@ assert.match(fqa,/Math\.max\(7,Math\.min\(8,available\)\)/u,"o Treino Livre de F
 assert.match(fqa,/Não sobe nem desce diretamente o teu Domínio/u,"FQ A deve explicar a mesma regra pedagógica do Treino Livre.");
 
 assert.match(math,/missionDone\?<button onClick=\{\(\)=>go\("train"\)\}/u,"Matemática A deve encaminhar para treino depois da Missão diária.");
-assert.match(portuguese,/missionDone\?\(\)=>go\("train"\)/u,"Português deve encaminhar para treino depois da Missão diária.");
-assert.match(fqa,/missionDone\?\(\)=>go\("train"\):progress\.diagnosticDone\?\(\)=>startMission\(\):\(\)=>go\("diag"\)/u,"FQ A deve usar o mesmo CTA adaptativo: diagnóstico, Missão e depois treino.");
+// Auditoria de lançamento (2026-11-29): a Missão do dia é global, por isso o
+// diagnóstico por fazer desta disciplina vem sempre primeiro; só depois Missão e treino.
+assert.match(portuguese,/!progress\.diagnosticDone\?\(\)=>go\("diag"\):subjectMissionDone\?\(\)=>go\("train"\):startRecommendedMission/u,"Português deve encaminhar para treino depois da Missão diária, sem esconder o diagnóstico.");
+assert.match(fqa,/!progress\.diagnosticDone\?\(\)=>go\("diag"\):subjectMissionDone\?\(\)=>go\("train"\):\(\)=>startMission\(\)/u,"FQ A deve usar o mesmo CTA adaptativo: diagnóstico, Missão e depois treino.");
 assert.match(fqa,/onClick=\{progress\.lastPosition\?resume:startDiagnostic\}/u,"a introdução deve iniciar ou retomar o diagnóstico explicitamente.");
 assert.match(fqa,/className="adaptivePath"/u,"FQ A deve usar o caminho adaptativo comum no Aprender.");
 assert.match(fqa,/Praticar, rever matéria ou fazer um exame/u,"FQ A deve apresentar o mesmo próximo passo provável das restantes disciplinas.");

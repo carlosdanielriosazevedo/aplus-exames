@@ -15,7 +15,7 @@ import {
   TAXONOMY,PREREQUISITES,QUESTION_BANK,DIAGNOSTIC_BLUEPRINT,microcompetencyId
 } from "./data/content";
 import {curriculumSubtopicsForTheme,curriculumSubtopicId} from "./data/curriculumVnext";
-import {BrandName,Logo,Apronso,ApronsoNudge,Back,StudentNav,StudentTop,Shell,FriendsBetaRibbon,StudySessionHeader,markFocusTab,wasInSessionThisTab} from "./components/chrome";
+import {BrandName,Logo,Apronso,ApronsoNudge,Back,StudentNav,StudentTop,Shell,FriendsBetaRibbon,StudySessionHeader,QuestionActionBar,markFocusTab,wasInSessionThisTab} from "./components/chrome";
 import StudyModeHub from "./components/StudyModeHub";
 import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPosition} from "./components/PausedActivityEyebrow";
 import PausedSessionCard from "./components/PausedSessionCard";
@@ -50,6 +50,7 @@ import {SUBJECT_GROUPS,SECONDARY_EXAM_SUBJECTS,AVAILABLE_SUBJECT_IDS,examCodesLa
 import {migrateSubjectProgress,subjectProgressFor} from "./lib/subjectProgress";
 import {DEFAULT_TRAINING_QUESTIONS,MATH_MINI_EXAM_QUESTIONS,STUDY_SESSION_MIN_QUESTIONS} from "./lib/sessionPolicy";
 import {activateSubjectState,finishSubjectOnboardingState,normalizeSubjectWorkspaceState,subjectGoal,subjectOnboardingStep,uniqueSubjectIds} from "./lib/subjectWorkspace";
+import {ONBOARDING_SCREENS,draftList,onboardingDraft,recordOnboardingScreen,saveOnboardingDraft,startScreenWithoutSession} from "./lib/onboardingProgress";
 import "./portugues-mini-exame/passage-mini-exam.css";
 import {betaEvent,sessionStart,sessionFinish,betaSummary} from "./lib/beta";
 import {
@@ -432,9 +433,6 @@ export default function App(){
         !!subjectProgressFor(recoveredState,activeSubjectId).lastPosition||
         (activeSubjectId==="portuguese"&&!!recoveredState.subjectSettings?.portuguese?.miniExamDraft)
       );
-      const activeSubjectConfigured=!!activeSubjectId
-        &&(recoveredState.selectedSubjectIds||[]).includes(activeSubjectId)
-        &&(recoveredState.subjectSettings?.[activeSubjectId]?.profileConfigured===true||recoveredState.onboardingSharedProfileDone===true);
       const pausedDiagnostic=subjectPaused&&["portuguese","physics-chemistry-a"].includes(activeSubjectId)
         &&subjectProgressFor(recoveredState,activeSubjectId).lastPosition?.kind==="diagnostic";
       if(pausedDiagnostic&&wasInSessionThisTab())setScreen("resumeSubjectDiagnostic");
@@ -447,7 +445,8 @@ export default function App(){
         try{fromLanding=window.sessionStorage.getItem("a25-onboarding-entry")==="1"}catch{}
         // "Já tens conta? Entrar" no ecrã inicial: ir direto à conta, sem onboarding.
         try{openAccount=window.sessionStorage.getItem("approva-open-account")==="1";window.sessionStorage.removeItem("approva-open-account")}catch{}
-        setScreen(openHome?"home":openAccount?"account":activeSubjectConfigured?"home":(fromLanding?"subjectOnboard":"welcome"));
+        // Recarregar a meio do onboarding volta ao mesmo passo (onboardingProgress.js).
+        setScreen(startScreenWithoutSession(recoveredState,{openHome,openAccount,fromLanding}));
       }
     }
     setHydrated(true);
@@ -458,6 +457,11 @@ export default function App(){
   useEffect(()=>{
     if(hydrated)saveLocalState(s);
   },[s,hydrated]);
+
+  // Passo atual do onboarding, para o retomar depois de recarregar a página.
+  useEffect(()=>{
+    if(hydrated&&ONBOARDING_SCREENS.includes(screen))setS(prev=>recordOnboardingScreen(prev,screen));
+  },[hydrated,screen,s.activeSubjectId]);
 
   // Funil anónimo: só quando um novo passo é atingido (e nunca na beta privada).
   stateRefForFunnel.current=s;
@@ -764,13 +768,16 @@ function CompetitionXpNote({s}){
 }
 
 function SubjectSelection({s,setS,go}){
-  const [selected,setSelected]=useState([]);
+  // Recarregar a página mantém as disciplinas já assinaladas.
+  const [selected,setSelected]=useState(()=>(draftList(onboardingDraft(s,"subjectOnboard"),"selected")||[]).filter(id=>AVAILABLE_SUBJECT_IDS.includes(id)));
 
   function toggleSubject(subject){
     if(!subject.available)return;
-    setSelected(current=>current.includes(subject.id)
-      ?current.filter(id=>id!==subject.id)
-      :[...current,subject.id]);
+    const next=selected.includes(subject.id)
+      ?selected.filter(id=>id!==subject.id)
+      :[...selected,subject.id];
+    setSelected(next);
+    setS(prev=>saveOnboardingDraft(prev,"subjectOnboard",null,{selected:next}));
   }
 
   function save(){
@@ -1057,9 +1064,9 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     <h2>{current.q}</h2>
     <QuestionOptions q={current} sel={sel} fb={fb} answer={answer}/>
     {fb&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
-    {!fb
+    <QuestionActionBar reveal={!!fb} questionKey={current.id}>{!fb
       ?<button className="primary" disabled={sel===null} onClick={submitAnswer}>Responder</button>
-      :<button className="primary" onClick={next}>Próxima pergunta →</button>}
+      :<button className="primary" onClick={next}>Próxima pergunta →</button>}</QuestionActionBar>
   </Shell>
 }
 
@@ -1333,7 +1340,7 @@ function Home({s,setS,go,reset,resumeExam}){
       :showMissionModal&&<DailyMissionModal s={s} plan={plan} mode={missionModalMode} onStart={()=>startDailyMission("daily_modal")} onDismiss={dismissMissionModal}/>}
     <section className="wrap studentSurface">
     <StudentTop s={s} go={go}><details className="studentMenu"><summary aria-label="Abrir menu">•••</summary><div><button onClick={()=>go("curriculumSettings")}>Matéria dada na escola</button><button onClick={()=>go("profileSettings")}>Ano e percurso escolar</button><button onClick={()=>go("goalSettings")}>Objetivo: {s.goal} valores</button><button onClick={()=>setS(prev=>({...prev,firstUseTourCompleted:false}))}>Apronso e como funciona a app</button>{isFriendsBeta(s)?<button onClick={()=>go("friendsBetaInfo")}>Informação do teste</button>:<button onClick={()=>go("account")}>Conta e progresso</button>}<button onClick={()=>go("parent")}>Área dos pais</button>{devView&&<><button onClick={()=>go("identity")}>Identidade demo</button><button onClick={()=>go("qa")}>Qualidade</button><button onClick={()=>go("review")}>Revisão pedagógica</button><button onClick={()=>go("beta")}>Beta Dashboard</button>{!hasPendingAssessment(s)&&<button onClick={reset}>Recomeçar protótipo</button>}</>}</div></details></StudentTop>
-    <FriendsBetaRibbon s={s}/><div className="learnIntro"><div className="mobileMainTitle"><p>Olá 👋</p><h1>O teu próximo passo.</h1></div><span>{missionDone?"Missão feita. Podes continuar por tua conta.":"Uma recomendação curta, escolhida a partir do teu percurso."}</span></div>
+    <FriendsBetaRibbon s={s}/><div className="learnIntro"><div className="mobileMainTitle"><p>Olá 👋</p><h1>O teu próximo passo.</h1></div><span>{missionDone&&s.diagnosticDone?"Missão feita. Podes continuar por tua conta.":!s.diagnosticDone?"Primeiro, vamos encontrar o melhor ponto de partida.":"Uma recomendação curta, escolhida a partir do teu percurso."}</span></div>
 
 
     {!s.diagnosticDone?<section className="adaptivePath" aria-label="Caminho adaptativo de Matemática A">
@@ -1379,6 +1386,9 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   const [estimatedSeconds,setEstimatedSeconds]=useState(draft?.estimatedSeconds||0);
   const [pendingError,setPendingError]=useState(draft?.pendingError||null);
   const [detour,setDetour]=useState(draft?.detour||null);
+  // Só houve retoma se o rascunho já existia quando o ecrã abriu: depois disso, o
+  // próprio ecrã grava o rascunho a cada passo. A faixa sai à primeira resposta.
+  const [showResumeBanner,setShowResumeBanner]=useState(()=>!!draft);
 
   useEffect(()=>{
     if(draft)onRecovered();
@@ -1401,6 +1411,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   function answer(n){if(!fb)setSel(n)}
   async function submitAnswer(){
     if(!fb&&isResponseAnswered(current,sel)){
+      setShowResumeBanner(false);
       const result=await gradeMathResponse(current,sel);
       captureMathematicsValidationCase({item:current,response:sel,result});
       setFb(result);
@@ -1487,6 +1498,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   }
 
   function next(){
+    setShowResumeBanner(false);
     const correct=fb?.correct===true;
     const newUsed=[...usedIds,current.id];
     const newSigs=[...usedSignatures,current.signature||current.id];
@@ -1589,10 +1601,10 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   const missionStage=totalCount===0?"A começar":totalCount<3?"A aprofundar":"Quase concluída";
   return <Shell>
     <StudySessionHeader progress={Math.min(88,22+totalCount*22)} label={missionStage} onExit={()=>go("home")}/>
-    {draft&&<div className="resumeBanner"><b>↻ Sessão retomada</b><span>Continuaste exatamente no ponto onde tinhas ficado.</span></div>}
+    {showResumeBanner&&<div className="resumeBanner"><b>↻ Sessão retomada</b><span>Continuaste exatamente no ponto onde tinhas ficado.</span></div>}
     <p className="questionContext">{theme(current.themeId).short}{current.focus&&<> · {current.focus}</>}</p>
     <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary>
-      <div className="questionMeta"><span>{current.cognitive} · nível {current.difficulty}</span><span>{current.sessionRole==="prereq"?"Verificação de pré-requisito":`Foco da Missão: ${plan.focus||theme(targetId).short}`}</span><span>{missionStage} · sessão curta</span>{current.generated&&<span>Variante validada · resposta calculada por regras matemáticas fechadas · seed {current.variantSeed}</span>}</div>
+      <div className="questionMeta"><span>{current.cognitive} · nível {current.difficulty}</span><span>{current.sessionRole==="prereq"?"Verificação de pré-requisito":`Foco da Missão: ${plan.focus||theme(targetId).short}`}</span><span>{missionStage} · sessão curta</span>{current.generated&&<span>Os números desta pergunta foram gerados para ti; a resposta é verificada automaticamente.</span>}</div>
       {plan.type==="confirmation"&&current.sessionRole==="target"&&<div className="notice"><b>Porque estamos aqui?</b>
       <span>Treinaste {plan.focus}. O desempenho foi promissor, mas o Treino Livre não altera o Domínio. Esta Missão serve para confirmar se a evolução se mantém.</span></div>}
 
@@ -1616,7 +1628,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
 
     {fb&&!current.practiceOnly&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
     {fb&&<ReportButton item={current} s={s} setS={setS}/>}
-    {!fb?<button disabled={!isResponseAnswered(current,sel)} className="primary" onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}
+    <QuestionActionBar reveal={!!fb} questionKey={`${current.id}:${totalCount}`}>{!fb?<button disabled={!isResponseAnswered(current,sel)} className="primary" onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}</QuestionActionBar>
     <button className="pauseLink" onClick={()=>go("home")}>Guardar e continuar depois</button>
   </Shell>
 }
@@ -1712,14 +1724,10 @@ function Train({s,setS,go,start,resumePending}){
     <h3>2. Tema</h3><div className="themeGrid">{themes.map(t=>{
       const count=eligibleQuestions(s,t.id,"training").length;
       const generated=(s.betaMode||"internal")==="internal" && hasGenerator(t.id);
-      return <button key={t.id} className={themeId===t.id?"sel":""} onClick={()=>changeTheme(t.id)}>{t.short}{generated?<small> · variantes validadas</small>:count?<small> · banco disponível</small>:<small> · em construção</small>}</button>
+      return <button key={t.id} className={themeId===t.id?"sel":""} onClick={()=>changeTheme(t.id)}>{t.short}{!generated&&!count&&<small> · em construção</small>}</button>
     })}</div>
 
-    <h3>3. Em que queres focar-te?</h3><div className="chips">{current.focus.map(x=>{
-      const count=eligibleQuestions(s,themeId,"training",x).filter(q=>q.focus===x).length;
-      const generated=(s.betaMode||"internal")==="internal" && hasGenerator(themeId,x);
-      return <button key={x} className={focus===x?"sel":""} onClick={()=>setFocus(x)}>{x}{generated?" · ∞":count?` (${count})`:""}</button>
-    })}</div>
+    <h3>3. Em que queres focar-te?</h3><div className="chips">{current.focus.map(x=><button key={x} className={focus===x?"sel":""} onClick={()=>setFocus(x)}>{x}</button>)}</div>
 
     <h3>4. Nível</h3><div className="levelGrid">{[
       ["auto","✨","Adaptado ao meu nível"],["basic","🟢","Básico"],["mid","🔵","Intermédio"],["adv","🟣","Avançado"],["challenge","🔥","Desafio"]
@@ -1727,11 +1735,11 @@ function Train({s,setS,go,start,resumePending}){
 
     {available
       ? <div className="trainingSummary"><b>{current.short} → {focus}</b><span>{exactGenerated
-        ?"Este foco já tem variantes paramétricas validadas: os números mudam, mas a resposta é calculada por regras determinísticas."
+        ?"Podes treinar este foco quantas vezes quiseres: os números mudam de pergunta para pergunta."
         :exactCurated
-        ?`${exactCurated} questões curadas correspondem diretamente a este foco.`
-        :"A app usará perguntas próximas do mesmo tema enquanto este foco é expandido."}</span></div>
-      : <div className="notice"><b>Conteúdo ainda em construção</b><span>A taxonomia já contém esta área, mas o banco de perguntas desta versão ainda não tem itens suficientes para a treinar de forma honesta.</span></div>}
+        ?"Vais treinar perguntas deste foco."
+        :"Vais treinar com perguntas próximas deste foco, do mesmo tema."}</span></div>
+      : <div className="notice"><b>Conteúdo ainda em construção</b><span>Ainda não há perguntas suficientes para treinar esta área. Escolhe outro tema ou foco.</span></div>}
 
     {pendingSession&&<PausedSessionStatus kind={pendingSession.kind} position={pendingSession.kind==="training"?pausedPosition(pendingSession.i,pendingSession.questions?.length):null}/>}
     <button className="primary" disabled={!available&&!pendingSession} onClick={()=>{
@@ -1762,6 +1770,9 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   const [earnedPoints,setEarnedPoints]=useState(draft?.earnedPoints||0);
   const [hasIncomplete,setHasIncomplete]=useState(draft?.hasIncomplete||false);
   const [done,setDone]=useState(false);
+  // Como na Missão: só uma retoma real (rascunho já existente ao abrir) mostra a
+  // faixa, e só até à primeira resposta.
+  const [showResumeBanner,setShowResumeBanner]=useState(()=>draft?.kind==="training");
   const q=questions[i];
   const maxPoints=questions.reduce((sum,item)=>sum+(Number(item.points)||5),0);
 
@@ -1779,12 +1790,14 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   function answer(n){if(!fb)setSel(n)}
   async function submitAnswer(){
     if(!fb&&isResponseAnswered(q,sel)){
+      setShowResumeBanner(false);
       const result=await gradeMathResponse(q,sel);
       captureMathematicsValidationCase({item:q,response:sel,result});
       setFb(result);
     }
   }
   function next(){
+    setShowResumeBanner(false);
     const was=fb?.correct===true;
     const newCorrect=correct+(was?1:0);
     const newEarnedPoints=earnedPoints+(Number(fb?.points)||0);
@@ -1863,14 +1876,14 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   }
 
   return <Shell><StudySessionHeader progress={((i+1)/questions.length)*100} label={`${i+1}/${questions.length}`} onExit={()=>go("home")}/>
-    {draft&&<div className="resumeBanner"><b>↻ Treino retomado</b><span>As respostas anteriores desta sessão foram preservadas.</span></div>}
+    {showResumeBanner&&<div className="resumeBanner"><b>↻ Treino retomado</b><span>As respostas anteriores desta sessão foram preservadas.</span></div>}
     <p className="questionContext">{theme(cfg.themeId).short}{q.focus&&<> · {q.focus}</>}</p>
-    <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary><div className="questionMeta"><span>{q.cognitive} · nível {q.difficulty}</span>{q.generated&&<span>Variante validada · gerada por regras matemáticas fechadas · seed {q.variantSeed}</span>}</div></details>
+    <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary><div className="questionMeta"><span>{q.cognitive} · nível {q.difficulty}</span>{q.generated&&<span>Os números desta pergunta foram gerados para ti; a resposta é verificada automaticamente.</span>}</div></details>
     <h2>{q.q}</h2>
     {q.practiceOnly?<PracticeResponse question={q} value={sel} onChange={answer} feedback={fb}/>:<QuestionOptions q={q} sel={sel} fb={fb} answer={answer}/>}
     {fb&&!q.practiceOnly&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(q.sol):<>A resposta correta é:<strong>{q.o[q.a]}</strong>{q.sol&&<small>{conciseMathExplanation(q.sol)}</small>}</>}</span></div>}
     {fb&&<ReportButton item={q} s={s} setS={setS}/>}
-    {!fb?<button className="primary" disabled={!isResponseAnswered(q,sel)} onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}
+    <QuestionActionBar reveal={!!fb} questionKey={`${q.id}:${i}`}>{!fb?<button className="primary" disabled={!isResponseAnswered(q,sel)} onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}</QuestionActionBar>
     <button className="pauseLink" onClick={()=>go("home")}>Guardar e continuar depois</button>
   </Shell>
 }
