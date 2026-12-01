@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {hasPendingAssessment,preservePendingAssessment} from "../lib/pendingAssessment";
 import {Back,BrandName,Shell} from "./chrome";
 import {
@@ -147,15 +147,37 @@ export function AccountCloud({s,setS,go,gate=false}){
     window.location.reload();
   }
 
+  // Na app instalada no iPhone, o iOS abre o fornecedor numa janela por cima da
+  // app; se essa janela fechar, a página nunca sai daqui. Sem isto, o botão
+  // ficava em «A processar…» para sempre e todos os botões desativados.
+  const socialStartedAt=useRef(0);
+  useEffect(()=>{
+    function releaseIfStuck(){
+      if(!socialStartedAt.current||document.visibilityState==="hidden")return;
+      if(Date.now()-socialStartedAt.current<1500)return;
+      socialStartedAt.current=0;
+      try{localStorage.removeItem(SOCIAL_PENDING_KEY)}catch{}
+      setBusy(false);
+      setMessage({ok:false,text:"Não foi possível continuar. Tenta novamente ou usa email e palavra-passe."});
+    }
+    const timer=setInterval(()=>{if(socialStartedAt.current&&Date.now()-socialStartedAt.current>20000)releaseIfStuck()},2000);
+    window.addEventListener("pageshow",releaseIfStuck);
+    window.addEventListener("focus",releaseIfStuck);
+    document.addEventListener("visibilitychange",releaseIfStuck);
+    return ()=>{clearInterval(timer);window.removeEventListener("pageshow",releaseIfStuck);window.removeEventListener("focus",releaseIfStuck);document.removeEventListener("visibilitychange",releaseIfStuck)};
+  },[]);
+
   async function continueWithProvider(provider){
     if(mode==="signup"&&!socialConsent)return;
     setBusy(true);setMessage(null);
+    socialStartedAt.current=Date.now();
     try{
       markSocialSignInPending(provider);
       rememberCloudSession(true);
       await cloudSignInSocial(provider); // o browser sai para o fornecedor
     }catch(error){
       try{localStorage.removeItem(SOCIAL_PENDING_KEY)}catch{}
+      socialStartedAt.current=0;
       setMessage({ok:false,text:String(error?.message||error)});
       setBusy(false);
     }
@@ -567,7 +589,7 @@ export function AccountCloud({s,setS,go,gate=false}){
   const lastRemoteDevice=sync.lastRemoteDeviceId?shortDeviceId(sync.lastRemoteDeviceId):"—";
 
   return <Shell>{gate?<Back go={go} to="welcome"/>:<Back go={go}/>}<p className="eyebrow">CONTA <BrandName/></p>
-    <h1>{gate?"Guarda o teu plano.":user?"A tua conta":"Entra na tua conta"}</h1>
+    <h1>{gate?"Guarda o teu plano.":user?"A tua conta":mode==="signup"?"Cria a tua conta":"Entra na tua conta"}</h1>
     {!user&&<p className="muted">{gate?"Cria conta para continuares no telemóvel ou no computador.":"O teu progresso fica guardado em todos os teus dispositivos."}</p>}
 
     {!cfg.configured&&<div className="cloudUnavailable">
