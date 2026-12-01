@@ -42,6 +42,8 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
   const [rubricAssessments,setRubricAssessments]=useState(()=>initialDraft?.rubricAssessments||{});
   const [markedForReview,setMarkedForReview]=useState(()=>initialDraft?.markedForReview||[]);
   const [startedAt]=useState(()=>initialDraft?.startedAt||Date.now());
+  // Aviso de retoma: só quando havia rascunho ao abrir, e só até à primeira resposta.
+  const [resumeNotice,setResumeNotice]=useState(()=>!!initialDraft);
   const [recoveryBlocked]=useState(()=>!initialDraft&&hasPhysicsChemistryExamDraft(exam.id));
   const [now,setNow]=useState(Date.now);
   const recordedRef=useRef(false);
@@ -69,7 +71,7 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
   const provisional=results.filter(row=>["structured-provisional","auto-assessed-provisional"].includes(row.gradingMode)||row.status==="auto-assessed-provisional").length;
   const openPending=results.filter(row=>row.requiresReview).length;
 
-  function answer(value){setAnswers(current=>({...current,[item.id]:value}))}
+  function answer(value){setResumeNotice(false);setAnswers(current=>({...current,[item.id]:value}))}
   function respond(){
     if(!filled(item,answers[item.id]))return;
     if(index<exam.items.length-1)setIndex(value=>value+1);
@@ -134,14 +136,16 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
 
   return <Shell className="wideStudentShell fqaMiniExamPage">
     <StudySessionHeader progress={(index+1)/exam.items.length*100} label={(index+1)+"/"+exam.items.length} onExit={()=>{savePhysicsChemistryExamDraft(exam.id,{itemIds,index,answers,startedAt,review,rubricAssessments,markedForReview});go("exams")}} exitLabel="Guardar e sair"/>
-    {initialDraft&&<div className="notice"><b>Rascunho retomado</b><span>As respostas e o tempo de início foram recuperados deste dispositivo.</span></div>}
+    {resumeNotice&&<div className="notice"><b>Rascunho retomado</b><span>As respostas e o tempo de início foram recuperados deste dispositivo.</span></div>}
     <div className="fqaExamMeta"><span>MINI-EXAME</span><b>{exam.label.replace("Mini-exame · ","")}</b><small>{formatTime(remaining)}</small></div>
-    <PhysicsChemistryStimulus item={item}/>
+    {/* O suporte fica dentro do cartão da pergunta (como na Missão): a barra de ação
+        fixa no telemóvel só cola ao fundo enquanto o cartão estiver no ecrã. */}
     <div className="questionCard">
+      <PhysicsChemistryStimulus item={item}/>
       <h2>{item.prompt}</h2>
       <Editor item={item} value={answers[item.id]} onChange={answer}/>
       <button type="button" className={"examMarkButton "+(markedForReview.includes(item.id)?"is-marked":"")} onClick={()=>toggleMarked(item.id)}>{markedForReview.includes(item.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
-      <div className="fqaMiniAnswerActions">
+      <div className="fqaMiniAnswerActions questionActionBar">
         <button className="primary" disabled={!filled(item,answers[item.id])} onClick={respond}>Responder</button>
         {index===exam.items.length-1&&<button className="secondary" onClick={()=>finish()}>Terminar e rever</button>}
       </div>

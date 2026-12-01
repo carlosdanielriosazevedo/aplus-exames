@@ -336,7 +336,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
                     <span>{summary.counts.withEvidence}/{summary.total} critérios com evidência detetada</span>
                   </div>}
                 </section>
-                <p className="ptx-pending-note">A resposta fica guardada tal como foi submetida. Quando a correção não é determinística, a classificação mantém-se provisória.</p>
+                <p className="ptx-pending-note">A resposta fica guardada tal como foi submetida. Quando a app não tem a certeza da correção, a classificação mantém-se provisória.</p>
               </>}
             </article>;
           })}
@@ -365,7 +365,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
           </aside>}
           <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={9}/><div className="ptx-word-row"><span>{String(answers[item.id]||"").trim()?String(answers[item.id]).trim().split(/\s+/u).length:0} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div><p>Nas respostas abertas, a app tenta corrigir e avaliar automaticamente por critérios. Quando não consegue ter confiança suficiente, o resultado fica identificado como provisório.</p></div>}
         <button type="button" className={"examMarkButton "+(markedForReview.includes(item.id)?"is-marked":"")} onClick={()=>toggleMarked(item.id)}>{markedForReview.includes(item.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
-        <div className="ptx-actions"><button className="ptx-ghost" onClick={()=>goTo(index-1)} disabled={index===0}>Anterior</button>{index<exam.itemCount-1?<button className="ptx-primary" onClick={()=>goTo(index+1)}>Seguinte</button>:<button className="ptx-primary" onClick={()=>setSubmitCheck(true)}>Terminar e rever o exame</button>}</div>
+        <div className="ptx-actions questionActionBar"><button className="ptx-ghost" onClick={()=>goTo(index-1)} disabled={index===0}>Anterior</button>{index<exam.itemCount-1?<button className="ptx-primary" onClick={()=>goTo(index+1)}>Seguinte</button>:<button className="ptx-primary" onClick={()=>setSubmitCheck(true)}>Terminar e rever o exame</button>}</div>
       </section>
     </div>
     <footer className="ptx-footer-note">{answeredCount} de {exam.itemCount} questões respondidas · o progresso desta tentativa fica guardado neste dispositivo.</footer>

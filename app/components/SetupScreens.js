@@ -7,6 +7,7 @@ import {currentYearThemes,normalizeTaughtSubtopics} from "../lib/curriculumScope
 import {migrateDailyMission} from "../lib/dailyMission";
 import {recordMilestone} from "../lib/productAnalytics";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
+import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 
 const DEFAULT_SUBJECT_ID="math-a";
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
@@ -24,12 +25,14 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
   const subjectSettings=s.subjectSettings?.[activeSubject.id]||{};
   const sharedProfileDone=!editing&&s.onboardingSharedProfileDone===true;
   const onboardingStep=subjectOnboardingStep(s,activeSubject.id);
-  const [p,setP]=useState(()=>({
+  // Na configuração inicial, o que já foi escolhido neste passo sobrevive a recarregar.
+  const draftKey=editing?null:`profile:${activeSubject.id}`;
+  const [p,setP]=useOnboardingDraft(draftKey,()=>({
     ...(s.profile||initialProfile),
     recentGrade:subjectSettings.profileConfigured?subjectSettings.recentGrade??"":editing?(s.profile?.recentGrade??""):"",
     examTiming:subjectSettings.profileConfigured?subjectSettings.examTiming||"unsure":editing?(s.profile?.examTiming||"unsure"):suggestedExamTimingForYear(s.profile?.schoolYear,s.profile?.examTiming),
     goal:subjectGoal(s,activeSubject.id)
-  }));
+  }),{accept:value=>!!value&&typeof value==="object"&&!Array.isArray(value)});
   const gradeMissing=p.recentGrade===""||p.recentGrade===null||p.recentGrade===undefined||!Number.isFinite(Number(p.recentGrade));
   const profileIncomplete=gradeMissing||!p.schoolYear||!p.examTiming||!Number.isFinite(Number(p.goal));
   function save(){
@@ -62,6 +65,7 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
       go("curriculumSettings");
       return;
     }
+    clearOnboardingDraft(draftKey);
     setS(saveProfile);
     go("curriculumOnboard");
   }
@@ -125,7 +129,8 @@ export function TaughtCurriculum({s,setS,go,onboarding=false}){
   const themes=currentYearThemes(s.profile);
   const subtopicsByTheme=new Map(themes.map(t=>[t.id,curriculumSubtopicsForTheme(t.id)]));
   const valid=new Set([...subtopicsByTheme.values()].flat().map(row=>row.id));
-  const [selected,setSelected]=useState(()=>normalizeTaughtSubtopics(s.profile));
+  const curriculumDraftKey=onboarding?"curriculum:math-a":null;
+  const [selected,setSelected]=useOnboardingDraft(curriculumDraftKey,()=>normalizeTaughtSubtopics(s.profile),{accept:value=>Array.isArray(value)&&value.every(id=>typeof id==="string")});
   const selectedSet=new Set(selected);
   const finished=s.profile?.schoolYear==="Já terminei o secundário";
 
@@ -147,6 +152,7 @@ export function TaughtCurriculum({s,setS,go,onboarding=false}){
   function save(){
     if(curriculumIncomplete)return;
     const clean=finished?[...valid]:selected.filter(id=>valid.has(id));
+    clearOnboardingDraft(curriculumDraftKey);
     setS(prev=>{
       const configured=migrateDailyMission({...prev,profile:{...prev.profile,taughtSubtopicIds:clean},subjectSettings:{...(prev.subjectSettings||{}),"math-a":{...(prev.subjectSettings?.["math-a"]||{}),curriculumConfigured:true}}});
       return onboarding&&onboardingStep.nextId

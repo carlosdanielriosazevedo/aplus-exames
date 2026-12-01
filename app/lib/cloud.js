@@ -1,4 +1,5 @@
 "use client";
+import {subjectSettingsForCloud,mergeSubjectSettings,mergeSharedProfileDone} from "./cloudSubjectSettings.js";
 import {mergeSelectedSubjects} from "./cloudStateMerge.js";
 
 import {createInternalNeonAuth} from "@neondatabase/neon-js/auth";
@@ -236,7 +237,13 @@ export function studentStateForCloud(s){
     // Disciplinas escolhidas viajam com a conta: noutro dispositivo o aluno não
     // tem de as voltar a escolher.
     selectedSubjectIds:Array.isArray(s.selectedSubjectIds)?s.selectedSubjectIds.filter(id=>typeof id==="string").slice(0,12):[],
-    activeSubjectId:typeof s.activeSubjectId==="string"?s.activeSubjectId:null
+    activeSubjectId:typeof s.activeSubjectId==="string"?s.activeSubjectId:null,
+    // Configuração por disciplina (matéria dada, objetivo, nota recente, data do
+    // exame) e o ano escolar já indicado: noutro dispositivo o aluno não volta ao
+    // início nem perde a matéria dada. Só campos de configuração: rascunhos de
+    // provas em curso nunca sobem (ver cloudSubjectSettings.js).
+    subjectSettings:subjectSettingsForCloud(s.subjectSettings),
+    ...(typeof s.onboardingSharedProfileDone==="boolean"?{onboardingSharedProfileDone:s.onboardingSharedProfileDone}:{})
   });
 }
 
@@ -269,6 +276,8 @@ export function mergeStudentCloudState(local,remote){
     subjectProgressModelVersion:remote.subjectProgressModelVersion??local.subjectProgressModelVersion??4,
     pedagogicalIdVersion:remote.pedagogicalIdVersion??local.pedagogicalIdVersion??1,
     pedagogicalMemoryVersion:remote.pedagogicalMemoryVersion??local.pedagogicalMemoryVersion??2,
+    subjectSettings:mergeSubjectSettings(local.subjectSettings,remote.subjectSettings,{prefer:"remote"}),
+    ...mergeSharedProfileDone(local,remote),
     ...mergeSelectedSubjects(local,remote)
   };
 }

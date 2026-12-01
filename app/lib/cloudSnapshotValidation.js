@@ -1,3 +1,4 @@
+import {CLOUD_SUBJECT_SETTING_KEYS,CLOUD_SUBJECT_SETTINGS_LIMITS} from "./cloudSubjectSettings.js";
 // Shared structural contract. No coercion, mutation, defaulting or truncation.
 export const CLOUD_FIELDS=new Set([
   "schema","goal","profile","scores","xp","streak","engagement","engagementModelVersion",
@@ -5,7 +6,7 @@ export const CLOUD_FIELDS=new Set([
   "diagnosticDone","diagnosticAnswers","missionHistory","freeTrainingSignals","examHistory",
   "lastMission","lastExam","betaParticipant","learningHypotheses","subjectProgress",
   "subjectProgressModelVersion","evidenceModelVersion","pedagogicalIdVersion","pedagogicalMemoryVersion",
-  "selectedSubjectIds","activeSubjectId"
+  "selectedSubjectIds","activeSubjectId","subjectSettings","onboardingSharedProfileDone"
 ]);
 export const SNAPSHOT_LIMITS=Object.freeze({nodes:25000,depth:40,array:10000,keys:2000,string:65536,bytes:2_000_000});
 const PRIVATE_FIELDS=new Set(["answers","answer","currentAnswer","responseText","previousResponseText","studentEvidence"]);
@@ -86,6 +87,18 @@ const hypothesis=fields({...common,observations:count,history:rows,
   prerequisiteThemeId:nullable(text),prerequisiteFocus:nullable(text),prerequisiteMicrocompetencyId:nullable(text),
   lifecycleStatus:text,supportsPrerequisite:count,supportsTarget:count,recentPrerequisite:count,recentTarget:count,
   recentObservations:count,reopenCount:integer,openedAt:stamp,lastTransitionAt:stamp,resolvedAt:stamp,staleAt:stamp});
+// Configuração por disciplina: lista fechada de campos (nada de rascunhos de provas).
+const SUBJECT_SETTING_KEYS=new Set(CLOUD_SUBJECT_SETTING_KEYS);
+const SL=CLOUD_SUBJECT_SETTINGS_LIMITS;
+const subjectSettingRow=x=>object(x)&&Object.keys(x).every(key=>SUBJECT_SETTING_KEYS.has(key))&&fields({
+  profileConfigured:boolean,curriculumConfigured:boolean,
+  recentGrade:x=>x===null||(number(x)&&x>=0&&x<=20),
+  examTiming:x=>text(x)&&x.length<=SL.examTiming,
+  goal:x=>number(x)&&x>=0&&x<=20,
+  taughtUnitIds:x=>strings(x)&&x.length<=SL.unitIds&&x.every(id=>id.length<=SL.unitId),
+  taughtDomains:x=>strings(x)&&x.length<=SL.domains&&x.every(id=>id.length<=SL.domain)
+})(x);
+const subjectSettings=x=>dictionary(subjectSettingRow)(x)&&Object.keys(x).length<=SL.subjects&&Object.keys(x).every(id=>id.length<=SL.subjectId);
 const archive=x=>fields({version:v=>v===1,entries:rows})(x)&&x.version===1&&Array.isArray(x.entries);
 const root={cloudRecoveryArchive:archive,goal:x=>count(x)&&x<=20,profile:nullable(profile),scores:dictionary(score),
   xp:integer,streak:integer,diagnosticDone:boolean,diagnosticAnswers:integer,
@@ -94,7 +107,8 @@ const root={cloudRecoveryArchive:archive,goal:x=>count(x)&&x<=20,profile:nullabl
   subjectProgress:dictionary(progress),engagement:nullable(engagement),competition:nullable(competition),dailyMission:nullable(daily),
   engagementModelVersion:version(1),competitionModelVersion:version(1),dailyMissionModelVersion:version(1),
   subjectProgressModelVersion:version(4),evidenceModelVersion:version(2),pedagogicalIdVersion:version(1),pedagogicalMemoryVersion:version(2),
-  selectedSubjectIds:x=>Array.isArray(x)&&x.length<=12&&x.every(id=>text(id)&&id.length<=60),activeSubjectId:nullable(x=>text(x)&&x.length<=60)};
+  selectedSubjectIds:x=>Array.isArray(x)&&x.length<=12&&x.every(id=>text(id)&&id.length<=60),activeSubjectId:nullable(x=>text(x)&&x.length<=60),
+  subjectSettings,onboardingSharedProfileDone:boolean};
 
 export function validateCloudSnapshot(input,{legacy=false,local=false,privateFields=!local}={}){
   const fail=code=>({ok:false,code});
