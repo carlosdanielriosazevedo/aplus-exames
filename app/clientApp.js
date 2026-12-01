@@ -1991,7 +1991,7 @@ function MiniExamIntro({session,go}){
   const constructed=session.questions.filter(isConstructedResponse).length;
   const selection=session.questions.length-constructed;
   const maxPoints=session.questions.reduce((sum,q)=>sum+(q.points||0),0);
-  return <Shell><Back go={go} to="exams"/><Logo/><p className="eyebrow">MINI-EXAME <BrandName/></p>
+  return <Shell><Back go={go} to="exams"/><Logo/><p className="eyebrow">MINI-EXAME</p>
     <h1>Agora é prova. O feedback fica para o fim.</h1>
     <p className="muted">Este Mini-exame combina seleção e resposta construída, aproximando o treino do formato real da prova.</p>
     <div className="examIntroGrid">

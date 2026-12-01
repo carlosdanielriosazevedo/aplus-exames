@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {hasPendingAssessment,preservePendingAssessment} from "../lib/pendingAssessment";
-import {Back,BrandName,Shell} from "./chrome";
+import {Back,BrandName,Logo,Shell} from "./chrome";
 import {
   cloudConfiguration,getCloudSession,cloudSignIn,cloudSignInSocial,cloudSignUp,cloudSignOut,cloudDeleteAccount,cloudDeletionMethod,cloudReauthenticateSocial,cloudRequestPasswordReset,cloudResetPassword,
   loadStudentCloudState,saveStudentCloudState,overwriteStudentCloudState,mergeStudentCloudState
@@ -586,7 +586,7 @@ export function AccountCloud({s,setS,go,gate=false}){
   const localIndex=prepIndex(s);
   const lastRemoteDevice=sync.lastRemoteDeviceId?shortDeviceId(sync.lastRemoteDeviceId):"—";
 
-  return <Shell>{gate?<Back go={go} to="welcome"/>:<Back go={go}/>}<p className="eyebrow">CONTA <BrandName/></p>
+  return <Shell>{gate?<Back go={go} to="welcome"/>:<Back go={go}/>}<Logo/><p className="eyebrow">CONTA</p>
     <h1>{gate?"Guarda o teu plano.":user?"A tua conta":mode==="signup"?"Cria a tua conta":"Entra na tua conta"}</h1>
     {!user&&<p className="muted">{gate?"Cria conta para continuares no telemóvel ou no computador.":"O teu progresso fica guardado em todos os teus dispositivos."}</p>}
 

@@ -2240,3 +2240,4 @@ body{overflow-x:clip}
   html.keyboardOpen .questionActionBar::before{display:none}
 }
 .signupConsent{margin:14px 0 0;padding:12px 14px;border:1px solid #e3e7ee;border-radius:12px;background:#f8fafc}
+.brandName{display:inline;letter-spacing:normal;color:inherit}
