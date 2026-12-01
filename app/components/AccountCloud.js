@@ -61,8 +61,6 @@ export function AccountCloud({s,setS,go,gate=false}){
   const [confirmStartOver,setConfirmStartOver]=useState(false);
   const [emailInUse,setEmailInUse]=useState(false);
   const [password,setPassword]=useState("");
-  const [signupAge,setSignupAge]=useState(false);
-  const [signupTerms,setSignupTerms]=useState(false);
   // Entrar com Google/Microsoft: só os fornecedores ativados por variável de ambiente.
   const socialProviders=enabledSocialProviders();
   const [socialConsent,setSocialConsent]=useState(false);
@@ -219,7 +217,7 @@ export function AccountCloud({s,setS,go,gate=false}){
   }
 
   async function submit(){
-    if(mode==="signup"&&!(signupAge&&signupTerms)){
+    if(mode==="signup"&&!socialConsent){
       setMessage({ok:false,text:"Para criar conta, confirma que tens 13 anos ou mais e que aceitas os termos e a política de privacidade."});
       return;
     }
@@ -615,8 +613,8 @@ export function AccountCloud({s,setS,go,gate=false}){
           </>}
         <button type="button" className="linkButton" onClick={()=>{setMode("signin");setResetStep("request");setResetCode("");setMessage(null)}}>Voltar a «Entrar»</button>
       </div>
-      :<>{socialProviders.length>0&&<div className="socialAuth">
-        {mode==="signup"&&<label className="socialConsent"><input type="checkbox" checked={socialConsent} onChange={e=>setSocialConsent(e.target.checked)}/><span>Tenho 13 anos ou mais e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>}
+      :<>{mode==="signup"&&<label className="socialConsent signupConsent"><input type="checkbox" checked={socialConsent} onChange={e=>setSocialConsent(e.target.checked)}/><span>Tenho 13 anos ou mais e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>}
+      {socialProviders.length>0&&<div className="socialAuth">
         {socialProviders.map(provider=><button key={provider.id} type="button" className={`socialButton ${provider.id}`} disabled={busy||(mode==="signup"&&!socialConsent)} onClick={()=>requestSignin({kind:"social",provider:provider.id})}>
           <span aria-hidden="true" className="socialIcon">{provider.id==="google"?"G":"⊞"}</span>{provider.label}
         </button>)}
@@ -627,11 +625,7 @@ export function AccountCloud({s,setS,go,gate=false}){
         {mode==="signup"&&<label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome"/></label>}
         <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nome@email.pt"/></label>
         <label>Palavra-passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••"/></label>
-        {mode==="signup"&&<>
-          <label className="rankConsent"><input type="checkbox" checked={signupAge} onChange={e=>setSignupAge(e.target.checked)}/><span>Tenho 13 anos ou mais.</span></label>
-          <label className="rankConsent"><input type="checkbox" checked={signupTerms} onChange={e=>setSignupTerms(e.target.checked)}/><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
-        </>}
-        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!(signupAge&&signupTerms))} onClick={()=>requestSignin({kind:"email"})}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
+        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!socialConsent)} onClick={()=>requestSignin({kind:"email"})}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
         {mode==="signin"&&<button type="button" className="linkButton" onClick={()=>{setMode("reset");setResetStep("request");setMessage(null)}}>Esqueci-me da palavra-passe</button>}
       </div></>}
       {signinWarning&&<div className="logoutPrompt warn signinLocalWarning" role="alertdialog" aria-live="assertive" aria-label="Entrar na conta">
