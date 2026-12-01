@@ -5,13 +5,10 @@ import {isFriendsBeta, friendsBetaRequested} from "../lib/friendsBeta";
 import {engagementSummary} from "../lib/engagement";
 import {SECONDARY_EXAM_SUBJECTS} from "../data/subjects";
 
-// Logótipo em texto igual ao do ecrã de abertura: «APP» azul-escuro + «rova+»
-// laranja (decisão do product owner, 2026-11-21, opção A).
-export const BrandName = ({className=""}) => (
-  <span className={`brandName ${className}`.trim()} aria-label="APProva+">
-    <span className="brandAP">APP</span><span className="brandProva">rova</span><span className="brandPlus">+</span>
-  </span>
-);
+// Nome da marca dentro de frases: texto simples, sem as duas cores (decisão do
+// product owner, 2026-12-01: o nome em duas cores parecia «antigo»). Onde a
+// marca aparece sozinha usa-se o logótipo em imagem (<Logo/>).
+export const BrandName = ({className=""}) => <span className={`brandName ${className}`.trim()}>APProva+</span>;
 // Logótipo do ecrã de abertura (decisão do product owner, 2026-11-22): o mesmo
 // lettering, as mesmas cores e o traço por baixo, recortados do splash aprovado
 // (scripts/extract-brand-logo.py). Em fundo claro, «APP» passa de branco a

@@ -194,7 +194,7 @@ export function IdentityLab({s,setS,go}){
     </button>)}</div>
 
     <button className="primary" onClick={openRole}>Abrir experiência de {ROLES[identity.activeRole]?.label}</button>
-    <button className="secondary" onClick={()=>go("account")}>Conta <BrandName/> &amp; Progresso na Cloud →</button>
+    <button className="secondary" onClick={()=>go("account")}>Conta e progresso →</button>
 
     <div className="permissionMatrix"><h3>Permissões principais</h3>
       {[
