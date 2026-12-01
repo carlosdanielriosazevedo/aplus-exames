@@ -24,6 +24,7 @@ import {answerOptionState} from "../lib/feedbackCopy";
 import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
+import {useRevealFeedback} from "../lib/revealFeedback";
 
 const SUBJECT_ID="physics-chemistry-a";
 const SCHOOL_YEARS=["10.º","11.º"];
@@ -77,6 +78,8 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const [session,setSession]=useState(null);
   const [answer,setAnswer]=useState(null);
   const [feedback,setFeedback]=useState(null);
+  // Depois de Responder: descer até ao início da correção se estiver fora do ecrã.
+  useRevealFeedback(!!feedback);
   const [results,setResults]=useState([]);
   const [rubricAssessment,setRubricAssessment]=useState({});
   const [examDrafts,setExamDrafts]=useState([]);
@@ -267,9 +270,9 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         {item.responseType==="stepwise"&&<PhysicsChemistryStepwiseEditor item={item} value={answer} onChange={setAnswer} disabled={!!feedback}/>} 
         {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta científica</b><span>Explica o raciocínio com linguagem científica e articula os elementos pedidos.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/></div>}
         {!feedback?<div className="questionActionBar"><button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button></div>:<>
-          {item.responseType==="multiple-choice"&&<div className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?item.explanation:<>A resposta correta é:<strong>{item.options[item.answerIndex]}</strong>{item.explanation&&<small>{item.explanation}</small>}</>}</span></div>}
-          {item.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
-          {item.responseType==="restricted-response"&&<div className="fqaConstructedReview">
+          {item.responseType==="multiple-choice"&&<div data-feedback-start className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?item.explanation:<>A resposta correta é:<strong>{item.options[item.answerIndex]}</strong>{item.explanation&&<small>{item.explanation}</small>}</>}</span></div>}
+          {item.responseType==="stepwise"&&<><div data-feedback-start/><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
+          {item.responseType==="restricted-response"&&<div data-feedback-start className="fqaConstructedReview">
             <div className="notice"><b>Avaliação automática provisória</b><span>{feedback.note}</span></div>
             {Number.isFinite(feedback.provisionalPoints)&&<><div className="autoAssessmentScore"><b>{String(feedback.provisionalPoints).replace(".",",")} / {feedback.maxPoints} pontos</b><small>estimativa provisória · confiança {feedback.autoAssessmentConfidence??"—"}%</small></div><ScoreLossExplanation result={feedback}/></>}
             {feedback.feedbackSummary&&<div className="automaticFeedbackPanel">

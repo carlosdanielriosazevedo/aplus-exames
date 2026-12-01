@@ -27,6 +27,7 @@ import {isFriendsBeta} from "../lib/friendsBeta";
 import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
+import {useRevealFeedback} from "../lib/revealFeedback";
 import {capturePortugueseValidationCase} from "../lib/graderValidationCapture";
 const PORTUGUESE_DOMAIN_LABELS={leitura:"Leitura","educacao-literaria":"Educação Literária",escrita:"Escrita",gramatica:"Gramática"};
 
@@ -126,6 +127,8 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const [session,setSession]=useState(null);
   const [answer,setAnswer]=useState(null);
   const [feedback,setFeedback]=useState(null);
+  // Depois de Responder: descer até ao início da correção se estiver fora do ecrã.
+  useRevealFeedback(!!feedback);
   const [editingCriterionId,setEditingCriterionId]=useState(null);
   const [results,setResults]=useState([]);
   const [missionFocus,setMissionFocus]=useState(null);
@@ -492,7 +495,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
       :isShort?<input className="portugueseShortAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>
       :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}</div></>}
     </article>
-    {feedback&&<div className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.rubricCompleted?"Avaliação automática provisória":"A app está a avaliar a tua resposta"}</b>
+    {feedback&&<div data-feedback-start className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.rubricCompleted?"Avaliação automática provisória":"A app está a avaliar a tua resposta"}</b>
       {feedback.final&&<><span className="portugueseCorrectAnswer"><b>Resposta certa: {isChoice?`${String.fromCharCode(65+item.answerIndex)} — ${item.options[item.answerIndex]}`:isShort?(item.acceptedAnswers?.[0]||""):item.referenceAnswer||""}</b></span><span className="portugueseAnswerExplanation">{item.explanation}</span></>}
       {!feedback.final&&(!feedback.rubricCompleted||editingCriterionId)&&(()=>{const observations=feedback.criteria.flatMap(criterion=>criterion.observations.map(observation=>({criterion,observation})));const selected=observations.find(row=>row.observation.id===editingCriterionId)||observations.find(row=>row.observation.status==="pending");if(!selected)return null;const {criterion,observation}=selected;const index=observations.indexOf(selected);return <div className="guidedRubric"><div className="guidedRubricProgress"><span>Verificação {index+1} de {observations.length}</span><span>{criterion.label} · {criterion.points} pt na grelha</span></div><p>{observation.label}</p><span className="guidedRubricPrompt">Na tua resposta, que evidência encontras desta observação?</span>{(()=>{const guidance=portugueseObservationGuidance(item,criterion,observation);return <div className="rubricEvidenceGuide"><div><b>Conta como evidência</b><span>{guidance.counts}</span></div><div><b>Não chega</b><span>{guidance.notEnough}</span></div></div>})()}<div className="guidedRubricChoices">{PORTUGUESE_RUBRIC_EVIDENCE.map(option=><button type="button" className={observation.status===option.id?"selected":""} key={option.id} onClick={()=>recordRubricEvidence(criterion.id,observation.id,option.id)}><b>{option.label}</b><small>{option.description}</small></button>)}</div></div>})()}
       {!feedback.final&&feedback.rubricCompleted&&!editingCriterionId&&<><span>A app analisou automaticamente a tua resposta por observação. A resposta submetida fica fechada; usa esta correção para aprender e responder melhor numa próxima questão.</span>{Number.isFinite(feedback.provisionalPoints)&&<><div className="autoAssessmentScore"><b>{String(feedback.provisionalPoints).replace(".",",")} / {feedback.maxPoints} pontos</b><small>estimativa provisória · confiança {feedback.autoAssessmentConfidence??"—"}%</small></div><ScoreLossExplanation result={feedback}/></>}

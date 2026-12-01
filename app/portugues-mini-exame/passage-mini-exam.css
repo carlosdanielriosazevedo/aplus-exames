@@ -137,3 +137,8 @@
   .ptx-shell{overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
   .ptx-actions.questionActionBar{position:fixed;left:0;right:0;bottom:0;z-index:40;grid-template-columns:1fr 2fr;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;box-shadow:0 -8px 18px -12px rgba(19,38,58,.35)}
 }
+@media(max-width:820px){
+  /* Teclado aberto numa resposta escrita: a barra deixa de estar fixa e volta ao seu lugar. */
+  html.keyboardOpen .ptx-actions.questionActionBar{position:static;box-shadow:none;padding:0;margin-top:14px}
+  html.keyboardOpen .ptx-actions.questionActionBar::before{display:none}
+}

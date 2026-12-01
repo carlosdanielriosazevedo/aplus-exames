@@ -51,6 +51,8 @@ import {migrateSubjectProgress,subjectProgressFor} from "./lib/subjectProgress";
 import {DEFAULT_TRAINING_QUESTIONS,MATH_MINI_EXAM_QUESTIONS,STUDY_SESSION_MIN_QUESTIONS} from "./lib/sessionPolicy";
 import {activateSubjectState,finishSubjectOnboardingState,normalizeSubjectWorkspaceState,onboardingResumeScreen,subjectGoal,subjectOnboardingStep,uniqueSubjectIds} from "./lib/subjectWorkspace";
 import {useOnboardingDraft,clearOnboardingDraft} from "./lib/onboardingDraft";
+import {useKeyboardAwareness} from "./lib/keyboardAwareness";
+import {useRevealFeedback} from "./lib/revealFeedback";
 import "./portugues-mini-exame/passage-mini-exam.css";
 import {betaEvent,sessionStart,sessionFinish,betaSummary} from "./lib/beta";
 import {
@@ -276,6 +278,8 @@ const initial={
 };
 
 export default function App(){
+  // Teclado aberto num campo de escrita: a barra de ação deixa de flutuar.
+  useKeyboardAwareness();
   const [s,setS]=useState(initial);
   const [screen,setScreen]=useState("welcome");
   const stateRefForFunnel=useRef(null);
@@ -1007,6 +1011,7 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   useEffect(()=>{onRecovered();retryRecovery()},[]);
   const current=draft.current,sel=draft.sel,fb=draft.fb,difficulty=draft.difficulty;
   const anchorResults=draft.anchorResults,probeCount=draft.probeCount;
+  useRevealFeedback(!!fb);
 
   const anchorsDone=anchorResults.length;
   const blueprintLength=Math.max(1,draft.blueprint?.length||DIAGNOSTIC_BLUEPRINT.length);
@@ -1060,7 +1065,7 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     </details>
     <h2>{current.q}</h2>
     <QuestionOptions q={current} sel={sel} fb={fb} answer={answer}/>
-    {fb&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
+    {fb&&<div data-feedback-start className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
     <div className="questionActionBar">{!fb
       ?<button className="primary" disabled={sel===null} onClick={submitAnswer}>Responder</button>
       :<button className="primary" onClick={next}>Próxima pergunta →</button>}</div>
@@ -1379,6 +1384,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   const [current,setCurrent]=useState(()=>draft?.current||({...selectQuestionForPlan(s,plan,[],[]),sessionRole:"target"}));
   const [sel,setSel]=useState(draft?.sel??null);
   const [fb,setFb]=useState(draft?.fb??null);
+  useRevealFeedback(!!fb);
   const [usedIds,setUsedIds]=useState(draft?.usedIds||[]);
   const [usedSignatures,setUsedSignatures]=useState(draft?.usedSignatures||[]);
   const [targetItems,setTargetItems]=useState(draft?.targetItems||[]);
@@ -1624,7 +1630,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     <h2>{current.q}</h2>
     {current.practiceOnly?<PracticeResponse question={current} value={sel} onChange={answer} feedback={fb} guided/>:<QuestionOptions q={current} sel={sel} fb={fb} answer={answer}/>}
 
-    {fb&&!current.practiceOnly&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
+    {fb&&!current.practiceOnly&&<div data-feedback-start className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
     {fb&&<ReportButton item={current} s={s} setS={setS}/>}
     <div className="questionActionBar">{!fb?<button disabled={!isResponseAnswered(current,sel)} className="primary" onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}</div>
     <button className="pauseLink" onClick={()=>go("home")}>Guardar e continuar depois</button>
@@ -1767,6 +1773,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   const [i,setI]=useState(draft?.i||0);
   const [sel,setSel]=useState(draft?.sel??null);
   const [fb,setFb]=useState(draft?.fb??null);
+  useRevealFeedback(!!fb);
   const [correct,setCorrect]=useState(draft?.correct||0);
   const [earnedPoints,setEarnedPoints]=useState(draft?.earnedPoints||0);
   const [hasIncomplete,setHasIncomplete]=useState(draft?.hasIncomplete||false);
@@ -1879,7 +1886,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
     <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary><div className="questionMeta"><span>{q.cognitive} · nível {q.difficulty}</span>{q.generated&&<span>Números novos a cada vez · a resposta é verificada automaticamente</span>}</div></details>
     <h2>{q.q}</h2>
     {q.practiceOnly?<PracticeResponse question={q} value={sel} onChange={answer} feedback={fb}/>:<QuestionOptions q={q} sel={sel} fb={fb} answer={answer}/>}
-    {fb&&!q.practiceOnly&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(q.sol):<>A resposta correta é:<strong>{q.o[q.a]}</strong>{q.sol&&<small>{conciseMathExplanation(q.sol)}</small>}</>}</span></div>}
+    {fb&&!q.practiceOnly&&<div data-feedback-start className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(q.sol):<>A resposta correta é:<strong>{q.o[q.a]}</strong>{q.sol&&<small>{conciseMathExplanation(q.sol)}</small>}</>}</span></div>}
     {fb&&<ReportButton item={q} s={s} setS={setS}/>}
     <div className="questionActionBar">{!fb?<button className="primary" disabled={!isResponseAnswered(q,sel)} onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}</div>
     <button className="pauseLink" onClick={()=>go("home")}>Guardar e continuar depois</button>
@@ -2021,7 +2028,7 @@ function PracticeResponse({question,value,onChange,feedback,guided=false}){
         {!feedback&&<details className="focusDisclosure"><summary>Preciso de uma pista</summary><p>Organiza o raciocínio nestes passos:</p><ol>{steps.map(row=><li key={row.id}>{row.label.replace(/^\d+\.\s*/,"")}</li>)}</ol></details>}
       </>}
     </fieldset>
-    {feedback&&<div className="notice"><b>{feedback.reviewRequired?"Avaliação incompleta":feedback.correct?"Muito bem!":feedback.points>0?"Tens etapas corretas":"Vamos rever a resolução"}</b>
+    {feedback&&<div data-feedback-start className="notice"><b>{feedback.reviewRequired?"Avaliação incompleta":feedback.correct?"Muito bem!":feedback.points>0?"Tens etapas corretas":"Vamos rever a resolução"}</b>
       {feedback.points===feedback.maxPoints&&<p>{feedback.points}/{feedback.maxPoints} pontos</p>}
       <ScoreLossExplanation result={feedback} detailsProvided/>
       {feedback.errorDiagnosis&&feedback.errorDiagnosis.code!=="correct_or_near_correct"&&<p><b>{feedback.errorDiagnosis.label}:</b> {feedback.errorDiagnosis.message}</p>}

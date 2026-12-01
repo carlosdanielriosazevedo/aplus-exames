@@ -2231,3 +2231,11 @@ body{overflow-x:clip}
   .fqaExamNavigation.questionActionBar .fqaExamDots button{flex:0 0 auto}
   .fqaMiniAnswerActions.questionActionBar{margin-top:14px}
 }
+
+/* Teclado aberto num campo de escrita (2026-12-01): a barra tapava o fim do campo,
+   onde está o cursor. Deixa de flutuar e volta ao seu lugar, logo a seguir ao
+   campo (ver app/lib/keyboardAwareness.js). */
+@media(max-width:760px){
+  html.keyboardOpen .questionActionBar{position:static;box-shadow:none}
+  html.keyboardOpen .questionActionBar::before{display:none}
+}

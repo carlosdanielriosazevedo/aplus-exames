@@ -8,6 +8,7 @@ import {writingResolvedAttentions,writingActivePreAnswerFocus} from "../lib/port
 import {portugueseMiniExamDraftSnapshot} from "../lib/portugueseMiniExamDraft";
 import {classifyPortugueseFullExamResults} from "../lib/portugueseFullExamClassification";
 import {gradePortugueseResponse} from "../lib/portugueseEngine";
+import {useKeyboardAwareness} from "../lib/keyboardAwareness";
 
 const PortugueseWritingCycleSummary=dynamic(()=>import("./PortugueseWritingCycleSummary"),{ssr:false});
 const ExamSubmissionCheck=dynamic(()=>import("./ExamSubmissionCheck"),{ssr:false});
@@ -36,6 +37,8 @@ function formatRemainingTime(totalSeconds){
 }
 
 export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialDraft=null,onDraftChange=null,onExit=null,onComplete=null}){
+  // Teclado aberto numa resposta escrita: a barra de ação deixa de flutuar.
+  useKeyboardAwareness();
   const [index,setIndex]=useState(()=>initialDraft?.index||0);
   const [answers,setAnswers]=useState(()=>initialDraft?.answers||{});
   const [review,setReview]=useState(()=>!!initialDraft?.review);
