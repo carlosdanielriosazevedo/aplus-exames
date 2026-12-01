@@ -88,3 +88,18 @@ export function finishSubjectOnboardingState(state,returnSubjectId){
 export const LEGACY_PORTUGUESE_SUBJECT_IDS=Object.freeze(
   Object.keys(LEGACY_SUBJECT_ALIASES).filter(id=>id!=="portuguese")
 );
+
+// Recarregar a meio da configuração inicial (ou de uma disciplina acabada de
+// adicionar) volta ao passo em que o aluno estava, em vez de saltar para a Home
+// ou recomeçar (auditoria de lançamento, 2026-12-01). A fila de configuração só é
+// limpa por finishSubjectOnboardingState, no fim do último passo.
+export function onboardingResumeScreen(state){
+  const queue=Array.isArray(state?.onboardingSubjectIds)?state.onboardingSubjectIds.map(canonicalSubjectId):[];
+  if(!queue.length||!state?.subjectOnboardingMode)return null;
+  const active=canonicalSubjectId(state?.activeSubjectId);
+  if(!active||!queue.includes(active))return null;
+  const settings=state?.subjectSettings?.[active]||{};
+  if(settings.profileConfigured!==true)return "onboard";
+  if(settings.curriculumConfigured!==true)return "curriculumOnboard";
+  return null;
+}

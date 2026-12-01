@@ -23,6 +23,8 @@ import {loadPhysicsChemistryExamDraft,physicsChemistryDraftAgeLabel} from "../li
 import {answerOptionState} from "../lib/feedbackCopy";
 import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
+import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
+import {useRevealFeedback} from "../lib/revealFeedback";
 
 const SUBJECT_ID="physics-chemistry-a";
 const SCHOOL_YEARS=["10.º","11.º"];
@@ -65,7 +67,9 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const taughtUnitIds=initialTaught(settings,currentYear);
   const finishedSecondary=s.profile?.schoolYear==="Já terminei o secundário";
   const completedFqaCourse=finishedSecondary||s.profile?.schoolYear==="12.º";
-  const [scopeDraft,setScopeDraft]=useState(()=>completedFqaCourse?allSubtopicIds():taughtUnitIds);
+  // Na configuração inicial, a matéria assinalada sobrevive a recarregar a página.
+  const scopeDraftKey=view==="curriculumOnboard"&&!completedFqaCourse?"curriculum:physics-chemistry-a":null;
+  const [scopeDraft,setScopeDraft]=useOnboardingDraft(scopeDraftKey,()=>completedFqaCourse?allSubtopicIds():taughtUnitIds,{accept:value=>Array.isArray(value)&&value.every(id=>typeof id==="string")});
   const initialPracticeDomain=allDomainIdsForYear(currentYear)[0]||null;
   const [practiceYear,setPracticeYear]=useState(currentYear);
   const [practiceDomain,setPracticeDomain]=useState(initialPracticeDomain);
@@ -74,6 +78,8 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const [session,setSession]=useState(null);
   const [answer,setAnswer]=useState(null);
   const [feedback,setFeedback]=useState(null);
+  // Depois de Responder: descer até ao início da correção se estiver fora do ecrã.
+  useRevealFeedback(!!feedback);
   const [results,setResults]=useState([]);
   const [rubricAssessment,setRubricAssessment]=useState({});
   const [examDrafts,setExamDrafts]=useState([]);
@@ -83,7 +89,10 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const scopedCoverage=physicsChemistryCoverage(scopedItems);
   const onboardingStep=subjectOnboardingStep(s,SUBJECT_ID);
   const onboardingDoneScreen="home";
-  const missionDone=missionCompletedToday(s);
+  // A Missão do dia é global (uma por dia), mas o diagnóstico é de cada disciplina:
+  // enquanto o desta disciplina não estiver feito, ele é a ação dominante, mesmo que
+  // a Missão de hoje já tenha sido feita noutra disciplina.
+  const missionDone=missionCompletedToday(s)&&!!progress.diagnosticDone;
   useEffect(()=>{
     if(!["home","exams"].includes(view))return;
     const mini1=physicsChemistryMiniExamById("fqa-mini-1");
@@ -237,7 +246,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         <div><b>{deterministic.length?correct+"/"+deterministic.length:"—"}</b><span>respostas objetivas corretas</span></div>
         <div><b>{pending}</b><span>respostas ainda por critérios</span></div>
       </div>
-      {pending>0&&<div className="notice warning"><b>Resultado académico incompleto</b><span>A app avaliou automaticamente o que conseguiu nas respostas abertas e por etapas. Os resultados não determinísticos mantêm indicação provisória e de confiança.</span></div>}
+      {pending>0&&<div className="notice warning"><b>Resultado académico incompleto</b><span>A app avaliou automaticamente o que conseguiu nas respostas abertas e por etapas. Quando a app não tem a certeza da correção, o resultado aparece como provisório e com indicação de confiança.</span></div>}
       {unanswered>0&&<div className="notice"><b>{unanswered+" "+(unanswered===1?"resposta em branco":"respostas em branco")}</b><span>Ficam registadas como ausência de resposta, sem inventar evidência de domínio.</span></div>}
       {session.kind==="diagnostic"&&<SaveProgressPrompt s={s} setS={setS} go={go} place="diagResult"/>}
       <button className="primary" onClick={()=>{setSession(null);setAnswer(null);setFeedback(null);setResults([]);setRubricAssessment({});go(primaryTarget)}}>{primaryLabel}</button>
@@ -260,10 +269,10 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         {item.responseType==="multiple-choice"&&<div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={!!feedback} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><b>{String.fromCharCode(65+index)}</b>{option}</button>)}</div>}
         {item.responseType==="stepwise"&&<PhysicsChemistryStepwiseEditor item={item} value={answer} onChange={setAnswer} disabled={!!feedback}/>} 
         {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta científica</b><span>Explica o raciocínio com linguagem científica e articula os elementos pedidos.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/></div>}
-        {!feedback?<button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button>:<>
-          {item.responseType==="multiple-choice"&&<div className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?item.explanation:<>A resposta correta é:<strong>{item.options[item.answerIndex]}</strong>{item.explanation&&<small>{item.explanation}</small>}</>}</span></div>}
-          {item.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
-          {item.responseType==="restricted-response"&&<div className="fqaConstructedReview">
+        {!feedback?<div className="questionActionBar"><button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button></div>:<>
+          {item.responseType==="multiple-choice"&&<div data-feedback-start className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?item.explanation:<>A resposta correta é:<strong>{item.options[item.answerIndex]}</strong>{item.explanation&&<small>{item.explanation}</small>}</>}</span></div>}
+          {item.responseType==="stepwise"&&<><div data-feedback-start/><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
+          {item.responseType==="restricted-response"&&<div data-feedback-start className="fqaConstructedReview">
             <div className="notice"><b>Avaliação automática provisória</b><span>{feedback.note}</span></div>
             {Number.isFinite(feedback.provisionalPoints)&&<><div className="autoAssessmentScore"><b>{String(feedback.provisionalPoints).replace(".",",")} / {feedback.maxPoints} pontos</b><small>estimativa provisória · confiança {feedback.autoAssessmentConfidence??"—"}%</small></div><ScoreLossExplanation result={feedback}/></>}
             {feedback.feedbackSummary&&<div className="automaticFeedbackPanel">
@@ -277,7 +286,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
             <p className="muted">A resposta fica fechada depois de submetida. Lê a correção com atenção e usa o feedback para responder melhor numa próxima questão. Uma formulação diferente pode estar correta; por isso, respostas abertas continuam assinaladas como provisórias quando a confiança não é suficiente.</p>
           </div>}
           <ContentReportButton item={item} s={s} setS={setS} subjectId="physics-chemistry-a" compact/>
-          <button className="primary" onClick={next}>{position===session.items.length?"Ver resultado":"Seguinte"}</button>
+          <div className="questionActionBar"><button className="primary" onClick={next}>{position===session.items.length?"Ver resultado":"Seguinte"}</button></div>
         </>}
       </div>
     </Shell>;
@@ -315,6 +324,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     <div className="notice"><b>O teu histórico fica guardado</b><span>Se desmarcares uma submatéria, os resultados anteriores não são apagados; apenas deixam de influenciar o plano enquanto ela estiver fora do âmbito.</span></div>
       <button className="primary" disabled={view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft.length===0} onClick={()=>{
         if(view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft.length===0)return;
+        clearOnboardingDraft(scopeDraftKey);
         setS(prev=>{
           const configured={...prev,subjectSettings:{...(prev.subjectSettings||{}),[SUBJECT_ID]:{...(prev.subjectSettings?.[SUBJECT_ID]||{}),taughtUnitIds:scopeDraft,curriculumConfigured:true}}};
           return view==="curriculumOnboard"&&onboardingStep.nextId?activateSubjectState(configured,onboardingStep.nextId):view==="curriculumOnboard"?finishSubjectOnboardingState(configured,onboardingStep.firstId):configured;
@@ -350,7 +360,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
 
       <h3>1. Ano</h3><div className="chips yearSelector">{SCHOOL_YEARS.map(year=><button type="button" key={year} className={practiceYear===year?"sel":""} onClick={()=>{const firstDomain=allDomainIdsForYear(year)[0]||null;setPracticeYear(year);setPracticeDomain(firstDomain);setPracticeSubtopic(firstDomain?physicsChemistrySubtopicsForDomain(firstDomain)[0]?.id||null:null)}}>{year}</button>)}</div>
 
-      <h3>2. Tema</h3><div className="themeGrid">{rows.map(row=><button type="button" key={row.id} className={practiceDomain===row.id?"sel":""} onClick={()=>{setPracticeDomain(row.id);const first=physicsChemistrySubtopicsForDomain(row.id).find(topic=>(coverage.bySubtopic[topic.id]||0)>=7);setPracticeSubtopic(first?.id||null)}}><b>{row.shortTitle}</b><small>{row.area+" · banco disponível"}</small></button>)}</div>
+      <h3>2. Tema</h3><div className="themeGrid">{rows.map(row=><button type="button" key={row.id} className={practiceDomain===row.id?"sel":""} onClick={()=>{setPracticeDomain(row.id);const first=physicsChemistrySubtopicsForDomain(row.id).find(topic=>(coverage.bySubtopic[topic.id]||0)>=7);setPracticeSubtopic(first?.id||null)}}><b>{row.shortTitle}</b><small>{row.area}</small></button>)}</div>
 
       {practiceDomain&&<><h3>3. Em que queres focar-te?</h3><div className="chips fqaSubtopicChips">{subtopics.map(row=><button type="button" key={row.id} className={practiceSubtopic===row.id?"sel":""} onClick={()=>setPracticeSubtopic(row.id)}>{row.label}{(coverage.bySubtopic[row.id]||0)?` (${coverage.bySubtopic[row.id]})`:""}</button>)}</div></>}
 

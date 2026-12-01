@@ -127,3 +127,18 @@
   .ptx-workspace{grid-template-columns:minmax(470px,.9fr) minmax(590px,1.1fr);gap:36px}
   .ptx-summary,.ptx-review-progress,.ptx-exam-policy,.ptx-review-list{max-width:1240px}
 }
+
+/* Barra de ação fixa no telemóvel (2026-12-01): ver .questionActionBar em globals.css.
+   overflow-x:clip em vez de hidden para o position:sticky funcionar. */
+@media(max-width:820px){
+  /* Aqui o texto-base fica fora do cartão da pergunta e, aberto, ocupa o ecrã todo:
+     um sticky dentro do cartão não chegaria a colar. A barra é fixa ao fundo e o
+     ecrã ganha espaço em baixo para nada ficar tapado. */
+  .ptx-shell{overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .ptx-actions.questionActionBar{position:fixed;left:0;right:0;bottom:0;z-index:40;grid-template-columns:1fr 2fr;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;box-shadow:0 -8px 18px -12px rgba(19,38,58,.35)}
+}
+@media(max-width:820px){
+  /* Teclado aberto numa resposta escrita: a barra deixa de estar fixa e volta ao seu lugar. */
+  html.keyboardOpen .ptx-actions.questionActionBar{position:static;box-shadow:none;padding:0;margin-top:14px}
+  html.keyboardOpen .ptx-actions.questionActionBar::before{display:none}
+}

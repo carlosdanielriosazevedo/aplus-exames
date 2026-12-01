@@ -18,7 +18,8 @@ test("completed onboarding opens Aprender without launching a diagnosis",()=>{
   }
   const app=src("app/clientApp.js");
   // Depois de entrar numa conta com progresso (dispositivo limpo), abre no menu (2026-11-22).
-  assert.match(app,/setScreen\(openHome\?"home":openAccount\?"account":activeSubjectConfigured\?"home":\(fromLanding\?"subjectOnboard":"welcome"\)\)/);
+  // A meio da configuração, recarregar volta ao mesmo passo (2026-12-01).
+  assert.match(app,/setScreen\(openHome\?"home":openAccount\?"account":onboardingScreen\|\|\(activeSubjectConfigured\?"home":\(fromLanding\?"subjectOnboard":"welcome"\)\)\)/);
 });
 
 test("Math Aprender offers explicit per-subject diagnostic entry",()=>{

@@ -1,3 +1,4 @@
+import {mergeSubjectSettings,mergeSharedProfileDone} from "./cloudSubjectSettings.js";
 // União estável: primeiro as do dispositivo, depois as da conta.
 export function mergeSelectedSubjects(local,remote){
   const ids=[...(Array.isArray(local?.selectedSubjectIds)?local.selectedSubjectIds:[]),...(Array.isArray(remote?.selectedSubjectIds)?remote.selectedSubjectIds:[])]
@@ -67,6 +68,8 @@ export function safeCloudMerge(local,remote){
     goal:local?.goal??remote?.goal,
     profile:local?.profile??remote?.profile,
     dailyMission:local?.dailyMission??remote?.dailyMission,
+    subjectSettings:mergeSubjectSettings(local?.subjectSettings,remote?.subjectSettings,{prefer:"local"}),
+    ...mergeSharedProfileDone(local,remote),
     ...mergeSelectedSubjects(local,remote),
     identity:local?.identity,
     cloudMeta:local?.cloudMeta,

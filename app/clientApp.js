@@ -49,7 +49,10 @@ const GoalScreen=dynamic(()=>import("./components/SetupScreens").then(module=>mo
 import {SUBJECT_GROUPS,SECONDARY_EXAM_SUBJECTS,AVAILABLE_SUBJECT_IDS,examCodesLabel,subjectStatusLabel} from "./data/subjects";
 import {migrateSubjectProgress,subjectProgressFor} from "./lib/subjectProgress";
 import {DEFAULT_TRAINING_QUESTIONS,MATH_MINI_EXAM_QUESTIONS,STUDY_SESSION_MIN_QUESTIONS} from "./lib/sessionPolicy";
-import {activateSubjectState,finishSubjectOnboardingState,normalizeSubjectWorkspaceState,subjectGoal,subjectOnboardingStep,uniqueSubjectIds} from "./lib/subjectWorkspace";
+import {activateSubjectState,finishSubjectOnboardingState,normalizeSubjectWorkspaceState,onboardingResumeScreen,subjectGoal,subjectOnboardingStep,uniqueSubjectIds} from "./lib/subjectWorkspace";
+import {useOnboardingDraft,clearOnboardingDraft} from "./lib/onboardingDraft";
+import {useKeyboardAwareness} from "./lib/keyboardAwareness";
+import {useRevealFeedback} from "./lib/revealFeedback";
 import "./portugues-mini-exame/passage-mini-exam.css";
 import {betaEvent,sessionStart,sessionFinish,betaSummary} from "./lib/beta";
 import {
@@ -275,6 +278,8 @@ const initial={
 };
 
 export default function App(){
+  // Teclado aberto num campo de escrita: a barra de ação deixa de flutuar.
+  useKeyboardAwareness();
   const [s,setS]=useState(initial);
   const [screen,setScreen]=useState("welcome");
   const stateRefForFunnel=useRef(null);
@@ -447,7 +452,9 @@ export default function App(){
         try{fromLanding=window.sessionStorage.getItem("a25-onboarding-entry")==="1"}catch{}
         // "Já tens conta? Entrar" no ecrã inicial: ir direto à conta, sem onboarding.
         try{openAccount=window.sessionStorage.getItem("approva-open-account")==="1";window.sessionStorage.removeItem("approva-open-account")}catch{}
-        setScreen(openHome?"home":openAccount?"account":activeSubjectConfigured?"home":(fromLanding?"subjectOnboard":"welcome"));
+        // A meio da configuração (ano, nota, matéria dada…): voltar ao mesmo passo.
+        const onboardingScreen=onboardingResumeScreen(recoveredState);
+        setScreen(openHome?"home":openAccount?"account":onboardingScreen||(activeSubjectConfigured?"home":(fromLanding?"subjectOnboard":"welcome")));
       }
     }
     setHydrated(true);
@@ -764,7 +771,7 @@ function CompetitionXpNote({s}){
 }
 
 function SubjectSelection({s,setS,go}){
-  const [selected,setSelected]=useState([]);
+  const [selected,setSelected]=useOnboardingDraft("subjects",[],{accept:value=>Array.isArray(value)&&value.every(id=>AVAILABLE_SUBJECT_IDS.includes(id))});
 
   function toggleSubject(subject){
     if(!subject.available)return;
@@ -776,6 +783,7 @@ function SubjectSelection({s,setS,go}){
   function save(){
     if(!selected.length)return;
     const ordered=selected.filter(id=>AVAILABLE_SUBJECT_IDS.includes(id));
+    clearOnboardingDraft("subjects");
     setS(prev=>recordMilestone({
       ...prev,
       selectedSubjectIds:ordered,
@@ -1003,6 +1011,7 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   useEffect(()=>{onRecovered();retryRecovery()},[]);
   const current=draft.current,sel=draft.sel,fb=draft.fb,difficulty=draft.difficulty;
   const anchorResults=draft.anchorResults,probeCount=draft.probeCount;
+  useRevealFeedback(!!fb);
 
   const anchorsDone=anchorResults.length;
   const blueprintLength=Math.max(1,draft.blueprint?.length||DIAGNOSTIC_BLUEPRINT.length);
@@ -1056,10 +1065,10 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     </details>
     <h2>{current.q}</h2>
     <QuestionOptions q={current} sel={sel} fb={fb} answer={answer}/>
-    {fb&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
-    {!fb
+    {fb&&<div data-feedback-start className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
+    <div className="questionActionBar">{!fb
       ?<button className="primary" disabled={sel===null} onClick={submitAnswer}>Responder</button>
-      :<button className="primary" onClick={next}>Próxima pergunta →</button>}
+      :<button className="primary" onClick={next}>Próxima pergunta →</button>}</div>
   </Shell>
 }
 
@@ -1362,7 +1371,11 @@ function Home({s,setS,go,reset,resumeExam}){
 
 function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   const completingRef=useRef(false);
-  const draft=recoveredDraft || (typeof window!=="undefined" ? loadSessionDraft(s.betaMode||"internal") : null);
+  // Lido uma única vez, ao abrir a Missão: o rascunho que a própria sessão vai
+  // gravando a cada resposta não é uma retoma (antes, a faixa «Sessão retomada»
+  // aparecia sem ter havido recarregamento e ficava nas perguntas seguintes).
+  const [draft]=useState(()=>recoveredDraft || (typeof window!=="undefined" ? loadSessionDraft(s.betaMode||"internal") : null));
+  const [resumeNotice,setResumeNotice]=useState(()=>!!draft);
   const [sessionId]=useState(()=>draft?.sessionId||latestOpenSessionId(s,"mission"));
   const [plan]=useState(()=>draft?.plan||missionPlanForToday(s,dailyMissionPlan(s)));
   const targetId=plan.themeId;
@@ -1371,6 +1384,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   const [current,setCurrent]=useState(()=>draft?.current||({...selectQuestionForPlan(s,plan,[],[]),sessionRole:"target"}));
   const [sel,setSel]=useState(draft?.sel??null);
   const [fb,setFb]=useState(draft?.fb??null);
+  useRevealFeedback(!!fb);
   const [usedIds,setUsedIds]=useState(draft?.usedIds||[]);
   const [usedSignatures,setUsedSignatures]=useState(draft?.usedSignatures||[]);
   const [targetItems,setTargetItems]=useState(draft?.targetItems||[]);
@@ -1400,6 +1414,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
 
   function answer(n){if(!fb)setSel(n)}
   async function submitAnswer(){
+    setResumeNotice(false);
     if(!fb&&isResponseAnswered(current,sel)){
       const result=await gradeMathResponse(current,sel);
       captureMathematicsValidationCase({item:current,response:sel,result});
@@ -1487,6 +1502,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   }
 
   function next(){
+    setResumeNotice(false);
     const correct=fb?.correct===true;
     const newUsed=[...usedIds,current.id];
     const newSigs=[...usedSignatures,current.signature||current.id];
@@ -1589,10 +1605,10 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
   const missionStage=totalCount===0?"A começar":totalCount<3?"A aprofundar":"Quase concluída";
   return <Shell>
     <StudySessionHeader progress={Math.min(88,22+totalCount*22)} label={missionStage} onExit={()=>go("home")}/>
-    {draft&&<div className="resumeBanner"><b>↻ Sessão retomada</b><span>Continuaste exatamente no ponto onde tinhas ficado.</span></div>}
+    {resumeNotice&&<div className="resumeBanner"><b>↻ Sessão retomada</b><span>Continuaste exatamente no ponto onde tinhas ficado.</span></div>}
     <p className="questionContext">{theme(current.themeId).short}{current.focus&&<> · {current.focus}</>}</p>
     <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary>
-      <div className="questionMeta"><span>{current.cognitive} · nível {current.difficulty}</span><span>{current.sessionRole==="prereq"?"Verificação de pré-requisito":`Foco da Missão: ${plan.focus||theme(targetId).short}`}</span><span>{missionStage} · sessão curta</span>{current.generated&&<span>Variante validada · resposta calculada por regras matemáticas fechadas · seed {current.variantSeed}</span>}</div>
+      <div className="questionMeta"><span>{current.cognitive} · nível {current.difficulty}</span><span>{current.sessionRole==="prereq"?"Verificação de pré-requisito":`Foco da Missão: ${plan.focus||theme(targetId).short}`}</span><span>{missionStage} · sessão curta</span>{current.generated&&<span>Números novos a cada vez · a resposta é verificada automaticamente</span>}</div>
       {plan.type==="confirmation"&&current.sessionRole==="target"&&<div className="notice"><b>Porque estamos aqui?</b>
       <span>Treinaste {plan.focus}. O desempenho foi promissor, mas o Treino Livre não altera o Domínio. Esta Missão serve para confirmar se a evolução se mantém.</span></div>}
 
@@ -1614,9 +1630,9 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     <h2>{current.q}</h2>
     {current.practiceOnly?<PracticeResponse question={current} value={sel} onChange={answer} feedback={fb} guided/>:<QuestionOptions q={current} sel={sel} fb={fb} answer={answer}/>}
 
-    {fb&&!current.practiceOnly&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
+    {fb&&!current.practiceOnly&&<div data-feedback-start className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(current.sol):<>A resposta correta é:<strong>{current.o[current.a]}</strong>{current.sol&&<small>{conciseMathExplanation(current.sol)}</small>}</>}</span></div>}
     {fb&&<ReportButton item={current} s={s} setS={setS}/>}
-    {!fb?<button disabled={!isResponseAnswered(current,sel)} className="primary" onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}
+    <div className="questionActionBar">{!fb?<button disabled={!isResponseAnswered(current,sel)} className="primary" onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}</div>
     <button className="pauseLink" onClick={()=>go("home")}>Guardar e continuar depois</button>
   </Shell>
 }
@@ -1712,14 +1728,10 @@ function Train({s,setS,go,start,resumePending}){
     <h3>2. Tema</h3><div className="themeGrid">{themes.map(t=>{
       const count=eligibleQuestions(s,t.id,"training").length;
       const generated=(s.betaMode||"internal")==="internal" && hasGenerator(t.id);
-      return <button key={t.id} className={themeId===t.id?"sel":""} onClick={()=>changeTheme(t.id)}>{t.short}{generated?<small> · variantes validadas</small>:count?<small> · banco disponível</small>:<small> · em construção</small>}</button>
+      return <button key={t.id} className={themeId===t.id?"sel":""} onClick={()=>changeTheme(t.id)}>{t.short}{!generated&&!count&&<small> · em construção</small>}</button>
     })}</div>
 
-    <h3>3. Em que queres focar-te?</h3><div className="chips">{current.focus.map(x=>{
-      const count=eligibleQuestions(s,themeId,"training",x).filter(q=>q.focus===x).length;
-      const generated=(s.betaMode||"internal")==="internal" && hasGenerator(themeId,x);
-      return <button key={x} className={focus===x?"sel":""} onClick={()=>setFocus(x)}>{x}{generated?" · ∞":count?` (${count})`:""}</button>
-    })}</div>
+    <h3>3. Em que queres focar-te?</h3><div className="chips">{current.focus.map(x=><button key={x} className={focus===x?"sel":""} onClick={()=>setFocus(x)}>{x}</button>)}</div>
 
     <h3>4. Nível</h3><div className="levelGrid">{[
       ["auto","✨","Adaptado ao meu nível"],["basic","🟢","Básico"],["mid","🔵","Intermédio"],["adv","🟣","Avançado"],["challenge","🔥","Desafio"]
@@ -1727,11 +1739,11 @@ function Train({s,setS,go,start,resumePending}){
 
     {available
       ? <div className="trainingSummary"><b>{current.short} → {focus}</b><span>{exactGenerated
-        ?"Este foco já tem variantes paramétricas validadas: os números mudam, mas a resposta é calculada por regras determinísticas."
+        ?"Os números mudam a cada pergunta, por isso podes treinar este foco as vezes que quiseres."
         :exactCurated
-        ?`${exactCurated} questões curadas correspondem diretamente a este foco.`
-        :"A app usará perguntas próximas do mesmo tema enquanto este foco é expandido."}</span></div>
-      : <div className="notice"><b>Conteúdo ainda em construção</b><span>A taxonomia já contém esta área, mas o banco de perguntas desta versão ainda não tem itens suficientes para a treinar de forma honesta.</span></div>}
+        ?`${exactCurated} ${exactCurated===1?"pergunta":"perguntas"} sobre este foco.`
+        :"Ainda há poucas perguntas sobre este foco: vais treinar com perguntas próximas do mesmo tema."}</span></div>
+      : <div className="notice"><b>Ainda em construção</b><span>Ainda não temos perguntas suficientes para treinar esta matéria. Escolhe outro foco por agora.</span></div>}
 
     {pendingSession&&<PausedSessionStatus kind={pendingSession.kind} position={pendingSession.kind==="training"?pausedPosition(pendingSession.i,pendingSession.questions?.length):null}/>}
     <button className="primary" disabled={!available&&!pendingSession} onClick={()=>{
@@ -1745,9 +1757,12 @@ function Train({s,setS,go,start,resumePending}){
 
 function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   const completingRef=useRef(false);
-  const storedDraft=cfg ? (recoveredDraft || (typeof window!=="undefined" ? loadSessionDraft(s.betaMode||"internal") : null)) : null;
+  // Lido uma única vez, ao abrir o treino (ver Mission): só há retoma se já havia
+  // um rascunho antes de o ecrã abrir.
+  const [storedDraft]=useState(()=>cfg ? (recoveredDraft || (typeof window!=="undefined" ? loadSessionDraft(s.betaMode||"internal") : null)) : null);
   const conflictingDraft=!!storedDraft&&storedDraft.kind!=="training";
   const draft=conflictingDraft?null:storedDraft;
+  const [resumeNotice,setResumeNotice]=useState(()=>!!draft);
   const [sessionId]=useState(()=>draft?.sessionId||latestOpenSessionId(s,"training"));
   const questions=useMemo(()=>{
     if(!cfg)return [];
@@ -1758,6 +1773,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   const [i,setI]=useState(draft?.i||0);
   const [sel,setSel]=useState(draft?.sel??null);
   const [fb,setFb]=useState(draft?.fb??null);
+  useRevealFeedback(!!fb);
   const [correct,setCorrect]=useState(draft?.correct||0);
   const [earnedPoints,setEarnedPoints]=useState(draft?.earnedPoints||0);
   const [hasIncomplete,setHasIncomplete]=useState(draft?.hasIncomplete||false);
@@ -1778,6 +1794,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
 
   function answer(n){if(!fb)setSel(n)}
   async function submitAnswer(){
+    setResumeNotice(false);
     if(!fb&&isResponseAnswered(q,sel)){
       const result=await gradeMathResponse(q,sel);
       captureMathematicsValidationCase({item:q,response:sel,result});
@@ -1785,6 +1802,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
     }
   }
   function next(){
+    setResumeNotice(false);
     const was=fb?.correct===true;
     const newCorrect=correct+(was?1:0);
     const newEarnedPoints=earnedPoints+(Number(fb?.points)||0);
@@ -1863,14 +1881,14 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
   }
 
   return <Shell><StudySessionHeader progress={((i+1)/questions.length)*100} label={`${i+1}/${questions.length}`} onExit={()=>go("home")}/>
-    {draft&&<div className="resumeBanner"><b>↻ Treino retomado</b><span>As respostas anteriores desta sessão foram preservadas.</span></div>}
+    {resumeNotice&&<div className="resumeBanner"><b>↻ Treino retomado</b><span>As respostas anteriores desta sessão foram preservadas.</span></div>}
     <p className="questionContext">{theme(cfg.themeId).short}{q.focus&&<> · {q.focus}</>}</p>
-    <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary><div className="questionMeta"><span>{q.cognitive} · nível {q.difficulty}</span>{q.generated&&<span>Variante validada · gerada por regras matemáticas fechadas · seed {q.variantSeed}</span>}</div></details>
+    <details className="focusDisclosure"><summary>ⓘ Sobre esta pergunta</summary><div className="questionMeta"><span>{q.cognitive} · nível {q.difficulty}</span>{q.generated&&<span>Números novos a cada vez · a resposta é verificada automaticamente</span>}</div></details>
     <h2>{q.q}</h2>
     {q.practiceOnly?<PracticeResponse question={q} value={sel} onChange={answer} feedback={fb}/>:<QuestionOptions q={q} sel={sel} fb={fb} answer={answer}/>}
-    {fb&&!q.practiceOnly&&<div className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(q.sol):<>A resposta correta é:<strong>{q.o[q.a]}</strong>{q.sol&&<small>{conciseMathExplanation(q.sol)}</small>}</>}</span></div>}
+    {fb&&!q.practiceOnly&&<div data-feedback-start className={"feedback answerFeedback "+(fb.correct?"good":"bad")}><b>{fb.correct?"✓ Muito bem!":"Não é essa."}</b><span>{fb.correct?conciseMathExplanation(q.sol):<>A resposta correta é:<strong>{q.o[q.a]}</strong>{q.sol&&<small>{conciseMathExplanation(q.sol)}</small>}</>}</span></div>}
     {fb&&<ReportButton item={q} s={s} setS={setS}/>}
-    {!fb?<button className="primary" disabled={!isResponseAnswered(q,sel)} onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}
+    <div className="questionActionBar">{!fb?<button className="primary" disabled={!isResponseAnswered(q,sel)} onClick={submitAnswer}>Responder</button>:<button className="primary" onClick={next}>Próxima pergunta</button>}</div>
     <button className="pauseLink" onClick={()=>go("home")}>Guardar e continuar depois</button>
   </Shell>
 }
@@ -1960,7 +1978,7 @@ function Exams({s,go,startMini,resumePending}){
     <button className="exam examAction" disabled={!miniReady||!!pausedExamDraft} onClick={()=>miniReady&&!pausedExamDraft&&startMini()}>
       <div><b>⚡ Mini-exame misto</b><span>{miniReady?`${miniSelection} seleção + ${miniConstructed} construção · ~25–30 min · ${miniYears.join(" · ")}`:`${miniAvailable}/${MATH_MINI_EXAM_QUESTIONS} questões elegíveis neste modo`}</span></div><strong>{miniReady&&!pausedExamDraft?"Começar →":"🔒"}</strong>
     </button>
-    {!miniReady&&<div className="notice warning"><b>Mini-exame protegido</b><span>O motor não encontrou perguntas elegíveis suficientes para completar este Mini-exame de 12 itens segundo o estado editorial atual. Não completa a prova com conteúdo não aprovado só para atingir o número pretendido.</span></div>}
+    {!miniReady&&<div className="notice warning"><b>Mini-exame protegido</b><span>Ainda não há perguntas suficientes para montar este Mini-exame de 12 itens. Não o completamos com perguntas por rever só para chegar ao número.</span></div>}
     {last&&<div className="lastExam"><div><small>ÚLTIMO MINI-EXAME</small><b>{examScoreLabel(last)}</b></div><span>{last.earnedPoints!==undefined?`${String(last.earnedPoints).replace(".",",")}/${last.maxPoints} pontos${last.reviewRequired?" confirmados":""}`:`${last.correctCount}/${last.total} corretas`}</span></div>}
     <p className="examSoon">🔒 Em breve: Exame Completo e exames oficiais.</p>
     <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não dou pistas durante as perguntas; no fim, vês o resultado e revês as respostas. Não há feedback pergunta a pergunta: o resultado só aparece no fim e conta mais para o teu plano do que uma Missão. Não é uma previsão da tua nota no Exame Nacional.</span></div></details><StudentNav active="train" go={go}/>
@@ -2010,7 +2028,7 @@ function PracticeResponse({question,value,onChange,feedback,guided=false}){
         {!feedback&&<details className="focusDisclosure"><summary>Preciso de uma pista</summary><p>Organiza o raciocínio nestes passos:</p><ol>{steps.map(row=><li key={row.id}>{row.label.replace(/^\d+\.\s*/,"")}</li>)}</ol></details>}
       </>}
     </fieldset>
-    {feedback&&<div className="notice"><b>{feedback.reviewRequired?"Avaliação incompleta":feedback.correct?"Muito bem!":feedback.points>0?"Tens etapas corretas":"Vamos rever a resolução"}</b>
+    {feedback&&<div data-feedback-start className="notice"><b>{feedback.reviewRequired?"Avaliação incompleta":feedback.correct?"Muito bem!":feedback.points>0?"Tens etapas corretas":"Vamos rever a resolução"}</b>
       {feedback.points===feedback.maxPoints&&<p>{feedback.points}/{feedback.maxPoints} pontos</p>}
       <ScoreLossExplanation result={feedback} detailsProvided/>
       {feedback.errorDiagnosis&&feedback.errorDiagnosis.code!=="correct_or_near_correct"&&<p><b>{feedback.errorDiagnosis.label}:</b> {feedback.errorDiagnosis.message}</p>}
@@ -2091,7 +2109,7 @@ function MiniExamRun({session,setSession,go}){
       ?<div className="opts examOpts">{q.o.map((x,n)=><button key={`${q.id}-${n}`} className={answer===n?"sel":""} onClick={()=>setAnswer(n)}><b>{String.fromCharCode(65+n)}</b>{x}</button>)}</div>
       :<ConstructedResponseField question={q} value={answer} onChange={setAnswer}/>}
     <button type="button" className={"examMarkButton "+((session.markedForReview||[]).includes(q.id)?"is-marked":"")} onClick={toggleMarked}>{(session.markedForReview||[]).includes(q.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
-    <div className="examNav">
+    <div className="examNav questionActionBar">
       <button className="secondary small" disabled={i===0} onClick={()=>move(i-1)}>← Anterior</button>
       <button className="primary small" disabled={!isResponseAnswered(q,answer)} onClick={()=>i<session.questions.length-1?move(i+1):go("miniExamReview")}>Responder</button>
     </div>

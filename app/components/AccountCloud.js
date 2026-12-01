@@ -18,7 +18,7 @@ import {prepIndex,measuredThemes} from "../lib/engine";
 import {demoIdentity} from "../lib/identity";
 import {academicScopeThemes} from "../lib/curriculumScope";
 import {normalizeAfterCloud} from "../lib/cloudApply";
-import {flushCloudNow,rememberCloudSession,bindCloudAccount,profilesDiffer} from "../lib/cloudAutosync";
+import {flushCloudNow,rememberCloudSession,bindCloudAccount,profilesDiffer,hasMeaningfulProgress} from "../lib/cloudAutosync";
 import {CLOUD_ACCOUNT_HINT_KEY} from "../lib/cloudSessionHint";
 import {queueSignupConsent,flushPendingConsent} from "../lib/consentClient";
 import {activeStateAccount,archiveActiveAccount,switchDeviceToAccount,purgeAccountFromDevice,hasAcademicData,eraseAcademicDataFromDevice,discardAnonymousArchive,discardUnsavedDeviceProgress,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/accountDeviceStorage";
@@ -67,6 +67,10 @@ export function AccountCloud({s,setS,go,gate=false}){
   const socialProviders=enabledSocialProviders();
   const [socialConsent,setSocialConsent]=useState(false);
   const [logoutPrompt,setLogoutPrompt]=useState(null);
+  // Entrar numa conta com estudo feito sem conta neste dispositivo: a regra não muda
+  // (a conta manda, decisão de 2026-11-22), mas o aluno é avisado antes de entrar.
+  const [signinWarning,setSigninWarning]=useState(null);
+  useEffect(()=>{setSigninWarning(null)},[mode]);
   const [deletePassword,setDeletePassword]=useState("");
   const [deleteConfirmation,setDeleteConfirmation]=useState("");
   // Como confirmar a eliminação: palavra-passe (conta de email) ou voltar a entrar
@@ -176,6 +180,20 @@ export function AccountCloud({s,setS,go,gate=false}){
       setMessage({ok:true,text:"Palavra-passe alterada. Já podes entrar com a nova palavra-passe."});
     }catch(error){setMessage({ok:false,text:String(error?.message||error)})}
     finally{setBusy(false)}
+  }
+
+  // Estudo feito neste dispositivo que ainda não pertence a nenhuma conta.
+  function deviceHasStudyWithoutAccount(){
+    return !activeStateAccount()&&!s?.cloudSync?.accountId&&hasMeaningfulProgress(s);
+  }
+  function requestSignin(action){
+    if(mode==="signin"&&deviceHasStudyWithoutAccount()){setSigninWarning(action);return}
+    if(action.kind==="social")continueWithProvider(action.provider);else submit();
+  }
+  function confirmSignin(){
+    const action=signinWarning;
+    setSigninWarning(null);
+    if(action?.kind==="social")continueWithProvider(action.provider);else submit();
   }
 
   async function submit(){
@@ -577,7 +595,7 @@ export function AccountCloud({s,setS,go,gate=false}){
       </div>
       :<>{socialProviders.length>0&&<div className="socialAuth">
         {mode==="signup"&&<label className="socialConsent"><input type="checkbox" checked={socialConsent} onChange={e=>setSocialConsent(e.target.checked)}/><span>Tenho 13 anos ou mais e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>}
-        {socialProviders.map(provider=><button key={provider.id} type="button" className={`socialButton ${provider.id}`} disabled={busy||(mode==="signup"&&!socialConsent)} onClick={()=>continueWithProvider(provider.id)}>
+        {socialProviders.map(provider=><button key={provider.id} type="button" className={`socialButton ${provider.id}`} disabled={busy||(mode==="signup"&&!socialConsent)} onClick={()=>requestSignin({kind:"social",provider:provider.id})}>
           <span aria-hidden="true" className="socialIcon">{provider.id==="google"?"G":"⊞"}</span>{provider.label}
         </button>)}
         {mode!=="signup"&&<small className="socialClickConsent">Se ainda não tens conta, ao continuar confirmas que tens 13 anos ou mais e aceitas os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</small>}
@@ -591,9 +609,14 @@ export function AccountCloud({s,setS,go,gate=false}){
           <label className="rankConsent"><input type="checkbox" checked={signupAge} onChange={e=>setSignupAge(e.target.checked)}/><span>Tenho 13 anos ou mais.</span></label>
           <label className="rankConsent"><input type="checkbox" checked={signupTerms} onChange={e=>setSignupTerms(e.target.checked)}/><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
         </>}
-        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!(signupAge&&signupTerms))} onClick={submit}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
+        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!(signupAge&&signupTerms))} onClick={()=>requestSignin({kind:"email"})}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
         {mode==="signin"&&<button type="button" className="linkButton" onClick={()=>{setMode("reset");setResetStep("request");setMessage(null)}}>Esqueci-me da palavra-passe</button>}
       </div></>}
+      {signinWarning&&<div className="logoutPrompt warn signinLocalWarning" role="alertdialog" aria-live="assertive" aria-label="Entrar na conta">
+        <p>Este dispositivo tem estudo feito sem conta. Ao entrar, fica o progresso da tua conta.</p>
+        <button className="primary" onClick={confirmSignin} disabled={busy} autoFocus>Entrar</button>
+        <button className="secondary" onClick={()=>setSigninWarning(null)} disabled={busy}>Cancelar</button>
+      </div>}
       <small className="cloudPrivacy">A palavra-passe é tratada pelo serviço de autenticação. A APProva+ não a guarda nos dados de progresso.</small>
       {gate&&<div className="gateNewStudent">{confirmStartOver
         ?<><span>O diagnóstico feito neste dispositivo ainda não está guardado numa conta. Se começares de novo, perde-se.</span><div className="gateNewStudentActions"><button type="button" className="gateStartOverConfirm" disabled={busy} onClick={startOver}>Sim, começar de novo</button><button type="button" className="linkButton" onClick={()=>setConfirmStartOver(false)}>Cancelar</button></div></>
