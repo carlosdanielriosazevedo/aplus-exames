@@ -74,17 +74,17 @@ describe("rota do cron",()=>{
     expect((await GET(req(),{env:{...env,CRON_SECRET:""},fetchImpl})).status).toBe(401);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it("segunda-feira → envia resumo; outro dia sem alarmes → não envia",async()=>{
+  it("domingo → envia resumo; outro dia sem alarmes → não envia",async()=>{
     fakeRows={funnel:weekOf(),reports:[]};
     const fetchImpl=vi.fn(async()=>new Response("{}",{status:200}));
-    const monday=await GET(req(),{env,fetchImpl,now:new Date("2026-11-23T07:00:00Z")});
-    expect(monday.body).toMatchObject({sent:true,kind:"weekly"});
+    const sunday=await GET(req(),{env,fetchImpl,now:new Date("2026-11-22T13:00:00Z")});
+    expect(sunday.body).toMatchObject({sent:true,kind:"weekly"});
     const body=JSON.parse(fetchImpl.mock.calls[0][1].body);
     expect(body.to).toEqual(["dono@exemplo.pt"]);expect(body.subject).toMatch(/resumo semanal/);
     fetchImpl.mockClear();
     fakeRows={funnel:weekOf().map(r=>({...r,day:addDays(r.day,1)})),reports:[]};
-    const tuesday=await GET(req(),{env,fetchImpl,now:new Date("2026-11-24T07:00:00Z")});
-    expect(tuesday.body).toMatchObject({sent:false,kind:"alarm"});
+    const monday=await GET(req(),{env,fetchImpl,now:new Date("2026-11-23T13:00:00Z")});
+    expect(monday.body).toMatchObject({sent:false,kind:"alarm"});
     expect(fetchImpl).not.toHaveBeenCalled();
   });
   it("?modo=resumo força o resumo em qualquer dia",async()=>{
