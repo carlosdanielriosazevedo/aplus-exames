@@ -31,9 +31,9 @@ export function installPromptVisible({platform,dismissedAt=null,now=Date.now(),e
 
 export function installCopy(platform){
   switch(platform){
-    case "ios-safari":return {title:"Põe a APProva+ no teu ecrã principal",steps:["Toca em Partilhar (o quadrado com a seta ↑), na barra do Safari.","Desliza e escolhe «Adicionar ao ecrã principal».","Toca em «Adicionar». A APProva+ fica junto das tuas apps."]};
-    case "ios-other-browser":return {title:"Põe a APProva+ no teu ecrã principal",steps:["Abre approvamais.pt no Safari (no iPhone, só o Safari consegue instalar).","Toca em Partilhar (↑) e escolhe «Adicionar ao ecrã principal»."]};
-    case "ios-in-app":return {title:"Abre no Safari para instalar",steps:["Toca em ⋯ (ou no ícone do browser) no canto do ecrã.","Escolhe «Abrir no Safari» / «Abrir no browser».","No Safari: Partilhar (↑) → «Adicionar ao ecrã principal»."]};
+    case "ios-safari":return {title:"Põe a APProva+ no teu ecrã principal",steps:["Na barra do Safari, toca em ⋯ e depois em Partilhar (↑). Se vires logo o ↑, toca nele.","Desliza (ou toca em «Ver mais») e escolhe «Adicionar ao ecrã principal».","Toca em «Adicionar». A APProva+ fica junto das tuas apps."]};
+    case "ios-other-browser":return {title:"Põe a APProva+ no teu ecrã principal",steps:["Abre approvamais.pt no Safari (no iPhone, só o Safari consegue instalar).","Toca em ⋯ → Partilhar (↑) e escolhe «Adicionar ao ecrã principal»."]};
+    case "ios-in-app":return {title:"Abre no Safari para instalar",steps:["Toca em ⋯ (ou no ícone do browser) no canto do ecrã.","Escolhe «Abrir no Safari» / «Abrir no browser».","No Safari: ⋯ → Partilhar (↑) → «Adicionar ao ecrã principal»."]};
     case "android-in-app":return {title:"Abre no Chrome para instalar",steps:["Toca em ⋮ no canto do ecrã.","Escolhe «Abrir no Chrome» / «Abrir no browser».","No Chrome, toca em «Instalar app»."]};
     case "android-prompt":return {title:"Instala a APProva+ no teu telemóvel",steps:["Fica no teu ecrã principal, abre num toque e funciona como uma app."],action:"Instalar"};
     case "android-menu":return {title:"Instala a APProva+ no teu telemóvel",steps:["Toca em ⋮ no canto do browser.","Escolhe «Instalar app» ou «Adicionar ao ecrã principal»."]};
