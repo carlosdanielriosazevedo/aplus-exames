@@ -13,10 +13,10 @@ for(const year of ["10.º","12.º"]){
     await expect(page.getByRole("heading",{name:`O que já deste no ${year}?`})).toBeVisible({timeout:30_000});
     const notice=page.locator(".notice.warning").filter({hasText:"Ainda não assinalaste matéria deste ano"});
     await expect(notice).toBeVisible();
-    if(year==="10.º")await expect(notice).toContainText("No 10.º ano, o diagnóstico e as missões ficam indisponíveis");
+    if(year==="10.º")await expect(notice).toContainText("Assinala pelo menos uma para fazeres o diagnóstico.");
     else{
-      await expect(notice).not.toContainText("No 10.º ano");
-      await expect(notice).toContainText("Podes continuar a preparar-te com a matéria dos anos anteriores.");
+      await expect(notice).not.toContainText("para fazeres o diagnóstico");
+      await expect(notice).toContainText("Assinala pelo menos uma para continuar.");
     }
   });
 }
