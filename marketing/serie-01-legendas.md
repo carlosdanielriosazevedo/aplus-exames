@@ -4,7 +4,7 @@ Voz do Apronso: o colega mais velho que já fez o exame. É calmo, irónico e um
 
 **Ritmo sugerido:** 3 posts por semana (segunda, quarta e sexta, ao fim da tarde), durante 3 semanas.
 
-**Link na bio:** `https://approvamais.pt/?utm_source=instagram&utm_campaign=serie01`. No TikTok troca `instagram` por `tiktok`.
+**Link na bio:** Instagram `approvamais.pt/insta`; TikTok `approvamais.pt/tiktok` (no TikTok o link não é clicável: escreve-o na bio e no vídeo). Os links curtos já marcam a origem no funil.
 
 **Regras:** só conteúdo original (nada do IAVE), nada de números inventados, nada de imagens de terceiros e nada de pedir dados por mensagem privada.
 
@@ -45,7 +45,7 @@ Resume tu em 4 palavras nos comentários. A melhor ganha o meu respeito eterno (
 `#osmaias #eçadequeiros #portugues11 #literatura`
 
 ### 6 · `06-matematica-minimo.png`
-Só peço o mínimo. Até isso tem condições: f′(a) = 0 não chega, f′ tem de passar de negativa a positiva em a.
+Só peço o mínimo. Até isso tem condições: f′(a) = 0 é preciso, mas não chega: f′ tem de passar de negativa a positiva em a.
 `#matematicaA #derivadas #examenacional #mat12`
 
 ### 7 · `07-le-chatelier.png`
