@@ -53,6 +53,7 @@ Until explicit authorization/licensing is resolved:
 - Do not copy, reproduce or adapt official IAVE exam questions, figures, tables, texts or correction criteria.
 - New content must be original.
 - Official exams remain restricted/locked.
+- **Direitos de autor (decisão do product owner, 2026-12-02):** obras literárias protegidas (autor falecido há menos de 70 anos, p. ex. Saramago, Mário de Carvalho, Jorge de Sena, Eugénio de Andrade, Ana Luísa Amaral, Torga) podem ser referidas e analisadas (título, temas, técnicas), mas **nunca transcritas**, nem em excertos curtos. Excertos só de autores em domínio público (p. ex. Camões, Pessoa, Eça, Cesário) ou textos originais. Estado verificado em 2026-12-02: todos os textos de leitura são originais e as únicas citações reais são de domínio público.
 
 Principle:
 > IA cria variedade; a matemática determina se está certo.
