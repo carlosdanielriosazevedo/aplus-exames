@@ -38,9 +38,9 @@ não recebe o código (o Neon já não envia o dele). Por isso, a ordem abaixo i
 
 ## 2. Resumo semanal (ponto 4)
 
-Cron diário da Vercel (`vercel.json`, 07:00 UTC) → `/api/cron/weekly-report`.
+Cron diário da Vercel (`vercel.json`, 13:00 UTC = 13h/14h em Lisboa) → `/api/cron/weekly-report`.
 
-- **À segunda-feira:** envia o resumo completo da semana anterior (segunda a domingo).
+- **Ao domingo:** envia o resumo completo dos 7 dias anteriores (domingo a sábado), antes da revisão semanal do product owner (domingo, 15h, 30 min: resumo + reportes de perguntas).
 - **Nos outros dias:** só envia email se algum alarme disparar.
 - Teste manual: `GET /api/cron/weekly-report?modo=resumo` com `Authorization: Bearer <CRON_SECRET>`.
 

@@ -4,7 +4,8 @@ import {getSql,databaseConfigured} from "../../../lib/server/db";
 import {loadWeeklyData,summarize,evaluateAlarms,renderReport,lisbonDay,lisbonWeekday} from "../../../lib/server/weekly-report";
 import {authEmailConfigured} from "../../../lib/server/auth-email";
 
-// Corre todos os dias (Vercel Cron). À segunda-feira envia o resumo semanal
+// Corre todos os dias (Vercel Cron, 13:00 UTC). Ao domingo envia o resumo semanal
+// (o product owner revê-o ao domingo às 15h)
 // completo; nos outros dias só envia email se algum alarme disparar.
 // Protegido por CRON_SECRET (a Vercel envia "Authorization: Bearer <segredo>").
 // ?modo=resumo força o resumo completo (para testar).
@@ -28,7 +29,7 @@ export async function GET(request,{env=process.env,fetchImpl=fetch,now=new Date(
   const to=String(env.REPORT_EMAIL_TO||"").trim();
   if(!to||!authEmailConfigured(env))return json({ok:false,code:"REPORT_EMAIL_NOT_CONFIGURED"},503);
   const forced=new URL(request.url).searchParams.get("modo")==="resumo";
-  const kind=forced||lisbonWeekday(now)==="Mon"?"weekly":"alarm";
+  const kind=forced||lisbonWeekday(now)==="Sun"?"weekly":"alarm";
   let summary,alarms;
   try{
     summary=summarize(await loadWeeklyData(getSql(),lisbonDay(now)));
