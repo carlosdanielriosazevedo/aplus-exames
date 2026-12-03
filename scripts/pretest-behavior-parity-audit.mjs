@@ -12,9 +12,10 @@ assert.match(fqa,/size:7/u,"a Missão de FQ A deve ter 7 perguntas.");
 assert.match(fqa,/Math\.max\(7,Math\.min\(8,available\)\)/u,"o Treino Livre de FQ A deve ficar entre 7 e 8 perguntas.");
 assert.match(fqa,/Não sobe nem desce diretamente o teu Domínio/u,"FQ A deve explicar a mesma regra pedagógica do Treino Livre.");
 
-assert.match(math,/missionDone\?<button onClick=\{\(\)=>go\("train"\)\}/u,"Matemática A deve encaminhar para treino depois da Missão diária.");
-assert.match(portuguese,/missionDone\?\(\)=>go\("train"\)/u,"Português deve encaminhar para treino depois da Missão diária.");
-assert.match(fqa,/missionDone\?\(\)=>go\("train"\):progress\.diagnosticDone\?\(\)=>startMission\(\):\(\)=>go\("diag"\)/u,"FQ A deve usar o mesmo CTA adaptativo: diagnóstico, Missão e depois treino.");
+// Depois da Missão: treino, salvo se houver um exame em pausa, que passa a ser a ação principal (2026-12-03).
+assert.match(math,/missionDone\?\(pausedExam\?<button onClick=\{resumeExam\}>Continuar mini-exame em pausa<\/button>:<button onClick=\{\(\)=>go\("train"\)\}/u,"Matemática A deve encaminhar para treino depois da Missão diária.");
+assert.match(portuguese,/missionDone\?\(promoteExamDraft\?continueMiniExamDraft:\(\)=>go\("train"\)\)/u,"Português deve encaminhar para treino depois da Missão diária.");
+assert.match(fqa,/missionDone\?\(promotedExamDraft\?\(\)=>go\(promotedExamDraft\.route\):\(\)=>go\("train"\)\):progress\.diagnosticDone\?\(\)=>startMission\(\):\(\)=>go\("diag"\)/u,"FQ A deve usar o mesmo CTA adaptativo: diagnóstico, Missão e depois treino.");
 assert.match(fqa,/onClick=\{progress\.lastPosition\?resume:startDiagnostic\}/u,"a introdução deve iniciar ou retomar o diagnóstico explicitamente.");
 assert.match(fqa,/className="adaptivePath"/u,"FQ A deve usar o caminho adaptativo comum no Aprender.");
 assert.match(fqa,/Praticar, rever matéria ou fazer um exame/u,"FQ A deve apresentar o mesmo próximo passo provável das restantes disciplinas.");
