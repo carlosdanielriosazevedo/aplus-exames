@@ -2243,4 +2243,8 @@ body{overflow-x:clip}
 .brandName{display:inline;letter-spacing:normal;color:inherit}
 /* Matéria dada (2026-12-03): contador e aviso não podem parecer mais um cartão de matéria. */
 .scopeCounter{background:transparent!important;border:0!important;padding:0!important;margin:16px 0 12px!important;box-shadow:none!important}
-.curriculumPicker~.notice.warning{background:transparent!important;border:0!important;border-left:3px solid var(--app-orange)!important;border-radius:0!important;padding:4px 0 4px 14px!important;box-shadow:none!important}
+/* Avisos e notas em toda a app (product owner, 2026-12-03): não podem parecer
+   cartões em que se toca. Sem fundo nem caixa; barra à esquerda (laranja nos
+   avisos, cinzenta nas notas). Dentro de ⓘ (.progressHelp) mantêm-se como estão. */
+.notice:not(.progressHelp .notice):not(.fqaConstructedIntro){background:transparent!important;border:0!important;border-left:3px solid #c6cfda!important;border-radius:0!important;padding:4px 0 4px 14px!important;box-shadow:none!important}
+.notice.warning:not(.progressHelp .notice){border-left-color:var(--app-orange)!important}
