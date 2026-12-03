@@ -2241,3 +2241,6 @@ body{overflow-x:clip}
 }
 .signupConsent{margin:14px 0 0;padding:12px 14px;border:1px solid #e3e7ee;border-radius:12px;background:#f8fafc}
 .brandName{display:inline;letter-spacing:normal;color:inherit}
+/* Matéria dada (2026-12-03): contador e aviso não podem parecer mais um cartão de matéria. */
+.scopeCounter{background:transparent!important;border:0!important;padding:0!important;margin:16px 0 12px!important;box-shadow:none!important}
+.curriculumPicker~.notice.warning{background:transparent!important;border:0!important;border-left:3px solid var(--app-orange)!important;border-radius:0!important;padding:4px 0 4px 14px!important;box-shadow:none!important}
