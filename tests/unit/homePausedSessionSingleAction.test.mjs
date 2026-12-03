@@ -41,6 +41,16 @@ describe("single paused-assessment CTA on Aprender",()=>{
   expect(home).toContain("<PausedActivityEyebrow kind=");
   expect(home).toContain('>Continuar sessão</button>');
  });
+ it("Missão feita e exame em pausa: retomar o exame passa a ser a ação principal (2026-12-03)",()=>{
+  expect(math).toContain('missionDone?(pausedExam?<button onClick={resumeExam}>Continuar mini-exame em pausa</button>');
+  expect(math).toContain('{pausedExam&&!(missionDone&&!pausedDraft)&&<PausedSessionCard');
+  expect(pt).toContain('const promoteExamDraft=!!(missionDone&&!progress.lastPosition&&miniExamDraft);');
+  expect(pt).toContain('missionDone?(promoteExamDraft?continueMiniExamDraft:()=>go("train"))');
+  expect(pt).toContain('{miniExamDraft&&!promoteExamDraft&&<PausedSessionCard');
+  expect(fqa).toContain('const promotedExamDraft=missionDone&&!progress.lastPosition?(examDrafts[0]||null):null;');
+  expect(fqa).toContain('missionDone?(promotedExamDraft?()=>go(promotedExamDraft.route):()=>go("train"))');
+  expect(fqa).toContain('examDrafts.filter(entry=>entry!==promotedExamDraft)');
+ });
  it("posição só quando é conhecida (nunca «Pergunta 1 de 0»)",()=>{
   expect(pausedPosition(3,7)).toBe("Pergunta 4 de 7");
   expect(pausedPosition(0,0)).toBeNull();
