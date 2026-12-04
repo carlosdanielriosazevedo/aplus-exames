@@ -220,7 +220,7 @@ Highest priority is a real Beta Candidate for secondary-school students:
 
 
 ## Modelo gratuito / premium (decisão do product owner, 2026-12-04)
-Todas as disciplinas são grátis no ciclo base (diagnóstico, Missão diária, Rever matéria). Gratuito: 1 Missão e 1 Treino Livre por disciplina por dia; Rever matéria livre; os pais acompanham com menos informação que no premium. Detalhes, propostas pendentes e regras invioláveis em `docs/MODELO_PREMIUM.md`. **Ainda não implementado:** não ativar limites nem pagamentos sem ordem explícita.
+Todas as disciplinas são grátis no ciclo base (diagnóstico, Missão diária, Rever matéria). Gratuito: 1 Missão e 1 Treino Livre por disciplina por dia, 1 Mini-exame por semana por disciplina; Rever matéria livre; Exames Completos só no premium; os pais recebem esforço no gratuito e aprendizagem no premium. Preços aceites: 7,99 €/mês, 49,99 €/ano letivo, 34,99 € fundador. Detalhes, propostas pendentes e regras invioláveis em `docs/MODELO_PREMIUM.md`. **Ainda não implementado:** não ativar limites nem pagamentos sem ordem explícita.
 
 ## Explicit deferred product commitments
 These decisions were approved by the product owner and must remain visible in future planning.

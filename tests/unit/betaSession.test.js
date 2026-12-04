@@ -150,7 +150,9 @@ describe("standalone exam completion idempotency",()=>{
       expect(twice).toBe(once);
       expect(once.subjectProgress[subjectId].sessions).toHaveLength(1);
       expect(once.subjectProgress[subjectId].competence["exam:reading"].attempts).toBe(1);
-      expect(once.xp).toBe(13);
+      // XP de esforço do Exame Completo (2026-12-04): conta uma vez, nunca duas.
+      expect(once.xp).toBe(13+120);
+      expect(twice.xp).toBe(once.xp);
     });
   }
 });

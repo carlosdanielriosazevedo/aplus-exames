@@ -143,6 +143,7 @@ export function effortXp(kind,{total=0,answered=0}={}){
   const done=Math.max(0,Number(answered)||0);
   if(kind==="training")return Math.min(40,done*8);
   if(kind==="mini_exam")return done>0?Math.min(80,Math.max(40,(Number(total)||done)*8)):0;
+  if(kind==="full_exam"){const n=Math.max(0,Number(total)||0);return n>0?Math.round(120*Math.min(n,done)/n):0;}
   return 0;
 }
 
