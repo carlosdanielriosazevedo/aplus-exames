@@ -104,7 +104,9 @@ function augmentStudentMenu(children,go,s,subjectId){
 export function StudentTop({s,go,children}){const daily=engagementSummary(s),subject=SECONDARY_EXAM_SUBJECTS.find(row=>row.id===s.activeSubjectId)||SECONDARY_EXAM_SUBJECTS[0],pattern=latestPattern(s.subjectProgress?.[subject.id]),menu=children?augmentStudentMenu(children,go,s,subject.id):<details className="studentMenu"><summary aria-label="Abrir menu">•••</summary><div><button type="button" onClick={()=>go("curriculumSettings")}>Matéria dada na escola</button><button type="button" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button><button type="button" onClick={()=>go("goalSettings")}>Objetivo da disciplina</button><button type="button" onClick={()=>go("apronsoIntro")}>Apronso e como funciona a app</button>{isFriendsBeta(s)?<button type="button" onClick={()=>go("friendsBetaInfo")}>Informação do teste</button>:<button type="button" onClick={()=>go("account")}>Conta e progresso</button>}<button type="button" onClick={()=>go("parent")}>Área dos pais</button></div></details>;return <><header className="studentTop"><div className="studentTopIdentity"><Logo/><button type="button" className="subjectSwitcher" onClick={()=>go("subjectManager")} aria-label={`Mudar de disciplina. Disciplina atual: ${subject.name}`}><span aria-hidden="true">{subject.icon}</span><b>{subject.shortName||subject.name}</b><i aria-hidden="true">⌄</i></button></div><div className="studentTopActions"><button type="button" onClick={()=>go("home")} aria-label={`Sequência: ${daily.streak} dias`}>🔥 <b>{daily.streak}</b></button>{!isFriendsBeta(s)&&<button type="button" onClick={()=>go("ranking")} aria-label={`${s.xp} XP`}>🏆 <b>{s.xp}</b></button>}{menu}</div></header>{pattern&&<aside className="apronsoPatternInsight" aria-label="Padrão de aprendizagem identificado pelo Apronso"><b>🦉 O Apronso reparou num padrão</b><span><strong>{pattern.label}</strong> apareceu em {pattern.count} respostas. {pattern.status==="improving"?"Já estás a mostrar recuperação; vou continuar a confirmar.":pattern.message}</span><small>Isto é uma hipótese baseada no teu histórico, não uma conclusão definitiva. Deixa de ser destacada quando houver recuperação consistente.</small></aside>}</>}
 export function FriendsBetaRibbon({s}){const [queryActive,setQueryActive]=useState(false);useEffect(()=>setQueryActive(friendsBetaRequested(window.location.search)),[]);if(!(isFriendsBeta(s)||queryActive))return null;return <div className="friendsBetaRibbon"><b>🧪 TESTE PRIVADO</b><span>Conteúdo ainda em revisão · resultados provisórios</span></div>}
 
-const ROOT_SCREENS=new Set(["welcome","home","train","ranking","progress","exams"]);
+const ROOT_SCREENS=new Set(["welcome","home","train","ranking","progress"]);
+// «Exames» e «Rever matéria» abrem-se a partir de Treinar: sem histórico, «Voltar» leva para lá.
+const PARENT_SCREENS={exams:"train",reviewMatter:"train"};
 export const FOCUS_SCREENS=new Set(["diagRun","mission","trainingRun","miniExamRun","miniExamReview","portugueseMiniExam","physicsChemistryExam","physicsChemistryMini1","physicsChemistryMini2"]);
 // Decisão do product owner (2026-11-20, opção B): reabrir a app com uma sessão a
 // meio abre no menu (com "Continuar"); só um recarregamento da página no mesmo
@@ -162,7 +164,7 @@ export const Shell=({children,className=""})=>{
     <section className="panel">
       {recoveryAnnouncement&&<p className="srOnly" role="alert">{recoveryAnnouncement}</p>}
       {autoBack&&<button className="back" type="button" onClick={()=>{
-        if(canGoBackInApp())window.history.back();else goSafeScreen("home");
+        if(canGoBackInApp())window.history.back();else goSafeScreen(PARENT_SCREENS[screen]||"home");
       }}>← Voltar</button>}
       {children}
       {diagnosticStartFailure&&<div className="recoveryActions" role="group" aria-label="Sair do diagnóstico" style={{display:"grid",gap:10,marginTop:18}}>
