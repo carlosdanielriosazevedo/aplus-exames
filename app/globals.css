@@ -2210,6 +2210,8 @@ html body .panel .back,html body .panel>.back,html body .trainingSetupPage .back
 
 /* Ecrãs com menu inferior: o menu já permite sair, o «Voltar» só ocupava espaço. */
 html body .panel:has(.studentNav)>.back{display:none}
+/* Exceção: «Exames» e «Rever matéria» são subecrãs de Treinar; o menu não mostra o caminho de volta (product owner, 2026-12-04). */
+html body .examHub .panel>.back,html body .reviewStudyPage .panel>.back{display:inline-flex}
 .examCode{font-size:.5em;font-weight:700;color:var(--app-muted,#687489);letter-spacing:0}
 
 /* Barra de ação das perguntas no telemóvel (auditoria de lançamento, 2026-12-01).
