@@ -219,6 +219,9 @@ Highest priority is a real Beta Candidate for secondary-school students:
 - no fake production claims.
 
 
+## Modelo gratuito / premium (decisão do product owner, 2026-12-04)
+Todas as disciplinas são grátis no ciclo base (diagnóstico, Missão diária, Rever matéria). Gratuito: 1 Missão e 1 Treino Livre por disciplina por dia; Rever matéria livre; os pais acompanham com menos informação que no premium. Detalhes, propostas pendentes e regras invioláveis em `docs/MODELO_PREMIUM.md`. **Ainda não implementado:** não ativar limites nem pagamentos sem ordem explícita.
+
 ## Explicit deferred product commitments
 These decisions were approved by the product owner and must remain visible in future planning.
 Do not silently drop them when reprioritizing the Beta Candidate.
