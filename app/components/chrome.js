@@ -107,7 +107,7 @@ export function FriendsBetaRibbon({s}){const [queryActive,setQueryActive]=useSta
 const ROOT_SCREENS=new Set(["welcome","home","train","ranking","progress"]);
 // «Exames» e «Rever matéria» abrem-se a partir de Treinar: sem histórico, «Voltar» leva para lá.
 const PARENT_SCREENS={exams:"train",reviewMatter:"train"};
-export const FOCUS_SCREENS=new Set(["diagRun","mission","trainingRun","miniExamRun","miniExamReview","portugueseMiniExam","physicsChemistryExam","physicsChemistryMini1","physicsChemistryMini2"]);
+export const FOCUS_SCREENS=new Set(["diagRun","mission","trainingRun","miniExamRun","miniExamReview","mathFullExam","portugueseMiniExam","physicsChemistryExam","physicsChemistryMini1","physicsChemistryMini2"]);
 // Decisão do product owner (2026-11-20, opção B): reabrir a app com uma sessão a
 // meio abre no menu (com "Continuar"); só um recarregamento da página no mesmo
 // separador volta diretamente à pergunta. sessionStorage sobrevive ao reload,

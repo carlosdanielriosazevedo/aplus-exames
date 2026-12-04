@@ -22,7 +22,7 @@ export const ACADEMIC_KEYS=Object.freeze([
   "applus:portuguese-prototype-draft:v1",
   "aplus-pilot-consent-active-v1"
 ]);
-export const ACADEMIC_KEY_PREFIXES=Object.freeze(["applus:fqa-exam-draft:v1:"]);
+export const ACADEMIC_KEY_PREFIXES=Object.freeze(["applus:fqa-exam-draft:v1:","applus:math-full-exam-draft:v1:"]);
 
 function stores(){
   const list=[];

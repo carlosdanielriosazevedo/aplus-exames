@@ -1,6 +1,6 @@
 # Modelo gratuito / premium — decisões do product owner
 
-Estado: **decidido em parte, não implementado.** Nada disto está ativo na app.
+Estado: **decidido, não implementado.** Nenhum limite nem pagamento está ativo na app.
 Pagamentos, preço e dados dos pais são categorias protegidas (AGENTS.md): implementar só com ordem explícita do product owner.
 
 ## Decidido (product owner, 2026-12-04)
@@ -12,16 +12,31 @@ Pagamentos, preço e dados dos pais são categorias protegidas (AGENTS.md): impl
 | Missão diária | **1 por disciplina por dia** | 1 por disciplina por dia (a regra pedagógica não muda) |
 | Rever matéria | **Livre** | Livre |
 | Treino Livre | **1 por disciplina por dia**; o aluno troca de disciplina quantas vezes quiser | Ilimitado |
-| Pais | Podem acompanhar no gratuito, com **menos informação** que no premium | Informação completa |
+| Mini-exames | **1 por semana, por disciplina** | Ilimitados |
+| Exames Completos | — (só premium) | ✓ (com tempo real e revisão) |
+| Pais | Resumo de **esforço**: dias de estudo, missões feitas, streak, tempo | **Aprendizagem**: evolução por tema, pontos fracos, ritmo face à data do exame, alertas de paragem |
 
-## Proposto, à espera de decisão
+### Preços (aceites pelo product owner)
 
-- Exames: 1 mini-exame por mês e por disciplina no gratuito; simulações ilimitadas, cronometradas e com relatório no premium.
-- Plano até ao exame (distribuição da matéria em falta até à data do exame): premium.
-- Divisão da informação para pais: gratuito = esforço (dias de estudo, missões, streak, tempo); premium = aprendizagem (evolução por tema, pontos fracos, ritmo face ao exame, alertas de paragem).
-- Pais: o aluno indica o email e pode deixar de partilhar; o pai confirma o convite. É recolha de dados pessoais novos: precisa de aprovação explícita.
-- Preço e formato: passe de ano letivo e/ou mensalidade; teste gratuito de 7 dias.
+| Plano | Preço |
+|---|---|
+| Mensal | 7,99 €/mês |
+| Ano letivo (até aos exames) | 49,99 € — de preferência compra única com acesso até 31 de julho, não renovação automática |
+| Fundador (primeiros alunos, só no 1.º ano) | 34,99 € no ano letivo |
+| Teste gratuito | 7 dias, associado ao primeiro mini-exame |
+
+Líquido estimado por aluno/ano no plano de ano letivo (IVA 23% e comissão da Google Play de 15%): ≈ 34,50 €.
+
+## Estado do conteúdo premium (2026-12-04)
+
+- Exame Completo · Modelo 1: Português (12.º), FQ A (11.º) e Matemática A (12.º, novo). Antes de cobrar, convém haver pelo menos um 2.º modelo por disciplina.
+
+## Ainda por decidir / fazer
+
 - Quando ativar os limites: só quando for possível comprar o premium. Limitar sem forma de pagar só reduz a retenção.
+- Pais: o aluno indica o email e pode deixar de partilhar; o pai confirma o convite. É recolha de dados pessoais novos e exige um plano de envio de email com capacidade suficiente: precisa de aprovação explícita antes de implementar.
+- Plano até ao exame (distribuição da matéria em falta até à data do exame): proposto como premium.
+- Forma de pagamento (Google Play Billing na app; pagamento web no site).
 
 ## Regras que o premium não pode quebrar
 
