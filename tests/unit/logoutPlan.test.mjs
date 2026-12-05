@@ -43,6 +43,12 @@ describe("terminar sessão: o que fica no dispositivo",()=>{
     expect(logoutPlan({flushStatus:"saved",work:math}).kind).toBe("long");
     expect(work({fqaExam:()=>({examId:"fqa-full-715-2",route:"physicsChemistryExam2"})}).long).toEqual(["um exame de FQ A"]);
   });
+  it("Exame Completo de Português a meio (Modelo 1 ou 2) → o aviso diz que é um Exame Completo",()=>{
+    for(const examId of ["full-1","full-2"]){
+      const w=detectUnsavedWork({subjectSettings:{portuguese:{miniExamDraft:{examId}}}},{...none,storage:memoryStore()});
+      expect(w.long).toEqual(["um Exame Completo de Português"]);
+    }
+  });
   it("sem rede (ou sessão expirada) → nunca apaga; o aluno fica ou sai guardando só neste dispositivo",()=>{
     for(const status of ["error","offline","signed_out","inactive",undefined]){
       expect(logoutPlan({flushStatus:status,work:work()}).kind).toBe("offline");

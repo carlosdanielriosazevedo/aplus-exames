@@ -40,7 +40,10 @@ assert.match(portuguese,/StudyModeHub/u,"Português RC: Treinar must reuse the s
 assert.match(portuguese,/view==="trainingSetup"/u,"Português RC: Praticar must remain wired.");
 assert.match(portuguese,/startMission/u,"Português RC: Missão must remain wired.");
 assert.match(portuguese,/go\("portugueseMiniExam"\)/u,"Português RC: Mini-exame must remain reachable.");
-assert.match(portuguese,/Exame Completo/u,"Português RC: Exame Completo must remain reachable.");
+// Os Exames Completos de Português vêm do registo de modelos (2026-12-05: Modelos 1 e 2).
+const portugueseFullExams=readFileSync(new URL("../app/lib/portugueseFullExams.js",import.meta.url),"utf8");
+assert.match(portuguese,/PORTUGUESE_FULL_EXAM_MODELS\.map\(model=>[^\n]*selectMiniExam\(model\.id\)/u,"Português RC: Exame Completo must remain reachable.");
+for(const label of ["Exame Completo · Modelo 1","Exame Completo · Modelo 2"])assert.ok(portugueseFullExams.includes(label),`Português RC: ${label} must remain listed.`);
 assert.match(portuguese,/PausedActivityEyebrow kind=\{[^}]*"review"/u,"Português RC: interrupted review must remain resumable.");
 assert.match(portuguese,/view==="progress"/u,"Português RC: Progresso must remain wired.");
 assert.match(portugueseMini,/Terminar e rever o exame/u,"Português RC: completed exam must lead to review.");

@@ -10,6 +10,7 @@
 import {loadAllSessionDrafts} from "./sessionLanes.js";
 import {pendingPhysicsChemistryAssessment} from "./physicsChemistryFullExamDraft.js";
 import {pendingMathFullExamId} from "./mathFullExamDraft.js";
+import {isPortugueseFullExamId} from "./portugueseFullExams.js";
 
 export const PORTUGUESE_PROTOTYPE_DRAFT_KEY="applus:portuguese-prototype-draft:v1";
 
@@ -30,7 +31,7 @@ export function detectUnsavedWork(state,{
     if(draft?.kind==="mini_exam")long.push("um mini-exame");
     else if(draft?.kind)short.push(SHORT_LABELS[draft.kind]||"uma sessão");
   }
-  if(state?.subjectSettings?.portuguese?.miniExamDraft)long.push("um mini-exame de Português");
+  if(state?.subjectSettings?.portuguese?.miniExamDraft)long.push(isPortugueseFullExamId(state.subjectSettings.portuguese.miniExamDraft.examId)?"um Exame Completo de Português":"um mini-exame de Português");
   let fqa=null;
   try{fqa=fqaExam()}catch{}
   if(fqa&&!fqa.error)long.push("um exame de FQ A");

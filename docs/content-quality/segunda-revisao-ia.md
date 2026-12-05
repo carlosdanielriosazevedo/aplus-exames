@@ -13,6 +13,10 @@ Decisão do product owner de 2026-11-17 (AGENTS.md): sem revisão docente. Contr
 
 Critério de aceitação da amostra: zero chaves erradas e zero perguntas com duas respostas defensáveis. Se a segunda IA encontrar mais de 3 problemas graves confirmados, a taxa de erro da primeira revisão não é aceitável e repete-se a revisão integral do tema afetado.
 
+## Exames Completos Modelo 2 (2026-12-05)
+
+As perguntas novas dos Exames Completos Modelo 2 de Português (15) e de FQ A (4 cálculos) estão em `segunda-revisao-ia-amostra-exames-modelo2.md`. Seguem o mesmo processo e o mesmo prompt. **Estado: por fazer.**
+
 ## Prompt
 
 ```

@@ -1,6 +1,7 @@
 import {loadAllSessionDrafts} from "./sessionLanes.js";
 import {pendingPhysicsChemistryAssessment} from "./physicsChemistryFullExamDraft.js";
 import {pendingMathFullExamId} from "./mathFullExamDraft.js";
+import {isPortugueseFullExamId} from "./portugueseFullExams.js";
 
 // Incoming progress must never replace the local attempt or its academic baseline.
 export function hasPendingAssessment(state){
@@ -32,7 +33,7 @@ export function describePendingAssessment(state){
   }
   if(state?.subjectSettings?.portuguese?.miniExamDraft){
     const draft=state.subjectSettings.portuguese.miniExamDraft;
-    return describe("portuguese",draft?.examId==="full-1"?"full_exam":"mini_exam");
+    return describe("portuguese",isPortugueseFullExamId(draft?.examId)?"full_exam":"mini_exam");
   }
   const math=loadAllSessionDrafts(state?.betaMode||"internal");
   if(math.drafts.length>0)return describe("math-a",math.drafts[0]?.kind);

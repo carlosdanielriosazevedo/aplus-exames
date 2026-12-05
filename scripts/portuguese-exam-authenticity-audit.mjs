@@ -88,53 +88,63 @@ assert.match(prototypeSource,/const domains=\["gramatica","escrita"\]/u,"mini-ex
 assert.match(prototypeSource,/durationMinutes:45/u,"mini-exame deve usar 45 minutos");
 assert.equal((prototypeSource.match(/\{id:"mini-/gu)||[]).length,7,"catálogo deve manter sete mini-exames");
 
-const full=JSON.parse(readFileSync(new URL("portuguese-639-full-exam-supplement.json",miniDir),"utf8"));
-const fullItems=full.passages.flatMap(passage=>passage.items);
-assert.equal(fullItems.length,15,"simulado completo deve ter 15 itens");
-assert.equal(fullItems.filter(item=>item.classificationMode==="mandatory").length,10,"simulado deve ter 10 itens obrigatórios");
-assert.equal(fullItems.filter(item=>item.classificationMode==="best-of-five").length,5,"simulado deve ter 5 itens opcionais");
-assert.ok(fullItems.every(item=>item.sourceOrigin==="original"),"simulado deve continuar original-only");
-assert.ok(fullItems.every(item=>Number.isInteger(item.difficultyTarget)&&item.difficultyTarget>=1&&item.difficultyTarget<=4),"simulado: todos os itens precisam de difficultyTarget editorial 1–4");
-const fullAverageDifficulty=fullItems.reduce((sum,item)=>sum+item.difficultyTarget,0)/fullItems.length;
-assert.ok(fullAverageDifficulty>=2.7&&fullAverageDifficulty<=3.3,`simulado: dificuldade média fora do intervalo editorial (${fullAverageDifficulty.toFixed(2)})`);
-assert.ok(fullItems.some(item=>item.difficultyTarget===4),"simulado deve incluir pelo menos um item de dificuldade editorial 4");
-const fullMc=fullItems.filter(item=>item.responseType==="multiple-choice");
-const fullPositionCounts=[0,0,0,0];
-for(const item of fullMc)fullPositionCounts[item.answerIndex]++;
-assert.ok(Math.max(...fullPositionCounts)-Math.min(...fullPositionCounts)<=1,`simulado: posições corretas desequilibradas (${fullPositionCounts.join("/")})`);
+// Exames Completos: todos os modelos seguem a estrutura de 2026 e não partilham itens.
+const fullExamFiles=["portuguese-639-full-exam-supplement.json","portuguese-639-full-exam-2.json"];
+const fullExamIds=new Set();
+for(const name of fullExamFiles){
+  const full=JSON.parse(readFileSync(new URL(name,miniDir),"utf8"));
+  const fullItems=full.passages.flatMap(passage=>passage.items);
+  assert.equal(fullItems.length,15,`${name}: simulado completo deve ter 15 itens`);
+  assert.equal(fullItems.filter(item=>item.classificationMode==="mandatory").length,10,"simulado deve ter 10 itens obrigatórios");
+  assert.equal(fullItems.filter(item=>item.classificationMode==="best-of-five").length,5,"simulado deve ter 5 itens opcionais");
+  assert.ok(fullItems.every(item=>item.sourceOrigin==="original"),"simulado deve continuar original-only");
+  assert.ok(fullItems.every(item=>Number.isInteger(item.difficultyTarget)&&item.difficultyTarget>=1&&item.difficultyTarget<=4),"simulado: todos os itens precisam de difficultyTarget editorial 1–4");
+  const fullAverageDifficulty=fullItems.reduce((sum,item)=>sum+item.difficultyTarget,0)/fullItems.length;
+  assert.ok(fullAverageDifficulty>=2.7&&fullAverageDifficulty<=3.3,`simulado: dificuldade média fora do intervalo editorial (${fullAverageDifficulty.toFixed(2)})`);
+  assert.ok(fullItems.some(item=>item.difficultyTarget===4),"simulado deve incluir pelo menos um item de dificuldade editorial 4");
+  const fullMc=fullItems.filter(item=>item.responseType==="multiple-choice");
+  const fullPositionCounts=[0,0,0,0];
+  for(const item of fullMc)fullPositionCounts[item.answerIndex]++;
+  assert.ok(Math.max(...fullPositionCounts)-Math.min(...fullPositionCounts)<=1,`simulado: posições corretas desequilibradas (${fullPositionCounts.join("/")})`);
 
-const group1=full.passages.filter(passage=>passage.passageId.startsWith("PT639-FULL-G1")).flatMap(passage=>passage.items);
-const group2=full.passages.find(passage=>passage.passageId==="PT639-FULL-G2-001")?.items||[];
-const group3=full.passages.find(passage=>passage.passageId==="PT639-FULL-G3-001")?.items||[];
+  const group1=full.passages.filter(passage=>/-G1[A-C]-\d+$/u.test(passage.passageId)).flatMap(passage=>passage.items);
+  const group2=full.passages.find(passage=>/-G2-\d+$/u.test(passage.passageId))?.items||[];
+  const group3=full.passages.find(passage=>/-G3-\d+$/u.test(passage.passageId))?.items||[];
 
-assert.equal(group1.length,7,"Grupo I deve ter 7 itens");
-assert.equal(group1.filter(item=>item.responseType==="restricted-response").length,5,"Grupo I deve privilegiar construção: 5 respostas restritas");
-assert.equal(group1.filter(item=>item.responseType==="multiple-choice").length,2,"Grupo I deve manter 2 itens de seleção");
-assert.equal(group1.filter(item=>item.classificationMode==="mandatory").length,5,"Grupo I deve ter 5 itens obrigatórios");
-assert.equal(group1.filter(item=>item.classificationMode==="best-of-five").length,2,"Grupo I deve ter 2 itens opcionais");
-assert.ok(full.passages.some(passage=>passage.passageId==="PT639-FULL-G1C-001"),"Grupo I precisa de Parte C autónoma");
-const literaryMobilization=group1.find(item=>item.id==="PT639-FULL-G1-Q7");
-assert.equal(literaryMobilization?.responseType,"restricted-response","Parte C deve ser resposta construída");
-assert.ok(literaryMobilization?.wordLimit?.min>=120,"Parte C deve exigir breve exposição desenvolvida");
-assert.ok(/obra estudada/iu.test(literaryMobilization?.prompt||""),"Parte C deve mobilizar leitura de uma obra estudada");
+  assert.equal(group1.length,7,"Grupo I deve ter 7 itens");
+  assert.equal(group1.filter(item=>item.responseType==="restricted-response").length,5,"Grupo I deve privilegiar construção: 5 respostas restritas");
+  assert.equal(group1.filter(item=>item.responseType==="multiple-choice").length,2,"Grupo I deve manter 2 itens de seleção");
+  assert.equal(group1.filter(item=>item.classificationMode==="mandatory").length,5,"Grupo I deve ter 5 itens obrigatórios");
+  assert.equal(group1.filter(item=>item.classificationMode==="best-of-five").length,2,"Grupo I deve ter 2 itens opcionais");
+  assert.ok(full.passages.some(passage=>/-G1C-\d+$/u.test(passage.passageId)),"Grupo I precisa de Parte C autónoma");
+  const literaryMobilization=group1.find(item=>/-G1-Q7$/u.test(item.id));
+  assert.equal(literaryMobilization?.responseType,"restricted-response","Parte C deve ser resposta construída");
+  assert.ok(literaryMobilization?.wordLimit?.min>=120,"Parte C deve exigir breve exposição desenvolvida");
+  assert.ok(/obra estudada/iu.test(literaryMobilization?.prompt||""),"Parte C deve mobilizar leitura de uma obra estudada");
 
-assert.equal(group2.length,7,"Grupo II deve ter 7 itens");
-assert.ok(group2.every(item=>item.responseType==="multiple-choice"),"Grupo II deve ser integralmente de seleção no modelo 2026");
-assert.equal(group2.filter(item=>item.classificationMode==="mandatory").length,4,"Grupo II deve ter 4 itens obrigatórios");
-assert.equal(group2.filter(item=>item.classificationMode==="best-of-five").length,3,"Grupo II deve ter 3 itens opcionais");
+  assert.equal(group2.length,7,"Grupo II deve ter 7 itens");
+  assert.ok(group2.every(item=>item.responseType==="multiple-choice"),"Grupo II deve ser integralmente de seleção no modelo 2026");
+  assert.equal(group2.filter(item=>item.classificationMode==="mandatory").length,4,"Grupo II deve ter 4 itens obrigatórios");
+  assert.equal(group2.filter(item=>item.classificationMode==="best-of-five").length,3,"Grupo II deve ter 3 itens opcionais");
 
-assert.equal(group3.length,1,"Grupo III deve ter uma única tarefa extensa");
-const writing=group3[0];
-assert.equal(writing.responseType,"extended-writing","Grupo III deve ser resposta extensa");
-assert.equal(writing.maxPoints,44,"Escrita do simulado deve valer 44 pontos");
-assert.deepEqual(writing.rubric.criteria.map(criterion=>criterion.points),[10,10,10,14],"rubrica de escrita deve refletir 30 pontos temático-discursivos + 14 de correção linguística");
-assert.equal(writing.wordLimit?.min,200,"Escrita deve começar nas 200 palavras");
-assert.equal(writing.wordLimit?.max,350,"Escrita deve terminar nas 350 palavras");
-for(const item of fullItems.filter(item=>["restricted-response","extended-writing"].includes(item.responseType))){
-  assert.ok(item.rubric?.criteria?.every(criterion=>criterion.observations?.length>=1),`${item.id}: simulado precisa de observações atómicas por critério`);
-  assert.ok(item.scoringGuidance?.strong&&item.scoringGuidance?.partial&&item.scoringGuidance?.insufficient,`${item.id}: simulado precisa de âncoras de desempenho`);
-  assert.ok(item.scoringGuidance?.acceptableVariants?.length>=3,`${item.id}: simulado precisa de variantes aceitáveis`);
-  assert.ok(item.scoringGuidance?.commonPitfalls?.length>=3,`${item.id}: simulado precisa de erros típicos para revisão`);
+  assert.equal(group3.length,1,"Grupo III deve ter uma única tarefa extensa");
+  const writing=group3[0];
+  assert.equal(writing.responseType,"extended-writing","Grupo III deve ser resposta extensa");
+  assert.equal(writing.maxPoints,44,"Escrita do simulado deve valer 44 pontos");
+  assert.deepEqual(writing.rubric.criteria.map(criterion=>criterion.points),[10,10,10,14],"rubrica de escrita deve refletir 30 pontos temático-discursivos + 14 de correção linguística");
+  assert.equal(writing.wordLimit?.min,200,"Escrita deve começar nas 200 palavras");
+  assert.equal(writing.wordLimit?.max,350,"Escrita deve terminar nas 350 palavras");
+  for(const item of fullItems.filter(item=>["restricted-response","extended-writing"].includes(item.responseType))){
+    assert.ok(item.rubric?.criteria?.every(criterion=>criterion.observations?.length>=1),`${item.id}: simulado precisa de observações atómicas por critério`);
+    assert.ok(item.scoringGuidance?.strong&&item.scoringGuidance?.partial&&item.scoringGuidance?.insufficient,`${item.id}: simulado precisa de âncoras de desempenho`);
+    assert.ok(item.scoringGuidance?.acceptableVariants?.length>=3,`${item.id}: simulado precisa de variantes aceitáveis`);
+    assert.ok(item.scoringGuidance?.commonPitfalls?.length>=3,`${item.id}: simulado precisa de erros típicos para revisão`);
+  }
+  for(const item of fullItems){
+    assert.ok(!fullExamIds.has(item.id),`${name} / ${item.id}: item repetido noutro modelo de Exame Completo`);
+    fullExamIds.add(item.id);
+  }
+  assert.ok(full.passages.every(passage=>passage.sourceOrigin==="original"),`${name}: textos devem ser originais`);
 }
 
 console.log("✓ autenticidade Português 639: banco, mini-exames e simulado coerentes com a estrutura oficial de 2026 sem copiar itens");
