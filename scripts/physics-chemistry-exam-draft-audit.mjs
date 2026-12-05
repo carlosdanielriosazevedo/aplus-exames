@@ -18,7 +18,11 @@ for(const [label,component] of [["simulado",full],["mini-exame",mini]]){
   assert.match(component,/Guardar e sair/u,label+": saída deve ser explicitamente guardada.");
   assert.match(component,/startedAt/u,label+": retoma deve preservar o relógio original.");
 }
-assert.match(full,/examId="fqa-full-715"/u);
+// Desde o Modelo 2 (2026-12-05) o componente recebe o modelo; o Modelo 1 mantém a chave fqa-full-715.
+assert.match(full,/physicsChemistryFullExamByExamId/u);
+const registry=readFileSync(new URL("../app/data/physicsChemistryExams.js",import.meta.url),"utf8");
+assert.match(registry,/examId:"fqa-full-715",route:"physicsChemistryExam"/u);
+assert.match(registry,/examId:"fqa-full-715-2",route:"physicsChemistryExam2"/u);
 assert.match(mini,/exam\.id/u);
 
 console.log("✓ FQ A drafts: simulado e mini-exames guardam respostas, posição e tempo de início e retomam no mesmo dispositivo");

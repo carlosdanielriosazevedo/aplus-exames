@@ -20,6 +20,15 @@ for(const item of PHYSICS_CHEMISTRY_A_CONSTRUCTED_ITEMS.filter(row=>row.response
   assert.equal(item.steps.every(step=>policy.steps[step.id].acceptedRelations?.length>=1),true,item.id+": cada etapa deve reconhecer pelo menos uma relação/processo.");
 }
 
+// Todos os itens por etapas (banco e itens só de exame) têm de ter política: sem ela,
+// qualquer resolução ficava «por rever», mesmo totalmente certa (vaga 3, corrigido em 2026-12-05).
+const {PHYSICS_CHEMISTRY_A_ITEMS}=await import("../app/data/physicsChemistryFoundation.js");
+const {PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED}=await import("../app/data/physicsChemistryExamModel2.js");
+for(const item of [...PHYSICS_CHEMISTRY_A_ITEMS,...PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED].filter(row=>row.responseType==="stepwise")){
+  const policy=physicsChemistryStepwisePolicyFor(item);
+  assert.equal(item.steps.every(step=>policy.steps?.[step.id]?.acceptedRelations?.length>=1),true,item.id+": cada etapa deve ter política de reconhecimento.");
+}
+
 const al=byId("FQA-C-ELEM-01");
 const perfect=gradePhysicsChemistryResponse(al,{steps:{
   n:{work:"n=m/M",result:"0,200",unit:"mol"},

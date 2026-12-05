@@ -10,7 +10,7 @@ let saved;
 beforeEach(()=>{saved={l:globalThis.localStorage,s:globalThis.sessionStorage};globalThis.localStorage=memoryStore();globalThis.sessionStorage=memoryStore()});
 afterEach(()=>{globalThis.localStorage=saved.l;globalThis.sessionStorage=saved.s});
 
-const none={sessionDraft:()=>({draft:null}),fqaExam:()=>null};
+const none={sessionDraft:()=>({draft:null}),fqaExam:()=>null,mathFullExam:()=>null};
 const work=(over={})=>detectUnsavedWork({},{...none,storage:memoryStore(),...over});
 
 describe("terminar sessão: o que fica no dispositivo",()=>{
@@ -36,6 +36,12 @@ describe("terminar sessão: o que fica no dispositivo",()=>{
     expect(copy.stay).toBe("Voltar e terminar");expect(copy.leave).toBe("Sair e apagar");
     expect(copy.text).toMatch(/só está guardado neste dispositivo\. Se saíres agora, perde-se\./);
     expect(logoutPlan({flushStatus:"saved",work:w,confirmed:"long"})).toEqual({kind:"purge"});
+  });
+  it("Exame Completo de Matemática A ou Modelo 2 de FQ A a meio → aviso forte (o rascunho só existe neste dispositivo)",()=>{
+    const math=work({mathFullExam:()=>"mat-635-sim-2"});
+    expect(math.long).toEqual(["um Exame Completo de Matemática A"]);
+    expect(logoutPlan({flushStatus:"saved",work:math}).kind).toBe("long");
+    expect(work({fqaExam:()=>({examId:"fqa-full-715-2",route:"physicsChemistryExam2"})}).long).toEqual(["um exame de FQ A"]);
   });
   it("sem rede (ou sessão expirada) → nunca apaga; o aluno fica ou sai guardando só neste dispositivo",()=>{
     for(const status of ["error","offline","signed_out","inactive",undefined]){

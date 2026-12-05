@@ -4,7 +4,7 @@ import {Shell,StudySessionHeader} from "./chrome";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import ExamSubmissionCheck from "./ExamSubmissionCheck";
 import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./PhysicsChemistryStepwise";
-import {PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT} from "../data/physicsChemistryExamBlueprint";
+import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistryFullExamByExamId} from "../data/physicsChemistryExams";
 import {gradePhysicsChemistryResponse} from "../lib/physicsChemistryEngine";
 import {recordSubjectSession} from "../lib/subjectProgress";
 import {hasPhysicsChemistryExamDraft,clearPhysicsChemistryExamDraft,loadPhysicsChemistryExamDraft,savePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraft";
@@ -37,10 +37,11 @@ function ResponseEditor({item,value,onChange,disabled=false}){
   return <textarea className="fqaExamText" disabled={disabled} rows={9} value={typeof value==="string"?value:""} onChange={event=>onChange(event.target.value)} placeholder="Escreve a tua resposta científica..."/>;
 }
 
-export default function PhysicsChemistryExam({s,setS,go}){
-  const blueprint=PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT;
-  const rows=useMemo(()=>[...blueprint.mandatoryItems,...blueprint.optionalItems],[]);
-  const examId="fqa-full-715";
+export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-715",s,setS,go}){
+  const model=physicsChemistryFullExamByExamId(requestedExamId)||PHYSICS_CHEMISTRY_A_FULL_EXAMS[0];
+  const blueprint=model.blueprint;
+  const rows=useMemo(()=>[...blueprint.mandatoryItems,...blueprint.optionalItems],[blueprint]);
+  const examId=model.examId;
   const itemIds=useMemo(()=>rows.map(row=>row.id),[rows]);
   const [initialDraft]=useState(()=>storedDraftInCurrentOrder(physicsChemistryDraftKey(examId),loadPhysicsChemistryExamDraft(examId,rows.map(row=>row.id)),rows));
   const [current,setCurrent]=useState(()=>Math.max(0,Math.min(rows.length-1,initialDraft?.index||0)));
@@ -102,7 +103,7 @@ export default function PhysicsChemistryExam({s,setS,go}){
         label:blueprint.label,
         items:rows,
         results,
-        sessionId:"fqa-full-"+startedAt
+        sessionId:(examId==="fqa-full-715"?"fqa-full-":examId+"-")+startedAt
       }));
     }
     clearPhysicsChemistryExamDraft(examId);
@@ -126,7 +127,7 @@ export default function PhysicsChemistryExam({s,setS,go}){
 
   if(review)return <Shell className="wideStudentShell fqaExamReviewPage">
     <button className="back" onClick={saveReviewAndExit}>← Guardar revisão e voltar aos exames</button>
-    <p className="eyebrow">EXAME COMPLETO · PROVA 715</p>
+    <p className="eyebrow">EXAME COMPLETO · PROVA 715 · {blueprint.label.replace("Exame Completo · ","").toUpperCase()}</p>
     <h1>Revisão do Exame Completo</h1>
     <div className="notice"><b>{"Subtotal provisório já corrigível: "+(mandatoryKnown+optionalKnown).toFixed(1)+" / 200"}</b><span>{pendingOpen?pendingOpen+" resposta(s) aberta(s) têm confiança reduzida. ":""}{hasProvisional?"As respostas abertas e os problemas por etapas ficam com classificação provisória quando a app não tem a certeza da correção.":""}</span></div>
     <div className="fqaExamScoreGrid">

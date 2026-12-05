@@ -76,8 +76,20 @@ describe("corretor por etapas de FQ A · números e arredondamentos",()=>{
     expect(answer("1×10^23")).toBe("numeric-error");
   });
 
-  it("itens sem política automática (ex.: FQA-W3-C-ENE-01) ficam por rever, sem falso erro",()=>{
+  // Até 2026-12-05 os itens W3 não tinham política e ficavam sempre por rever; agora têm.
+  it("FQA-W3-C-ENE-01 já tem política: a resolução certa recebe a cotação toda, sem falso erro",()=>{
     const result=gradePhysicsChemistryStepwise(wave3("FQA-W3-C-ENE-01"),{steps:{
+      joule:{work:"E = P × Δt = 1200 × 480",result:"5,8×10^5",unit:"J"},
+      kwh:{work:"E = P × Δt",result:"0,16",unit:"kWh"}
+    }});
+    expect(result.steps.map(step=>step.status)).toEqual(["correct","correct"]);
+    expect(result.provisionalPoints).toBe(result.maxPoints);
+    expect(result.steps.some(step=>step.status==="numeric-error")).toBe(false);
+  });
+
+  it("um item sem política automática fica por rever, sem falso erro",()=>{
+    const base=wave3("FQA-W3-C-ENE-01");
+    const result=gradePhysicsChemistryStepwise({...base,id:"FQA-TESTE-SEM-POLITICA"},{steps:{
       joule:{work:"E = P × Δt = 1200 × 480",result:"5,8×10^5",unit:"J"},
       kwh:{work:"E = P × Δt",result:"0,16",unit:"kWh"}
     }});
