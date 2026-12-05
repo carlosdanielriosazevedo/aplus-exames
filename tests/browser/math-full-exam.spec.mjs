@@ -1,6 +1,7 @@
 import {test,expect} from "@playwright/test";
-// Exame Completo de Matemática A (2026-12-04): começar, guardar e sair (relógio parado),
-// retomar, entregar e ver a classificação em 200 pontos. Só no 12.º ano.
+// Exames Completos de Matemática A (Modelo 1 desde 2026-12-04, Modelo 2 desde 2026-12-05):
+// começar, guardar e sair (relógio parado), retomar, entregar e ver a classificação em
+// 200 pontos. Só no 12.º ano ou para quem já terminou o secundário.
 function state(schoolYear){
  const now=Date.now();
  return {
@@ -47,12 +48,36 @@ test("12.º ano: começar, sair, retomar e entregar o Exame Completo",async({pag
  await page.getByRole('button',{name:'Voltar aos exames'}).click();
  await expect(page.getByRole('button',{name:/Exame Completo · Modelo 1/u})).toContainText('Começar');
 });
-test("11.º ano: o Exame Completo fica bloqueado com explicação",async({page})=>{
+test("Modelo 2: itens próprios e rascunho independente do Modelo 1",async({page})=>{
+ await page.setViewportSize({width:1366,height:768});
+ await page.addInitScript(value=>{if(!localStorage.getItem('a25'))localStorage.setItem('a25',JSON.stringify(value))},state("Já terminei o secundário"));
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto('/');
+ await openExams(page);
+ const model2=page.getByRole('button',{name:/Exame Completo · Modelo 2/u});
+ await expect(model2).toContainText('Começar');
+ await model2.click();
+ await expect(page.getByText('ITEM OBRIGATÓRIO')).toBeVisible();
+ await page.getByRole('button',{name:'Questão 2'}).click();
+ await page.getByLabel(/1\. Valor de cos\(α\)/u).fill('-4/5');
+ await page.getByRole('button',{name:'Guardar e sair'}).click();
+ await expect(page.getByRole('button',{name:/Exame Completo · Modelo 2/u})).toContainText('Continuar');
+ await expect(page.getByRole('button',{name:/Exame Completo · Modelo 1/u})).toContainText('Começar');
+ await page.getByRole('button',{name:/Exame Completo · Modelo 2/u}).click();
+ await expect(page.getByLabel(/1\. Valor de cos\(α\)/u)).toHaveValue('-4/5');
+ await page.getByRole('button',{name:'Questão 18'}).click();
+ await page.getByRole('button',{name:'Terminar e entregar'}).click();
+ await page.getByRole('button',{name:/^Entregar com|^Confirmar entrega/u}).click();
+ await expect(page.getByRole('heading',{name:/\/ 200 pontos/u})).toBeVisible();
+ await expect(page.getByText('EXAME COMPLETO · PROVA 635 · MODELO 2')).toBeVisible();
+});
+test("11.º ano: os Exames Completos ficam bloqueados com explicação",async({page})=>{
  await page.setViewportSize({width:1366,height:768});
  await page.addInitScript(value=>{if(!localStorage.getItem('a25'))localStorage.setItem('a25',JSON.stringify(value))},state("11.º"));
  await page.goto('/');
  await openExams(page);
- const button=page.getByRole('button',{name:/Exame Completo · Modelo 1/u});
+ const button=page.getByRole('button',{name:/Exames Completos · 2 modelos/u});
  await expect(button).toBeDisabled();
- await expect(button).toContainText('Disponível no 12.º ano');
+ await expect(button).toContainText('Disponíveis no 12.º ano');
+ await expect(page.getByRole('button',{name:/Exame Completo · Modelo/u})).toHaveCount(0);
 });

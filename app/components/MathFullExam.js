@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Shell,StudySessionHeader} from "./chrome";
 import ExamSubmissionCheck from "./ExamSubmissionCheck";
-import {MATH_FULL_EXAM_BLUEPRINT} from "../data/mathFullExamModel1";
+import {MATH_FULL_EXAM_BLUEPRINTS,mathFullExamBlueprint} from "../data/mathFullExams";
 import {applyMathFullExam,gradeMathFullExam,mathFullExamRows} from "../lib/mathFullExam";
 import {clearMathFullExamDraft,hasMathFullExamDraft,loadMathFullExamDraft,saveMathFullExamDraft} from "../lib/mathFullExamDraft";
 import {isResponseAnswered,responseType,stepFeedback,studentResponseLabel,expectedResponseLabel} from "../lib/constructedResponse";
@@ -10,7 +10,6 @@ import {recordStudyActivity} from "../lib/engagement";
 import {effortXp,recordCompetitiveActivity} from "../lib/competition";
 import {claimSessionCompletion} from "../lib/reliability";
 
-const EXAM_ID=MATH_FULL_EXAM_BLUEPRINT.id;
 const pts=value=>String(value).replace(".",",");
 
 function StepEditor({item,value,onChange,disabled=false}){
@@ -37,8 +36,9 @@ function answered(item,value){
   return isResponseAnswered(item,value);
 }
 
-export default function MathFullExam({s,setS,go}){
-  const blueprint=MATH_FULL_EXAM_BLUEPRINT;
+export default function MathFullExam({examId,s,setS,go}){
+  const blueprint=mathFullExamBlueprint(examId)||MATH_FULL_EXAM_BLUEPRINTS[0];
+  const EXAM_ID=blueprint.id;
   const rows=useMemo(()=>mathFullExamRows(blueprint),[blueprint]);
   const itemIds=useMemo(()=>rows.map(row=>row.id),[rows]);
   const [initialDraft]=useState(()=>loadMathFullExamDraft(EXAM_ID,itemIds));
@@ -85,14 +85,14 @@ export default function MathFullExam({s,setS,go}){
     finishedRef.current=true;
     const finishedAt=Date.now();
     const examSeconds=elapsedRef.current;
-    const sessionId="math-full-"+startedAt;
+    const sessionId="math-full-"+EXAM_ID+"-"+startedAt;
     const graded=gradeMathFullExam(rows,answers);
     setResult(graded);
     setSubmitCheck(false);
     clearMathFullExamDraft(EXAM_ID);
     if(!claimSessionCompletion(sessionId))return;
     setS(prev=>{
-      let next=applyMathFullExam(prev,{rows,answers,startedAt:finishedAt-examSeconds*1000,finishedAt,sessionId});
+      let next=applyMathFullExam(prev,{blueprint,rows,answers,startedAt:finishedAt-examSeconds*1000,finishedAt,sessionId});
       const answeredCount=next.lastFullExam?.answeredCount||0;
       next=recordStudyActivity(next,{kind:"full_exam",subjectId:"math-a",xpEarned:effortXp("full_exam",{total:rows.length,answered:answeredCount}),sessionId,at:finishedAt});
       next=recordCompetitiveActivity(next,{kind:"full_exam",subjectId:"math-a",total:rows.length,answered:answeredCount,sessionId,at:finishedAt});
@@ -110,7 +110,7 @@ export default function MathFullExam({s,setS,go}){
     const counted=new Set(score.countedOptionalIds);
     return <Shell className="wideStudentShell mathFullExamReview">
       <p className="eyebrow">EXAME COMPLETO · PROVA 635 · {blueprint.label.replace("Exame Completo · ","").toUpperCase()}</p>
-      <h1>{pts(score.total)} / 200 pontos</h1>
+      <h1>{pts(score.total)} / {blueprint.totalPoints} pontos</h1>
       <div className="fqaExamScoreGrid">
         <div><small>Obrigatórios</small><b>{pts(score.mandatoryScore)} / 160</b></div>
         <div><small>Opcionais</small><b>{pts(score.optionalScore)} / 40</b><span>Contam os 4 melhores.</span></div>

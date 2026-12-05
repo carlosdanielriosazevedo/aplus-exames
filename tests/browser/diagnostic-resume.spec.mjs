@@ -579,14 +579,17 @@ for(const subjectId of ["math-a","portuguese","physics-chemistry-a"]){
  }
 }
 
-// Desde 2026-12-04 Matemática A tem Exame Completo (Modelo 1); os exames oficiais continuam bloqueados.
+// Desde 2026-12-04 Matemática A tem Exames Completos (Modelos 1 e 2), também para quem já terminou
+// o secundário; os exames oficiais continuam bloqueados.
 test("math-a · Exame Completo disponível e exames oficiais bloqueados",async({page})=>{
- await seed(page,completedState("math-a"));
+ const state=completedState("math-a");state.profile.schoolYear="12.º";
+ await seed(page,state);
  await page.goto("/");
  await expect(page.locator(".studentTop")).toBeVisible({timeout:30_000});
  await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:{...window.history.state,approvaScreen:"exams",approvaSubjectId:"math-a"}})));
  await expect(page.locator(".examSoon")).toContainText("Em breve: exames oficiais");
- await expect(page.getByRole("button",{name:/Exame Completo · Modelo 1/u})).toHaveCount(1);
+ await expect(page.getByRole("button",{name:/Exame Completo · Modelo 1/u})).toBeEnabled();
+ await expect(page.getByRole("button",{name:/Exame Completo · Modelo 2/u})).toBeEnabled();
 });
 
 test("math-a · diagnóstico legado incompatível é conservado sem oferecer reinício",async({page})=>{

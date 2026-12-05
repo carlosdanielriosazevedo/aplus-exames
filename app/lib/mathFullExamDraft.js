@@ -4,6 +4,8 @@
 import {OPTION_ORDER_VERSION} from "./optionOrder.js";
 
 export const MATH_FULL_EXAM_DRAFT_PREFIX="applus:math-full-exam-draft:v1:";
+// Um id por modelo (Modelo 1, Modelo 2, …), igual ao de data/mathFullExams.js.
+export const MATH_FULL_EXAM_IDS=Object.freeze(["mat-635-sim-1","mat-635-sim-2"]);
 
 function storage(){
   if(typeof window==="undefined")return null;
@@ -45,4 +47,9 @@ export function clearMathFullExamDraft(examId){
 
 export function hasMathFullExamDraft(examId){
   try{return !!storage()?.getItem(MATH_FULL_EXAM_DRAFT_PREFIX+examId)}catch{return false}
+}
+
+// Primeiro Exame Completo de Matemática A com tentativa guardada neste dispositivo.
+export function pendingMathFullExamId(){
+  return MATH_FULL_EXAM_IDS.find(hasMathFullExamDraft)||null;
 }

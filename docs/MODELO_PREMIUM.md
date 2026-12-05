@@ -29,7 +29,9 @@ Líquido estimado por aluno/ano no plano de ano letivo (IVA 23% e comissão da G
 
 ## Estado do conteúdo premium (2026-12-04)
 
-- Exame Completo · Modelo 1: Português (12.º), FQ A (11.º) e Matemática A (12.º, novo). Antes de cobrar, convém haver pelo menos um 2.º modelo por disciplina.
+- Exame Completo · Modelo 1: Português (12.º), FQ A (11.º) e Matemática A (12.º).
+- Exame Completo · Modelo 2: Matemática A (2026-12-05, 18 itens novos ou do banco, nenhum repetido do Modelo 1). FQ A e Português a seguir. Antes de cobrar, convém haver pelo menos dois modelos por disciplina.
+- Matemática A: os Exames Completos estão disponíveis no 12.º ano e para quem já terminou o secundário (como em Português).
 
 ## Ainda por decidir / fazer
 

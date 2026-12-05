@@ -20,7 +20,11 @@ import StudyModeHub from "./components/StudyModeHub";
 import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPosition} from "./components/PausedActivityEyebrow";
 import PausedSessionCard from "./components/PausedSessionCard";
 import {hasMathFullExamDraft} from "./lib/mathFullExamDraft";
-const MATH_FULL_EXAM_DRAFT_ID="mat-635-sim-1";
+// Exames Completos de Matemática A: um ecrã por modelo (os ids são os de data/mathFullExams.js).
+const MATH_FULL_EXAM_MODELS=[
+  {id:"mat-635-sim-1",screen:"mathFullExam",label:"Exame Completo · Modelo 1"},
+  {id:"mat-635-sim-2",screen:"mathFullExam2",label:"Exame Completo · Modelo 2"}
+];
 import {discardAnonymousArchive,OPEN_HOME_AFTER_SIGNIN_KEY} from "./lib/accountDeviceStorage";
 import {Welcome} from "./components/Welcome";
 import ScoreLossExplanation from "./components/ScoreLossExplanation";
@@ -472,7 +476,7 @@ export default function App(){
   // Funil anónimo: só quando um novo passo é atingido (e nunca na beta privada).
   stateRefForFunnel.current=s;
   // Nunca durante uma avaliação: sem tráfego extra enquanto o aluno responde.
-  const funnelQuiet=["diag","diagRun","mission","trainingSetup","trainingRun","miniExamIntro","miniExamRun","miniExamReview","mathFullExam","portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam"].includes(screen);
+  const funnelQuiet=["diag","diagRun","mission","trainingSetup","trainingRun","miniExamIntro","miniExamRun","miniExamReview","mathFullExam","mathFullExam2","portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam"].includes(screen);
   const funnelKey=hydrated&&!isFriendsBeta(s)&&!funnelQuiet?funnelStepsReached(s).join(","):"";
   useEffect(()=>{
     if(!funnelKey)return;
@@ -618,7 +622,8 @@ export default function App(){
   if(["home","train","progress","exams"].includes(screen)&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistrySubject s={s} setS={setS} go={go} view={screen}/>;
   if(screen==="reviewMatter"&&s.activeSubjectId==="portuguese")return <PortugueseSubject s={s} setS={setS} go={go} view="reviewMatter"/>;
   if(screen==="reviewMatter"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistrySubject s={s} setS={setS} go={go} view="reviewMatter"/>;
-  if(screen==="mathFullExam")return <MathFullExam s={s} setS={setS} go={go}/>;
+  const mathFullExamModel=MATH_FULL_EXAM_MODELS.find(model=>model.screen===screen);
+  if(mathFullExamModel)return <MathFullExam key={mathFullExamModel.id} examId={mathFullExamModel.id} s={s} setS={setS} go={go}/>;
   if(screen==="physicsChemistryExam"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryExam s={s} setS={setS} go={go}/>;
   if(screen==="physicsChemistryMini1"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryMiniExam modelId="fqa-mini-1" s={s} setS={setS} go={go}/>;
   if(screen==="physicsChemistryMini2"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryMiniExam modelId="fqa-mini-2" s={s} setS={setS} go={go}/>;
@@ -1977,8 +1982,8 @@ function Exams({s,go,startMini,resumePending}){
   const miniConstructed=miniQuestions.filter(isConstructedResponse).length;
   const miniSelection=miniQuestions.length-miniConstructed;
   const miniYears=[...new Set(miniQuestions.map(q=>theme(q.themeId)?.year).filter(Boolean))];
-  const fullExamYear=s.profile?.schoolYear==="12.º";
-  const fullExamDraft=typeof window!=="undefined"&&hasMathFullExamDraft(MATH_FULL_EXAM_DRAFT_ID);
+  // Como em Português: 12.º ano ou quem já terminou o secundário (p. ex. para melhorar nota).
+  const fullExamYear=["12.º","Já terminei o secundário"].includes(s.profile?.schoolYear);
   return <Shell className="wideStudentShell examHub"><StudentTop s={s} go={go}/><div className="sectionIntro"><div className="mobileMainTitle"><h1>Exames <small className="examCode">· prova 635</small></h1><Apronso className="mobileHeadingApronso" pose="crossed" alt=""/></div></div>
     <FriendsBetaDisclaimer s={s} compact/>
     {pausedExamDraft&&<div className="pausedSession"><div><PausedActivityEyebrow kind={pausedExamDraft.kind}/><b>{pausedExamDraft.kind==="mini_exam"?"Mini-exame de Matemática A":pausedExamDraft.kind==="training"?"Treino Livre de Matemática A":pausedExamDraft.kind==="diagnostic"?"Diagnóstico de Matemática A":(pausedExamDraft.plan?.focus||"Missão de hoje")}</b><div className="missionCardMeta"><PausedSessionMeta position={pausedExamDraft.kind==="training"?pausedPosition(pausedExamDraft.i,pausedExamDraft.questions?.length):null}/></div></div><button onClick={()=>resumePending?resumePending():go(draftScreen(pausedExamDraft)||"home")}>Continuar sessão</button></div>}
@@ -1987,10 +1992,15 @@ function Exams({s,go,startMini,resumePending}){
     </button>
     {!miniReady&&<div className="notice warning"><b>Mini-exame protegido</b><span>Ainda não há perguntas suficientes para montar este Mini-exame de 12 itens. Não o completamos com perguntas por rever só para chegar ao número.</span></div>}
     {last&&<div className="lastExam"><div><small>ÚLTIMO MINI-EXAME</small><b>{examScoreLabel(last)}</b></div><span>{last.earnedPoints!==undefined?`${String(last.earnedPoints).replace(".",",")}/${last.maxPoints} pontos${last.reviewRequired?" confirmados":""}`:`${last.correctCount}/${last.total} corretas`}</span></div>}
-    {/* Exame Completo (2026-12-04): cobre 10.º–12.º, por isso só no 12.º ano. */}
-    <button className="exam examAction mathFullExamAction" disabled={!fullExamYear} onClick={()=>fullExamYear&&go("mathFullExam")}>
-      <div><b>⏱️ Exame Completo · Modelo 1</b><span>{!fullExamYear?"Disponível no 12.º ano: cobre a matéria dos três anos.":fullExamDraft?"Em pausa · o relógio está parado e as respostas estão guardadas":"18 itens · 200 pontos · 150 min + 30 min de tolerância · 10.º · 11.º · 12.º"}</span></div><strong>{!fullExamYear?"🔒":fullExamDraft?"Continuar →":"Começar →"}</strong>
-    </button>
+    {/* Exames Completos (2026-12-04): cobrem 10.º–12.º, por isso só no 12.º ano. */}
+    {fullExamYear?MATH_FULL_EXAM_MODELS.map(model=>{
+      const draft=typeof window!=="undefined"&&hasMathFullExamDraft(model.id);
+      return <button key={model.id} className="exam examAction mathFullExamAction" onClick={()=>go(model.screen)}>
+        <div><b>⏱️ {model.label}</b><span>{draft?"Em pausa · o relógio está parado e as respostas estão guardadas":"18 itens · 200 pontos · 150 min + 30 min de tolerância · 10.º · 11.º · 12.º"}</span></div><strong>{draft?"Continuar →":"Começar →"}</strong>
+      </button>;
+    }):<button className="exam examAction mathFullExamAction" disabled>
+      <div><b>⏱️ Exames Completos · {MATH_FULL_EXAM_MODELS.length} modelos</b><span>Disponíveis no 12.º ano: cobrem a matéria dos três anos.</span></div><strong>🔒</strong>
+    </button>}
     <p className="examSoon">🔒 Em breve: exames oficiais.</p>
     <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não dou pistas durante as perguntas; no fim, vês o resultado e revês as respostas. Não há feedback pergunta a pergunta: o resultado só aparece no fim e conta mais para o teu plano do que uma Missão. Não é uma previsão da tua nota no Exame Nacional.</span></div></details><StudentNav active="train" go={go}/>
   </Shell>
