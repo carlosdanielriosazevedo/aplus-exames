@@ -1,6 +1,7 @@
 import {describe,expect,it} from "vitest";
 import {readFileSync} from "node:fs";
 import {PHYSICS_CHEMISTRY_A_ITEMS} from "../../app/data/physicsChemistryFoundation.js";
+import {PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED} from "../../app/data/physicsChemistryExamModel2.js";
 import {PORTUGUESE_ITEMS} from "../../app/data/portugueseContent.js";
 import {PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS} from "../../app/data/portuguesePassagePrototype.js";
 import {RUNTIME_QUESTION_BANK} from "../../app/lib/engine.js";
@@ -19,7 +20,8 @@ function portugueseActiveItems(){
 
 describe("revisão integral por IA",()=>{
   it("Física e Química A: todas as perguntas ativas revistas na versão atual",()=>{
-    const status=aiReviewStatus(PHYSICS_CHEMISTRY_A_ITEMS,registry("physics-chemistry-a.json"));
+    // Inclui os cálculos que só existem no Exame Completo · Modelo 2 (não estão no banco).
+    const status=aiReviewStatus([...PHYSICS_CHEMISTRY_A_ITEMS,...PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED],registry("physics-chemistry-a.json"));
     expect(status.stale,"alteradas depois da revisão — rever e atualizar o registo").toEqual([]);
     expect(status.missing,"sem revisão").toEqual([]);
   });

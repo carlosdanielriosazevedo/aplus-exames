@@ -8,7 +8,8 @@
 // - Sem confirmação da conta (sem rede) → o aluno fica, ou sai mantendo os dados
 //   neste dispositivo (arquivo local da conta, como antes).
 import {loadAllSessionDrafts} from "./sessionLanes.js";
-import {pendingPhysicsChemistryExam} from "./physicsChemistryExamDraft.js";
+import {pendingPhysicsChemistryAssessment} from "./physicsChemistryFullExamDraft.js";
+import {pendingMathFullExamId} from "./mathFullExamDraft.js";
 
 export const PORTUGUESE_PROTOTYPE_DRAFT_KEY="applus:portuguese-prototype-draft:v1";
 
@@ -17,7 +18,8 @@ const SHORT_LABELS={mission:"uma missão",diagnostic:"o diagnóstico",training:"
 // Trabalho a meio que ainda não está na conta. Os detetores podem ser injetados (testes).
 export function detectUnsavedWork(state,{
   sessionDraft=()=>loadAllSessionDrafts(state?.betaMode||"internal"),
-  fqaExam=()=>pendingPhysicsChemistryExam(),
+  fqaExam=()=>pendingPhysicsChemistryAssessment(),
+  mathFullExam=()=>pendingMathFullExamId(),
   storage=globalThis.localStorage
 }={}){
   const long=[],short=[];
@@ -32,6 +34,10 @@ export function detectUnsavedWork(state,{
   let fqa=null;
   try{fqa=fqaExam()}catch{}
   if(fqa&&!fqa.error)long.push("um exame de FQ A");
+  // Exame Completo de Matemática A: o rascunho só existe neste dispositivo.
+  let mathFull=null;
+  try{mathFull=mathFullExam()}catch{}
+  if(mathFull)long.push("um Exame Completo de Matemática A");
   let ptDraft=null;
   try{ptDraft=storage?.getItem(PORTUGUESE_PROTOTYPE_DRAFT_KEY)}catch{}
   if(ptDraft)long.push("um texto de Português");

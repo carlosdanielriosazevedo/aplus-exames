@@ -14,28 +14,37 @@ const optional=[
   ["FQA-AUTH-WAV-D1",10],["FQA-AUTH-EQ-D1",10],["FQA-AUTH-AQ-G1",10],["FQA-AQ-04",10]
 ];
 
-function buildRows(source,kind){
-  return source.map(([id,examPoints],index)=>{
-    const item=itemById(id);
-    if(!item)throw new Error("FQ A exam blueprint references missing item: "+id);
+// Monta um modelo do Exame Completo (mesma estrutura em todos): [id, pontos] de itens
+// do banco ou de itens só de exame (extraItems).
+export function buildPhysicsChemistryExamBlueprint({id,label,mandatory,optional,extraItems=[]}){
+  const lookup=itemId=>extraItems.find(item=>item.id===itemId)||itemById(itemId);
+  const buildRows=(source,kind)=>source.map(([itemId,examPoints],index)=>{
+    const item=lookup(itemId);
+    if(!item)throw new Error("FQ A exam blueprint references missing item: "+itemId);
     return {...item,examPoints,examSection:kind,examOrder:index+1};
   });
+  return {
+    id,
+    label,
+    status:"editorial-prototype",
+    officialStructureReference:"Prova 715 · 2026",
+    durationMinutes:120,
+    toleranceMinutes:30,
+    totalPoints:200,
+    mandatoryItems:buildRows(mandatory,"mandatory"),
+    optionalItems:buildRows(optional,"optional"),
+    optionalCounted:4,
+    scoringNote:"São considerados os 15 itens obrigatórios e, dos 8 itens opcionais, os 4 com melhor pontuação.",
+    originality:"Conteúdo original APProva+; estrutura inspirada na Prova 715 de 2026, sem reprodução de itens oficiais."
+  };
 }
 
-export const PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT={
+export const PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT=buildPhysicsChemistryExamBlueprint({
   id:"fqa-715-sim-1",
   label:"Exame Completo · Modelo 1",
-  status:"editorial-prototype",
-  officialStructureReference:"Prova 715 · 2026",
-  durationMinutes:120,
-  toleranceMinutes:30,
-  totalPoints:200,
-  mandatoryItems:buildRows(mandatory,"mandatory"),
-  optionalItems:buildRows(optional,"optional"),
-  optionalCounted:4,
-  scoringNote:"São considerados os 15 itens obrigatórios e, dos 8 itens opcionais, os 4 com melhor pontuação.",
-  originality:"Conteúdo original APProva+; estrutura inspirada na Prova 715 de 2026, sem reprodução de itens oficiais."
-};
+  mandatory,
+  optional
+});
 
 export function physicsChemistryExamScore({mandatoryResults=[],optionalResults=[]}={}){
   const mandatoryScore=mandatoryResults.reduce((sum,row)=>sum+Math.max(0,Number(row?.points)||0),0);

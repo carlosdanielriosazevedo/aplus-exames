@@ -1,5 +1,5 @@
 "use client";
-import {pendingPhysicsChemistryExam} from "./lib/physicsChemistryExamDraft";
+import {pendingPhysicsChemistryAssessment} from "./lib/physicsChemistryFullExamDraft";
 import {hasPendingAssessment} from "./lib/pendingAssessment";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {AUTH_CHANGED_EVENT,cloudSessionHinted} from "./lib/cloudSessionHint";
@@ -476,7 +476,7 @@ export default function App(){
   // Funil anónimo: só quando um novo passo é atingido (e nunca na beta privada).
   stateRefForFunnel.current=s;
   // Nunca durante uma avaliação: sem tráfego extra enquanto o aluno responde.
-  const funnelQuiet=["diag","diagRun","mission","trainingSetup","trainingRun","miniExamIntro","miniExamRun","miniExamReview","mathFullExam","mathFullExam2","portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam"].includes(screen);
+  const funnelQuiet=["diag","diagRun","mission","trainingSetup","trainingRun","miniExamIntro","miniExamRun","miniExamReview","mathFullExam","mathFullExam2","portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam","physicsChemistryExam2"].includes(screen);
   const funnelKey=hydrated&&!isFriendsBeta(s)&&!funnelQuiet?funnelStepsReached(s).join(","):"";
   useEffect(()=>{
     if(!funnelKey)return;
@@ -576,7 +576,7 @@ export default function App(){
     if(accountGate==="required")return <AccountCloud s={s} setS={setS} go={go} gate/>;
   }
   // Resolve pending attempts before mounting an assessment, including popstate.
-  const assessmentRoutes=["diag","diagRun","mission","trainingSetup","trainingRun","miniExamIntro","miniExamRun","miniExamReview","portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam"];
+  const assessmentRoutes=["diag","diagRun","mission","trainingSetup","trainingRun","miniExamIntro","miniExamRun","miniExamReview","portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam","physicsChemistryExam2"];
   if(hydrated&&assessmentRoutes.includes(screen)){
     const subject=s.activeSubjectId||"math-a";
     const position=s.subjectProgress?.[subject]?.lastPosition;
@@ -584,9 +584,9 @@ export default function App(){
     // tentativa do mesmo espaço. As provas só existem depois do diagnóstico.
     const mathExamScreen=["miniExamIntro","miniExamRun","miniExamReview"].includes(screen);
     const math=subject==="math-a"?loadSessionDraft(s.betaMode||"internal",mathExamScreen?"exam":"study"):null;
-    const fqa=subject==="physics-chemistry-a"?pendingPhysicsChemistryExam():null;
+    const fqa=subject==="physics-chemistry-a"?pendingPhysicsChemistryAssessment():null;
     const pt=subject==="portuguese"&&s.subjectSettings?.portuguese?.miniExamDraft;
-    const examRoutes=["portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam"];
+    const examRoutes=["portugueseMiniExam","physicsChemistryMini1","physicsChemistryMini2","physicsChemistryExam","physicsChemistryExam2"];
     let target=null;
     if(subject==="math-a")target=math?draftScreen(math):null;
     else if(examRoutes.includes(screen)){
@@ -594,7 +594,7 @@ export default function App(){
       else if(fqa?.route&&fqa.route!==screen)target=fqa.route;
     }
     const sameMathExam=math?.kind==="mini_exam"&&["miniExamIntro","miniExamRun","miniExamReview"].includes(screen);
-    if(target&&target!==screen&&!sameMathExam&&!(math?.kind==="diagnostic"&&screen==="diag"))return <Shell><Logo/><PausedSessionStatus kind={subject==="math-a"?math?.kind:target==="resumeSubjectDiagnostic"?"diagnostic":fqa?.route==="physicsChemistryExam"?"full_exam":"mini_exam"}/><div className="notice"><b>Tens uma avaliação em curso</b><span>Continua a tentativa guardada, com as tuas respostas.</span></div><button className="btn" onClick={()=>{
+    if(target&&target!==screen&&!sameMathExam&&!(math?.kind==="diagnostic"&&screen==="diag"))return <Shell><Logo/><PausedSessionStatus kind={subject==="math-a"?math?.kind:target==="resumeSubjectDiagnostic"?"diagnostic":["physicsChemistryExam","physicsChemistryExam2"].includes(fqa?.route)?"full_exam":"mini_exam"}/><div className="notice"><b>Tens uma avaliação em curso</b><span>Continua a tentativa guardada, com as tuas respostas.</span></div><button className="btn" onClick={()=>{
       if(math){setRecoveredSession(math);if(math.cfg)setTrainingCfg(math.cfg);if(math.session)setExamSession(math.session)}
       go(target);
     }}>Continuar</button></Shell>;
@@ -624,7 +624,8 @@ export default function App(){
   if(screen==="reviewMatter"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistrySubject s={s} setS={setS} go={go} view="reviewMatter"/>;
   const mathFullExamModel=MATH_FULL_EXAM_MODELS.find(model=>model.screen===screen);
   if(mathFullExamModel)return <MathFullExam key={mathFullExamModel.id} examId={mathFullExamModel.id} s={s} setS={setS} go={go}/>;
-  if(screen==="physicsChemistryExam"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryExam s={s} setS={setS} go={go}/>;
+  if(screen==="physicsChemistryExam"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryExam key="fqa-full-715" examId="fqa-full-715" s={s} setS={setS} go={go}/>;
+  if(screen==="physicsChemistryExam2"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryExam key="fqa-full-715-2" examId="fqa-full-715-2" s={s} setS={setS} go={go}/>;
   if(screen==="physicsChemistryMini1"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryMiniExam modelId="fqa-mini-1" s={s} setS={setS} go={go}/>;
   if(screen==="physicsChemistryMini2"&&s.activeSubjectId==="physics-chemistry-a")return <PhysicsChemistryMiniExam modelId="fqa-mini-2" s={s} setS={setS} go={go}/>;
   if(screen==="reviewMatter")return <MathReviewMatter s={s} go={go}/>;

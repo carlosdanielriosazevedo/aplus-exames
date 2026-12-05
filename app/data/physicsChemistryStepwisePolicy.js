@@ -58,9 +58,54 @@ export const PHYSICS_CHEMISTRY_A_STEPWISE_POLICIES={
       h:{acceptedRelations:["[H3O+]=10^-pH","[H₃O⁺]=10^-pH","10^-3.40","10^-3,40"]},
       oh:{acceptedRelations:["[OH-]=Kw/[H3O+]","[OH⁻]=Kw/[H₃O⁺]","Kw/[H3O+]","Kw/[H₃O⁺]"],followThrough:{from:"h",kind:"constantDivide",factor:1e-14},final:true,acceptedUnits:["mol/dm3","mol dm-3","mol dm⁻³"]}
     }
+  },
+  // Itens de cálculo da vaga 3 (2026-12-05): sem política, qualquer resolução ficava
+  // «por rever», mesmo quando estava totalmente certa.
+  "FQA-W3-C-ELEM-01":{
+    steps:{
+      n:{acceptedRelations:["n=N/NA","N/NA","3.01e22/6.02e23","3,01×10^22/6,02×10^23"]},
+      m:{acceptedRelations:["m=n*M","m=nM","n*M","n×M","m=n×M"],followThrough:{from:"n",kind:"multiply",factor:44.0},final:true,acceptedUnits:["g","kg","mg"],unitScales:{"kg":1000,"mg":0.001}}
+    }
+  },
+  "FQA-W3-C-MAT-01":{
+    steps:{
+      molar:{acceptedRelations:["E/n","18.0/0.250","ΔH=E/n","Em=E/n","E(1mol)=18.0/0.250"]},
+      energy:{acceptedRelations:["E=n*Em","n*Em","E=72*0.600","72×0,600","E=Em×n","proporcionalidade","18.0/0.250*0.600","regra de três"],followThrough:{from:"molar",kind:"multiply",factor:0.600},final:true,acceptedUnits:["kJ","J"],unitScales:{"j":0.001}}
+    }
+  },
+  "FQA-W3-C-ENE-01":{
+    steps:{
+      joule:{acceptedRelations:["E=PΔt","E=P*t","E=P×Δt","P*t","P×t","1200*480","1200×480"]},
+      kwh:{acceptedRelations:["E=PΔt","E=P*t","1.2*8/60","1,2×(8/60)","E/3.6e6","E/3,6×10^6","1kWh=3.6e6J","1kWh=3,6×10^6J","E=P×Δt"],followThrough:{from:"joule",kind:"divide",factor:3.6e6},final:true,acceptedUnits:["kWh","kW h","kW·h","kw.h"]}
+    }
+  },
+  "FQA-W3-C-MEC-01":{
+    steps:{
+      fr:{acceptedRelations:["FR=F-Fa","F-Fa","18-6","Fr=F-Fa","FR=F−Fa","FR=18-6.0"]},
+      a:{acceptedRelations:["a=FR/m","F=ma","FR=ma","a=F/m","12/4.0"],followThrough:{from:"fr",kind:"divide",factor:4.0},final:true,acceptedUnits:["m/s2","m s-2","m s⁻²","m/s^2","m/s²"]}
+    }
+  },
+  "FQA-W3-C-WAV-01":{
+    steps:{
+      v:{acceptedRelations:["v=c/n","c/n","n=c/v","3.00e8/1.50","3,00×10^8/1,50"]},
+      lambda:{acceptedRelations:["λ=v/f","v=λf","v=fλ","lambda=v/f","λ=v/f"],followThrough:{from:"v",kind:"divide",factor:5.00e14},final:true,acceptedUnits:["m","nm"],unitScales:{"nm":1e-9}}
+    }
+  },
+  "FQA-W3-C-EQ-01":{
+    steps:{
+      yield:{acceptedRelations:["η=mreal/mteorica*100","η=m(obtida)/m(teórica)×100","9.30/12.0*100","9,30/12,0×100","η=mexp/mteo","rendimento=mobtida/mteorica"]},
+      mass:{acceptedRelations:["m=η*mteorica","m=0.850*12.0","0,850×12,0","m=85/100*12.0","m=η×mteórica","0.85*12"],final:true,acceptedUnits:["g","kg","mg"],unitScales:{"kg":1000,"mg":0.001}}
+    }
+  },
+  "FQA-W3-C-AQ-01":{
+    steps:{
+      n:{acceptedRelations:["n=cV","n=c*V","c×V","n=c×V","0.1000*0.02040","0,1000×0,02040"]},
+      c:{acceptedRelations:["c=n/V","n/V","nHCl=nNaOH","n(HCl)=n(NaOH)","c(HCl)=n/V","cAVA=cBVB"],followThrough:{from:"n",kind:"divide",factor:0.02500},final:true,acceptedUnits:["mol/dm3","mol dm-3","mol dm⁻³","M","mol/L","mol L-1"]}
+    }
   }
 };
 
+// Itens só de exame (p. ex. Exame Completo · Modelo 2) trazem a sua própria política.
 export function physicsChemistryStepwisePolicyFor(item){
-  return PHYSICS_CHEMISTRY_A_STEPWISE_POLICIES[item?.id]||{steps:{}};
+  return PHYSICS_CHEMISTRY_A_STEPWISE_POLICIES[item?.id]||item?.stepwisePolicy||{steps:{}};
 }

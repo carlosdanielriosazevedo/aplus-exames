@@ -10,6 +10,9 @@
   "reviewer": "ChatGPT (amostra de 154 perguntas, docs/content-quality/segunda-revisao-ia-amostra.md)",
   "result": "Aprovação condicionada: nenhuma chave errada; 3 problemas graves e 5 médios, todos confirmados e corrigidos. Detalhe em docs/content-quality/segunda-revisao-ia-resultado.md."
  },
+ "notes": [
+  "2026-12-05: revistos os 4 cálculos por etapas que só existem no Exame Completo · Modelo 2 (FQA-FE2-*): contas refeitas (n=m/M e N=nNA; Q=mcΔT, E=PΔt e rendimento; queda livre e Ec; estequiometria e Kc), unidades, algarismos significativos e português europeu. Sem correções."
+ ],
  "items": {
   "FQA-AQ-01": {
    "fingerprint": "ai1-e080d2ce"
@@ -195,6 +198,18 @@
   },
   "FQA-EQ-08": {
    "fingerprint": "ai1-e7fd35b6"
+  },
+  "FQA-FE2-C-ELEM-01": {
+   "fingerprint": "ai1-2081314f"
+  },
+  "FQA-FE2-C-ENE-01": {
+   "fingerprint": "ai1-17c98827"
+  },
+  "FQA-FE2-C-EQ-01": {
+   "fingerprint": "ai1-50dcd058"
+  },
+  "FQA-FE2-C-MEC-01": {
+   "fingerprint": "ai1-d56b4778"
   },
   "FQA-MAT-01": {
    "fingerprint": "ai1-3fd2132c"

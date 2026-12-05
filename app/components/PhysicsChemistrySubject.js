@@ -14,7 +14,7 @@ import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./P
 import {PHYSICS_CHEMISTRY_A_DOMAINS,PHYSICS_CHEMISTRY_A_ITEMS,physicsChemistryDomainById,physicsChemistryItemById} from "../data/physicsChemistryFoundation";
 import {physicsChemistrySubtopicById,physicsChemistrySubtopicsForDomain} from "../data/physicsChemistryTaxonomy";
 import {physicsChemistryMiniExamById} from "../data/physicsChemistryMiniExams";
-import {PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT} from "../data/physicsChemistryExamBlueprint";
+import {PHYSICS_CHEMISTRY_A_FULL_EXAMS} from "../data/physicsChemistryExams";
 import {buildAdaptivePhysicsChemistryMission,buildPhysicsChemistryDiagnostic,gradePhysicsChemistryResponse,physicsChemistryCoverage,physicsChemistryScope} from "../lib/physicsChemistryEngine";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
@@ -99,11 +99,10 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     if(!["home","exams"].includes(view))return;
     const mini1=physicsChemistryMiniExamById("fqa-mini-1");
     const mini2=physicsChemistryMiniExamById("fqa-mini-2");
-    const fullRows=[...PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT.mandatoryItems,...PHYSICS_CHEMISTRY_A_FULL_EXAM_BLUEPRINT.optionalItems];
     const candidates=[
       {id:mini1.id,title:mini1.label,route:"physicsChemistryMini1",itemIds:mini1.items.map(row=>row.id)},
       {id:mini2.id,title:mini2.label,route:"physicsChemistryMini2",itemIds:mini2.items.map(row=>row.id)},
-      {id:"fqa-full-715",title:"Exame Completo · 715",route:"physicsChemistryExam",itemIds:fullRows.map(row=>row.id)}
+      ...PHYSICS_CHEMISTRY_A_FULL_EXAMS.map(({examId,route,title,blueprint})=>({id:examId,title,route,itemIds:[...blueprint.mandatoryItems,...blueprint.optionalItems].map(row=>row.id)}))
     ];
     setExamDrafts(candidates.map(candidate=>{
       const draft=loadPhysicsChemistryExamDraft(candidate.id,candidate.itemIds);
@@ -388,7 +387,8 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     {examDrafts.length===0&&<div className="trainChoices">
       <button onClick={()=>go("physicsChemistryMini1")}><span>📝</span><div><b>Mini-exame · Modelo 1</b><small>12 itens · 45 min · seleção, construção e suportes científicos</small></div><em>→</em></button>
       <button onClick={()=>go("physicsChemistryMini2")}><span>🧪</span><div><b>Mini-exame · Modelo 2</b><small>12 itens · 45 min · combinação diferente de 10.º e 11.º</small></div><em>→</em></button>
-      <button onClick={()=>go("physicsChemistryExam")}><span>⏱️</span><div><b>Exame Completo · 715</b><small>23 itens · 200 pontos · 120 min + 30 min de tolerância</small></div><em>→</em></button>
+      <button onClick={()=>go("physicsChemistryExam")}><span>⏱️</span><div><b>Exame Completo · 715 · Modelo 1</b><small>23 itens · 200 pontos · 120 min + 30 min de tolerância</small></div><em>→</em></button>
+      <button onClick={()=>go("physicsChemistryExam2")}><span>⏱️</span><div><b>Exame Completo · 715 · Modelo 2</b><small>23 itens · 200 pontos · 120 min + 30 min de tolerância · itens diferentes do Modelo 1</small></div><em>→</em></button>
     </div>}
     <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não dou pistas durante as perguntas; no fim, vês o resultado e revês as respostas. O Exame Completo segue a estrutura 15 obrigatórios + 8 opcionais, contando os 4 melhores opcionais.</span></div></details>{sharedNav}</Shell>;
 
