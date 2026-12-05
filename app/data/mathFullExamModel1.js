@@ -16,9 +16,9 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
     microcompetencyId:"mc-12-prob-condicionada",focus:"Probabilidade e combinatória",difficulty:4,
     q:"Uma turma tem 12 rapazes e 8 raparigas. Escolhem-se ao acaso 3 alunos da turma para uma comissão. Determina a probabilidade de a comissão ter exatamente 2 raparigas. Apresenta o número de casos possíveis, o número de casos favoráveis e o resultado na forma de fração irredutível.",
     response:{type:"stepwise",steps:[
-      step("possible","1. Número de casos possíveis","numeric",4,{value:1140,tolerance:0,prefixes:["C(20,3)","²⁰C₃","casos possíveis","casospossiveis","n"],expected:"20C3=1140",placeholder:"Ex.: 20C3=…"}),
-      step("favourable","2. Número de casos favoráveis","numeric",5,{value:336,tolerance:0,prefixes:["8C2*12C1","8C2×12","8C2*12","C(8,2)*C(12,1)","C(8,2)×C(12,1)","C(8,2)×12","casos favoráveis","casosfavoraveis"],expected:"8C2×12C1=336",placeholder:"Ex.: 8C2×12C1=…"}),
-      step("probability","3. Probabilidade (fração irredutível)","fraction",6,{numerator:28,denominator:95,prefixes:["P(A)","P(X=2)","P(E)","p"],expected:"P=28/95",placeholder:"Ex.: P=…"})
+      step("possible","1. Número de casos possíveis","numeric",4,{value:1140,tolerance:0,prefixes:["C(20,3)","²⁰C₃","casos possíveis","casospossiveis","n"],expected:"20C3=1140",placeholder:"Ex.: …C…=…"}),
+      step("favourable","2. Número de casos favoráveis","numeric",5,{value:336,tolerance:0,prefixes:["8C2*12C1","8C2×12","8C2*12","C(8,2)*C(12,1)","C(8,2)×C(12,1)","C(8,2)×12","casos favoráveis","casosfavoraveis"],expected:"8C2×12C1=336",placeholder:"Ex.: casos favoráveis=…"}),
+      step("probability","3. Probabilidade (fração irredutível)","fraction",6,{numerator:28,denominator:95,prefixes:["P(A)","P(X=2)","P(E)","p"],expected:"P=28/95",placeholder:"Ex.: P=…",irreducible:true})
     ]},
     points:15,
     sol:"Casos possíveis: 20C3=1140. Casos favoráveis: escolher 2 das 8 raparigas e 1 dos 12 rapazes, 8C2×12C1=28×12=336. Pela regra de Laplace, P=336/1140=28/95.",
@@ -44,7 +44,7 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
     response:{type:"stepwise",steps:[
       step("derivative","1. Expressão de f′(x)","expression",6,{accepted:["f'(x)=(1-x)e^(-x)","f'(x)=e^(-x)(1-x)","f'(x)=e^(-x)-xe^(-x)","f'(x)=e^-x-xe^-x","f'(x)=(1-x)e^-x","f'(x)=e^-x(1-x)","(1-x)e^(-x)","e^(-x)-xe^(-x)","e^(-x)(1-x)"],expected:"f′(x)=(1−x)e^(−x)",placeholder:"Ex.: f'(x)=…"}),
       step("critical","2. Zero de f′","numeric",4,{value:1,tolerance:0,expected:"x=1",placeholder:"Ex.: x=…"}),
-      step("maximum","3. Valor máximo de f","expression",5,{accepted:["f(1)=1/e","f(1)=e^(-1)","f(1)=e^-1","máximo=1/e","1/e","e^(-1)"],expected:"f(1)=1/e",placeholder:"Ex.: f(1)=…"})
+      step("maximum","3. Valor máximo de f","expression",5,{accepted:["f(1)=1/e","f(1)=e^(-1)","f(1)=e^-1","máximo=1/e","1/e","e^(-1)"],expected:"f(1)=1/e",placeholder:"Ex.: f(…)=…"})
     ]},
     points:15,
     sol:"f′(x)=e^(−x)−x·e^(−x)=(1−x)e^(−x). Como e^(−x)>0, f′(x)=0 ⇔ x=1; f′ é positiva antes de 1 e negativa depois, logo f tem máximo em x=1, igual a f(1)=1·e^(−1)=1/e.",
@@ -69,7 +69,7 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
     microcompetencyId:"mc-12-cplx-forma-algebrica",focus:"Operações na forma algébrica",difficulty:3,
     q:"Considera o número complexo z=(1+3i)/(1−i). Escreve z na forma algébrica e determina o seu módulo. Apresenta o produto no numerador depois de multiplicares pelo conjugado do denominador.",
     response:{type:"stepwise",steps:[
-      step("numerator","1. Numerador após multiplicar pelo conjugado","expression",4,{accepted:["(1+3i)(1+i)=-2+4i","-2+4i","1+i+3i+3i^2","1+4i-3","1+4i+3i^2"],expected:"(1+3i)(1+i)=−2+4i",placeholder:"Ex.: (1+3i)(1+i)=…"}),
+      step("numerator","1. Numerador após multiplicar pelo conjugado","expression",4,{accepted:["(1+3i)(1+i)=-2+4i","-2+4i","1+i+3i+3i^2","1+4i-3","1+4i+3i^2"],expected:"(1+3i)(1+i)=−2+4i",placeholder:"Ex.: (…)(…)=…"}),
       step("algebraic","2. Forma algébrica de z","expression",6,{accepted:["z=-1+2i","-1+2i","z=(-2+4i)/2=-1+2i"],expected:"z=−1+2i",placeholder:"Ex.: z=…"}),
       step("modulus","3. Módulo de z","expression",5,{accepted:["|z|=√5","|z|=sqrt(5)","|z|=raiz(5)","√5","sqrt(5)","|z|=√(1+4)=√5","|z|=√((-1)^2+2^2)=√5"],expected:"|z|=√5",placeholder:"Ex.: |z|=…"})
     ]},
@@ -96,7 +96,7 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
     microcompetencyId:"mc-11-suc-progressoes",focus:"Progressões geométricas",difficulty:3,
     q:"Numa progressão geométrica (uₙ), de termos positivos, u₂=6 e u₅=162. Determina a razão r, o primeiro termo e a soma dos seis primeiros termos.",
     response:{type:"stepwise",steps:[
-      step("ratioCube","1. Equação que relaciona u₅ e u₂","expression",4,{accepted:["r^3=27","r^3=162/6","6r^3=162","u5=u2*r^3","162=6r^3","r³=27"],expected:"r³=162/6=27",placeholder:"Ex.: r³=…"}),
+      step("ratioCube","1. Equação que relaciona u₅ e u₂","expression",4,{accepted:["r^3=27","r^3=162/6","6r^3=162","u5=u2*r^3","162=6r^3","r³=27"],expected:"r³=162/6=27",placeholder:"Ex.: …=…"}),
       step("ratio","2. Razão","numeric",3,{value:3,tolerance:0,expected:"r=3",placeholder:"Ex.: r=…"}),
       step("first","3. Primeiro termo","numeric",3,{value:2,tolerance:0,prefixes:["u₁","u_1"],expected:"u1=2",placeholder:"Ex.: u1=…"}),
       step("sum","4. Soma dos seis primeiros termos","numeric",5,{value:728,tolerance:0,prefixes:["S₆","S_6","soma"],expected:"S6=728",placeholder:"Ex.: S6=…"})
@@ -135,7 +135,7 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
     microcompetencyId:"mc-10-est-medidas-estatisticas",focus:"Medidas de localização",difficulty:3,
     q:"A média de cinco valores é 8. Quatro desses valores são 6, 7, 9 e 10. Determina a soma dos cinco valores e o quinto valor.",
     response:{type:"stepwise",steps:[
-      step("total","1. Soma dos cinco valores","numeric",4,{value:40,tolerance:0,prefixes:["soma","S","5×8","5*8"],expected:"5×8=40",placeholder:"Ex.: 5×8=…"}),
+      step("total","1. Soma dos cinco valores","numeric",4,{value:40,tolerance:0,prefixes:["soma","S","5×8","5*8"],expected:"5×8=40",placeholder:"Ex.: soma=…"}),
       step("missing","2. Quinto valor","numeric",6,{value:8,tolerance:0,prefixes:["x","a","quintovalor"],expected:"x=40−32=8",placeholder:"Ex.: x=…"})
     ]},
     points:10,

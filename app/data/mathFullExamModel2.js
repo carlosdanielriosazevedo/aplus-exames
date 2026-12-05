@@ -9,15 +9,35 @@ import {buildMathFullExamBlueprint,mathFullExamStep as step} from "./mathFullExa
 
 const base={contexts:["full_exam"],reviewStatus:"prototype",origin:"math_full_exam_v2",cognitive:"Raciocínio"};
 
+// Segunda revisão por IA (PR #548, 2026-12-05): textos indicativos sem valores do
+// exercício, forma irredutível verificada, notações equivalentes aceites (somas por
+// qualquer ordem, «C∈ℝ», ponto e vírgula, parênteses nos extremos abertos), cadeias
+// de cálculo, equação em y por equivalência exata e unidades em gramas.
+const permutations=terms=>terms.length<=1?[terms]:terms.flatMap((term,index)=>permutations([...terms.slice(0,index),...terms.slice(index+1)]).map(rest=>[term,...rest]));
+const sums=terms=>permutations(terms).map(order=>order.join("+"));
+const withPrefixes=(forms,prefixes)=>[...forms,...prefixes.flatMap(prefix=>forms.map(form=>prefix+"="+form))];
+// P(…) com o acontecimento descrito por palavras: «P(não sair 6 em nenhum)=625/1296».
+const EVENT_PREFIX=["^p\\(.+\\)$"];
+
+// O integral definido só se identifica com os limites: «∫f(x) dx=e» (sem limites) é
+// uma igualdade falsa entre uma primitiva e um número e deixa de ser aceite.
+const INTEGRAL_NAMES=["∫₀¹f(x)dx","∫_0^1f(x)dx","∫0^1f(x)dx","∫(0,1)f(x)dx","∫₀¹(e^x+2x)dx","∫_0^1(e^x+2x)dx","I","∫"];
+const INTEGRAL_STEPS=["F(1)-F(0)","[e^x+x^2]₀¹","[e^x+x^2]_0^1","[e^x+x^2]0^1","(e+1)-1","(e+1)-(1+0)","e+1-1","e+1-(1+0)","(e^1+1^2)-(e^0+0^2)","(e+1)-(e^0+0)"];
+const INTEGRAL_FORMS=[
+  "e","(e+1)-(1+0)","e+1-1",
+  ...INTEGRAL_STEPS.map(step=>step+"=e"),
+  ...INTEGRAL_NAMES.flatMap(name=>[name+"=e",...INTEGRAL_STEPS.map(step=>name+"="+step+"=e")])
+];
+
 export const MATH_FULL_EXAM_2_CONSTRUCTED=[
   {
     ...base,id:"MFE2-12PROB-DADO",themeId:"12-prob",subtopicId:"12-prob-propriedades",
     microcompetencyId:"mc-12-prob-problemas-mistos",focus:"Acontecimento contrário",difficulty:4,
     q:"Lança-se quatro vezes um dado cúbico equilibrado, com as faces numeradas de 1 a 6. Determina a probabilidade de sair a face 6 pelo menos uma vez. Usa o acontecimento contrário: indica a probabilidade de não sair 6 num lançamento, a probabilidade de não sair 6 em nenhum dos quatro lançamentos e o resultado pedido, na forma de fração irredutível.",
     response:{type:"stepwise",steps:[
-      step("single","1. Probabilidade de não sair 6 num lançamento","fraction",4,{numerator:5,denominator:6,prefixes:["P(B)","P","p"],expected:"5/6",placeholder:"Ex.: 5/6"}),
-      step("none","2. Probabilidade de não sair 6 em nenhum lançamento","fraction",5,{numerator:625,denominator:1296,prefixes:["P(Ā)","P(A̅)","P(nãoA)","P(naoA)","(5/6)^4","(5/6)⁴","P"],expected:"(5/6)⁴=625/1296",placeholder:"Ex.: (5/6)⁴=…"}),
-      step("atLeastOne","3. Probabilidade pedida (fração irredutível)","fraction",6,{numerator:671,denominator:1296,prefixes:["P(A)","1-625/1296","1−625/1296","P"],expected:"P(A)=671/1296",placeholder:"Ex.: P(A)=…"})
+      step("single","1. Probabilidade de não sair 6 num lançamento","fraction",4,{numerator:5,denominator:6,prefixes:["P(B)","P","p"],prefixPatterns:EVENT_PREFIX,expected:"5/6",placeholder:"Ex.: P(…)=…"}),
+      step("none","2. Probabilidade de não sair 6 em nenhum lançamento","fraction",5,{numerator:625,denominator:1296,prefixes:["P(Ā)","P(A̅)","P(nãoA)","P(naoA)","(5/6)^4","(5/6)⁴","P"],prefixPatterns:EVENT_PREFIX,expected:"(5/6)⁴=625/1296",placeholder:"Ex.: P(…)=…"}),
+      step("atLeastOne","3. Probabilidade pedida (fração irredutível)","fraction",6,{numerator:671,denominator:1296,prefixes:["P(A)","1-625/1296","1−625/1296","P"],prefixPatterns:EVENT_PREFIX,irreducible:true,expected:"P(A)=671/1296",placeholder:"Ex.: P(…)=…"})
     ]},
     points:15,
     sol:"Num lançamento, P(não sair 6)=5/6. Os lançamentos são independentes, logo P(não sair 6 em nenhum)=(5/6)⁴=625/1296. Pelo acontecimento contrário, P(sair 6 pelo menos uma vez)=1−625/1296=671/1296.",
@@ -28,7 +48,7 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     microcompetencyId:"mc-12-expl-equacoes",focus:"Equações exponenciais",difficulty:4,
     q:"Resolve, em ℝ, a equação 4^x−3·2^x−4=0. Usa a substituição y=2^x: indica a equação em y, o único valor admissível de 2^x e o conjunto-solução.",
     response:{type:"stepwise",steps:[
-      step("quadratic","1. Equação em y","expression",5,{accepted:["y^2-3y-4=0","y²-3y-4=0","y*y-3y-4=0","(2^x)^2-3*2^x-4=0","y^2-3y=4"],expected:"y²−3y−4=0",placeholder:"Ex.: y²−…=0"}),
+      step("quadratic","1. Equação em y","expression",5,{accepted:["y^2-3y-4=0","y²-3y-4=0","y*y-3y-4=0","y^2-3y=4","(y-4)(y+1)=0","(y+1)(y-4)=0","y^2=3y+4"],equationVariable:"y",expected:"y²−3y−4=0",placeholder:"Ex.: equação em y"}),
       step("admissible","2. Valor admissível de 2^x","numeric",4,{value:4,tolerance:0,prefixes:["2^x","y","t"],expected:"2^x=4",placeholder:"Ex.: 2^x=…"}),
       step("solution","3. Conjunto-solução","expression",6,{accepted:["S={2}","x=2"],expected:"S={2}",placeholder:"Ex.: S={…}"})
     ]},
@@ -41,9 +61,9 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     microcompetencyId:"mc-12-fcd-aplicacoes",focus:"Estudo de funções e extremos",difficulty:4,
     q:"Considera a função f, de domínio ℝ⁺, definida por f(x)=x−2ln(x). Determina f′(x), o zero de f′ e o valor mínimo de f, na forma exata.",
     response:{type:"stepwise",steps:[
-      step("derivative","1. Expressão de f′(x)","expression",5,{accepted:["f'(x)=1-2/x","1-2/x","f'(x)=(x-2)/x","(x-2)/x","f'(x)=1-2*(1/x)","f'(x)=1-(2/x)"],expected:"f′(x)=1−2/x=(x−2)/x",placeholder:"Ex.: f'(x)=…"}),
+      step("derivative","1. Expressão de f′(x)","expression",5,{accepted:withPrefixes(["1-2/x","(x-2)/x","1-2*(1/x)","1-(2/x)","-2/x+1","-(2/x)+1","1-2x^-1","1-2x^(-1)","(x-2)*1/x"],["f'(x)"]),expected:"f′(x)=1−2/x=(x−2)/x",placeholder:"Ex.: f'(x)=…"}),
       step("critical","2. Zero de f′","numeric",4,{value:2,tolerance:0,expected:"x=2",placeholder:"Ex.: x=…"}),
-      step("minimum","3. Valor mínimo de f (forma exata)","expression",6,{accepted:["f(2)=2-2ln(2)","f(2)=2-2ln2","2-2ln(2)","2-2ln2","f(2)=2-ln(4)","f(2)=2-ln4","2-ln(4)","2-ln4","mínimo=2-2ln(2)","min=2-2ln(2)"],expected:"f(2)=2−2ln(2)",placeholder:"Ex.: f(2)=…"})
+      step("minimum","3. Valor mínimo de f (forma exata)","expression",6,{accepted:withPrefixes(["2-2ln(2)","2-2ln2","2-2*ln(2)","2-ln(4)","2-ln4","-2ln(2)+2","-2ln2+2","-ln(4)+2","2(1-ln(2))","2(1-ln2)","2*(1-ln(2))"],["f(2)","mínimo","minimo","min","m"]),expected:"f(2)=2−2ln(2)",placeholder:"Ex.: f(…)=…"})
     ]},
     points:15,
     sol:"f′(x)=1−2/x=(x−2)/x. Em ℝ⁺, f′(x)=0 ⇔ x=2; f′ é negativa em ]0,2[ e positiva em ]2,+∞[, logo f tem mínimo em x=2, igual a f(2)=2−2ln(2).",
@@ -55,7 +75,7 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     q:"Considera a função f, de domínio ℝ, definida por f(x)=(x²+x−6)/(x−2) se x<2 e por f(x)=2x+k se x≥2, com k real. Determina o limite de f(x) quando x tende para 2 por valores à esquerda, a expressão de f(2) em função de k e o valor de k para o qual f é contínua em x=2.",
     response:{type:"stepwise",steps:[
       step("leftLimit","1. Limite à esquerda de 2","numeric",5,{value:5,tolerance:0,prefixes:["lim","limf(x)","lim(x→2⁻)f(x)","lim(x->2-)f(x)","l"],expected:"lim(x→2⁻) f(x)=5",placeholder:"Ex.: lim=…"}),
-      step("value","2. f(2) em função de k","expression",4,{accepted:["f(2)=4+k","f(2)=k+4","4+k","k+4","f(2)=2*2+k"],expected:"f(2)=4+k",placeholder:"Ex.: f(2)=…"}),
+      step("value","2. f(2) em função de k","expression",4,{accepted:withPrefixes(["4+k","k+4","2*2+k","k+2*2"],["f(2)"]),expected:"f(2)=4+k",placeholder:"Ex.: f(2)=…"}),
       step("k","3. Valor de k","numeric",6,{value:1,tolerance:0,prefixes:["k"],expected:"k=1",placeholder:"Ex.: k=…"})
     ]},
     points:15,
@@ -68,8 +88,8 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     q:"Resolve, em ℂ, a equação z²−4z+13=0. Indica o valor do discriminante, as soluções na forma algébrica e o módulo de cada solução.",
     response:{type:"stepwise",steps:[
       step("discriminant","1. Discriminante","numeric",4,{value:-36,tolerance:0,prefixes:["Δ","delta","b^2-4ac","b²-4ac","d"],expected:"Δ=−36",placeholder:"Ex.: Δ=…"}),
-      step("roots","2. Soluções na forma algébrica","expression",6,{accepted:["z=2+3i∨z=2-3i","z=2-3i∨z=2+3i","z=2+3iouz=2-3i","z=2-3iouz=2+3i","z=2±3i","2±3i","S={2+3i,2-3i}","S={2-3i,2+3i}","z=2+3i,z=2-3i","z=2+3iez=2-3i","z₁=2+3i∨z₂=2-3i","z1=2+3i∨z2=2-3i","z1=2+3i,z2=2-3i"],expected:"z=2+3i ∨ z=2−3i",placeholder:"Ex.: z=… ∨ z=…"}),
-      step("modulus","3. Módulo de cada solução","expression",5,{accepted:["|z|=√13","|z|=sqrt(13)","|z|=raiz(13)","√13","sqrt(13)","|z|=√(4+9)=√13","|z|=√(2^2+3^2)=√13"],expected:"|z|=√13",placeholder:"Ex.: |z|=…"})
+      step("roots","2. Soluções na forma algébrica","expression",6,{accepted:["z=2+3i∨z=2-3i","z=2-3i∨z=2+3i","z=2+3iouz=2-3i","z=2-3iouz=2+3i","z=2±3i","2±3i","S={2+3i,2-3i}","S={2-3i,2+3i}","z=2+3i,z=2-3i","z=2+3iez=2-3i","z₁=2+3i∨z₂=2-3i","z1=2+3i∨z2=2-3i","z1=2+3i,z2=2-3i","S={2+3i;2-3i}","S={2-3i;2+3i}","{2+3i;2-3i}","{2-3i;2+3i}","{2+3i,2-3i}","{2-3i,2+3i}"],expected:"z=2+3i ∨ z=2−3i",placeholder:"Ex.: z=… ∨ z=…"}),
+      step("modulus","3. Módulo de cada solução","expression",5,{accepted:["|z|=√13","|z|=sqrt(13)","|z|=raiz(13)","√13","sqrt(13)","|z|=√(4+9)=√13","|z|=√(2^2+3^2)=√13","|z₁|=|z₂|=√13","|z1|=|z2|=√13","|z1|=|z2|=sqrt(13)","|z₁|=|z₂|=sqrt(13)","|2+3i|=|2-3i|=√13","|z|=√(2^2+(-3)^2)=√13"],expected:"|z|=√13",placeholder:"Ex.: |z|=…"})
     ]},
     points:15,
     sol:"Δ=(−4)²−4×1×13=16−52=−36. Como √(−36)=6i, z=(4±6i)/2, ou seja, z=2+3i ∨ z=2−3i. As soluções são conjugadas e têm o mesmo módulo: |z|=√(2²+3²)=√13.",
@@ -105,14 +125,14 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
   {
     ...base,id:"MFE2-12INT-PRIMITIVA",themeId:"12-int",subtopicId:"12-int-tfc-barrow",
     microcompetencyId:"mc-12-int-integral-definido",focus:"Primitivas e integral definido",difficulty:4,
-    q:"Considera a função f, de domínio ℝ, definida por f(x)=e^x+2x. Determina a primitiva F de f tal que F(0)=3 e o valor exato de ∫₀¹ f(x) dx.",
+    q:"Considera a função f, de domínio ℝ, definida por f(x)=e^x+2x. Determina a expressão geral das primitivas de f, a primitiva F de f tal que F(0)=3 e o valor exato de ∫₀¹ f(x) dx.",
     response:{type:"stepwise",steps:[
-      step("general","1. Primitivas de f","expression",4,{accepted:["F(x)=e^x+x^2+C","e^x+x^2+C","F(x)=x^2+e^x+C","x^2+e^x+C","F(x)=e^x+x^2+c","e^x+x^2+c","F(x)=e^x+x^2+k","e^x+x^2+k"],expected:"F(x)=e^x+x²+C",placeholder:"Ex.: F(x)=…+C"}),
-      step("particular","2. Primitiva com F(0)=3","expression",4,{accepted:["F(x)=e^x+x^2+2","e^x+x^2+2","F(x)=x^2+e^x+2","x^2+e^x+2"],expected:"F(x)=e^x+x²+2",placeholder:"Ex.: F(x)=…"}),
-      step("integral","3. Valor exato do integral","expression",7,{accepted:["e","I=e","∫=e","(e+1)-1=e","e+1-1=e","e+1-1","(e+1)-(1+0)=e","F(1)-F(0)=e","∫f(x)dx=e","∫₀¹f(x)dx=e"],expected:"∫₀¹ f(x) dx=e",placeholder:"Ex.: ∫=…"})
+      step("general","1. Primitivas de f","expression",4,{accepted:withPrefixes([...sums(["e^x","x^2","C"]),...sums(["e^x","x^2","k"])],["F(x)"]),expected:"F(x)=e^x+x²+C",placeholder:"Ex.: F(x)=…+C"}),
+      step("particular","2. Primitiva com F(0)=3","expression",4,{accepted:withPrefixes(sums(["e^x","x^2","2"]),["F(x)"]),expected:"F(x)=e^x+x²+2",placeholder:"Ex.: F(x)=…"}),
+      step("integral","3. Valor exato do integral","expression",7,{accepted:INTEGRAL_FORMS,expected:"∫₀¹ f(x) dx=e",placeholder:"Ex.: ∫=…"})
     ]},
     points:15,
-    sol:"As primitivas de f são F(x)=e^x+x²+C. Como F(0)=e⁰+0+C=1+C=3, C=2 e F(x)=e^x+x²+2. Pela fórmula de Barrow, ∫₀¹ f(x) dx=[e^x+x²]₀¹=(e+1)−(1+0)=e.",
+    sol:"As primitivas de f são F(x)=e^x+x²+C, C∈ℝ. Como F(0)=e⁰+0+C=1+C=3, C=2 e F(x)=e^x+x²+2. Pela fórmula de Barrow, ∫₀¹ f(x) dx=[e^x+x²]₀¹=(e+1)−(1+0)=e.",
     hyp:"Pode esquecer que e⁰=1 (obtendo C=3) ou subtrair F(0) com o sinal errado."
   },
   {
@@ -120,11 +140,12 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     microcompetencyId:"mc-10-ga-coordenadas",focus:"Circunferência",difficulty:3,
     q:"Num referencial o.n. do plano, uma circunferência é definida pela equação x²+y²−4x+6y−12=0. Completando os quadrados, determina o centro e o raio da circunferência.",
     response:{type:"stepwise",steps:[
-      step("centre","1. Centro","expression",5,{accepted:["C=(2,-3)","(2,-3)","C(2,-3)","centro=(2,-3)","C=(2;-3)","(2;-3)"],expected:"C=(2,−3)",placeholder:"Ex.: C=(…,…)"}),
-      step("radius","2. Raio","numeric",5,{value:5,tolerance:0,prefixes:["r","raio","r^2=25"],expected:"r=5",placeholder:"Ex.: r=…"})
+      step("reduced","1. Equação reduzida (completando os quadrados)","expression",4,{accepted:[...sums(["(x-2)^2","(y+3)^2"]).flatMap(left=>[left+"=25",left+"=5^2"]),"(x-2)^2+(y-(-3))^2=25","(x-2)^2+(y-(-3))^2=5^2"],expected:"(x−2)²+(y+3)²=25",placeholder:"Ex.: (x−a)²+(y−b)²=r²"}),
+      step("centre","2. Centro","expression",3,{accepted:["C=(2,-3)","(2,-3)","C(2,-3)","centro=(2,-3)","C=(2;-3)","(2;-3)"],expected:"C=(2,−3)",placeholder:"Ex.: C=(…,…)"}),
+      step("radius","3. Raio","numeric",3,{value:5,tolerance:0,prefixes:["r","raio"],expected:"r=5",placeholder:"Ex.: r=…"})
     ]},
     points:10,
-    sol:"x²−4x+y²+6y=12 ⇔ (x−2)²−4+(y+3)²−9=12 ⇔ (x−2)²+(y+3)²=25. O centro é (2,−3) e o raio é √25=5.",
+    sol:"x²−4x+y²+6y=12 ⇔ (x−2)²−4+(y+3)²−9=12 ⇔ (x−2)²+(y+3)²=25 (equação reduzida). O centro é (2,−3) e o raio é √25=5.",
     hyp:"Pode trocar os sinais das coordenadas do centro ou indicar o raio 25 (esquecendo a raiz quadrada)."
   },
   {
@@ -132,8 +153,8 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     microcompetencyId:"mc-11-fun-transformacoes",focus:"Inequações com frações racionais",difficulty:4,
     q:"Resolve, em ℝ, a inequação (2x−1)/(x+1)≥1. Indica a inequação equivalente com segundo membro 0 (numa só fração simplificada) e o conjunto-solução.",
     response:{type:"stepwise",steps:[
-      step("reduced","1. Inequação equivalente numa só fração","expression",4,{accepted:["(x-2)/(x+1)>=0","(x-2)/(x+1)≥0","(2x-1-x-1)/(x+1)≥0","(2x-1-(x+1))/(x+1)≥0","(x-2)/(x+1)⩾0"],expected:"(x−2)/(x+1)≥0",placeholder:"Ex.: (…)/(x+1)≥0"}),
-      step("solution","2. Conjunto-solução","expression",6,{accepted:["]-∞,-1[∪[2,+∞[","]-∞,-1[∪[2,∞[","]-∞,-1[u[2,+∞[","S=]-∞,-1[∪[2,+∞[","x<-1∨x≥2","x<-1oux≥2","x<-1∨x>=2","x<-1oux>=2","]-∞;-1[∪[2;+∞[","S=]-∞;-1[∪[2;+∞["],expected:"S=]−∞,−1[∪[2,+∞[",placeholder:"Ex.: S=…"})
+      step("reduced","1. Inequação equivalente numa só fração","expression",4,{accepted:["(x-2)/(x+1)>=0","(x-2)/(x+1)≥0","(x-2)/(x+1)⩾0","(-x+2)/(-x-1)≥0","(2-x)/(-x-1)≥0","(2-x)/(-1-x)≥0","(-x+2)/(-1-x)≥0","(-x+2)/(-x-1)>=0","(2-x)/(-x-1)>=0","(2-x)/(-1-x)>=0","(-x+2)/(-1-x)>=0"],incompleteAccepted:["(2x-1-x-1)/(x+1)≥0","(2x-1-x-1)/(x+1)>=0","(2x-1-(x+1))/(x+1)≥0","(2x-1-(x+1))/(x+1)>=0"].map(value=>({value,missingOnlyFinalPassage:true})),expected:"(x−2)/(x+1)≥0",placeholder:"Ex.: (…)/(…)≥0"}),
+      step("solution","2. Conjunto-solução","expression",6,{accepted:["]-∞,-1[∪[2,+∞[","]-∞,-1[∪[2,∞[","]-∞,-1[u[2,+∞[","S=]-∞,-1[∪[2,+∞[","x<-1∨x≥2","x<-1oux≥2","x<-1∨x>=2","x<-1oux>=2","]-∞;-1[∪[2;+∞[","S=]-∞;-1[∪[2;+∞[","(-∞,-1)∪[2,+∞)","S=(-∞,-1)∪[2,+∞)","(-∞,-1)∪[2,∞)","(-∞;-1)∪[2;+∞)","S=(-∞;-1)∪[2;+∞)"],expected:"S=]−∞,−1[∪[2,+∞[",placeholder:"Ex.: S=…"})
     ]},
     points:10,
     sol:"(2x−1)/(x+1)−1≥0 ⇔ (2x−1−x−1)/(x+1)≥0 ⇔ (x−2)/(x+1)≥0. O numerador anula-se em 2 e o denominador em −1 (valor excluído). Pelo quadro de sinais, a fração é não negativa em ]−∞,−1[ e em [2,+∞[.",
@@ -142,15 +163,15 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
   {
     ...base,id:"MFE2-12IE-INTERVALO",themeId:"12-ie",subtopicId:"12-ie-intervalos-confianca",
     microcompetencyId:"mc-12-ie-estimativas",focus:"Intervalos de confiança",difficulty:3,
-    q:"Numa amostra aleatória de 64 embalagens, a massa média foi 75 g. Admite que o desvio-padrão da população é 12 g. Usando z=1,96 para um nível de confiança de 95%, determina o erro padrão σ/√n, a margem de erro e o intervalo de confiança para o valor médio da massa.",
+    q:"Numa amostra aleatória de 64 embalagens, a massa média foi 75 g. Admite que a massa das embalagens segue uma distribuição normal com desvio-padrão 12 g. Usando z=1,96 para um nível de confiança de 95%, determina o erro padrão σ/√n, a margem de erro e os extremos do intervalo de confiança para o valor médio da massa.",
     response:{type:"stepwise",steps:[
-      step("standardError","1. Erro padrão σ/√n","numeric",3,{value:1.5,tolerance:0,prefixes:["σ/√n","12/√64","12/8","EP","ep"],expected:"σ/√n=1,5",placeholder:"Ex.: σ/√n=…"}),
-      step("margin","2. Margem de erro","numeric",3,{value:2.94,tolerance:0.005,prefixes:["1,96×1,5","1.96*1.5","1,96*1,5","ME","me","margem"],expected:"margem=2,94",placeholder:"Ex.: margem=…"}),
-      step("lower","3. Extremo inferior do intervalo","numeric",2,{value:72.06,tolerance:0.005,prefixes:["75-2,94","75−2,94","75-2.94","a"],expected:"72,06",placeholder:"Ex.: 72,…"}),
-      step("upper","4. Extremo superior do intervalo","numeric",2,{value:77.94,tolerance:0.005,prefixes:["75+2,94","75+2.94","b"],expected:"77,94",placeholder:"Ex.: 77,…"})
+      step("standardError","1. Erro padrão σ/√n","numeric",3,{value:1.5,tolerance:0,prefixes:["σ/√n","12/√64","12/8","EP","ep"],optionalUnits:["g"],expected:"σ/√n=1,5",placeholder:"Ex.: σ/√n=…"}),
+      step("margin","2. Margem de erro","numeric",3,{value:2.94,tolerance:0.005,prefixes:["1,96×1,5","1.96*1.5","1,96*1,5","ME","me","margem"],optionalUnits:["g"],expected:"margem=2,94",placeholder:"Ex.: margem=…"}),
+      step("lower","3. Extremo inferior do intervalo","numeric",2,{value:72.06,tolerance:0.005,prefixes:["75-2,94","75−2,94","75-2.94","a","x̄-margem","x̄-ME"],optionalUnits:["g"],expected:"75−2,94=72,06",placeholder:"Ex.: x̄−margem=…"}),
+      step("upper","4. Extremo superior do intervalo","numeric",2,{value:77.94,tolerance:0.005,prefixes:["75+2,94","75+2.94","b","x̄+margem","x̄+ME"],optionalUnits:["g"],expected:"75+2,94=77,94",placeholder:"Ex.: x̄+margem=…"})
     ]},
     points:10,
-    sol:"O erro padrão é σ/√n=12/√64=12/8=1,5 e a margem de erro é 1,96×1,5=2,94. O intervalo de confiança a 95% é ]75−2,94; 75+2,94[=]72,06; 77,94[.",
+    sol:"Como a massa segue uma distribuição normal e σ é conhecido, o erro padrão é σ/√n=12/√64=12/8=1,5 g e a margem de erro é 1,96×1,5=2,94 g. Os extremos do intervalo de confiança a 95% para o valor médio da massa são 75−2,94=72,06 g e 75+2,94=77,94 g.",
     hyp:"Pode dividir por n em vez de √n ou usar o desvio-padrão sem o dividir."
   }
 ];

@@ -15,7 +15,8 @@
   "Quatro perguntas de texto dos mini-exames tinham um distrator também defensável. Substituídos.",
   "As perguntas literárias genéricas (estímulo descreve a obra, não cita o texto) estão corretas mas são pouco exigentes; candidatas a reescrita com excertos originais.",
   "2026-11-17: 40 respostas curtas interpretativas convertidas em escolha múltipla (decisão do product owner); o corretor só aceitava texto exato.",
-  "2026-12-05: revistos os 15 itens do Exame Completo · Modelo 2 (PT639-FULL2-*): chave e unicidade das 9 escolhas múltiplas, distratores contrariados pelo texto, classificação gramatical (interrogativa indireta como completiva, complemento oblíquo de «ajudar alguém a», pretérito perfeito composto do conjuntivo), respostas-modelo, grelhas e português europeu. Corrigidos antes do registo: explicação do G2-Q7 e título repetido no corpo do poema."
+  "2026-12-05: revistos os 15 itens do Exame Completo · Modelo 2 (PT639-FULL2-*): chave e unicidade das 9 escolhas múltiplas, distratores contrariados pelo texto, classificação gramatical (interrogativa indireta como completiva, complemento oblíquo de «ajudar alguém a», pretérito perfeito composto do conjuntivo), respostas-modelo, grelhas e português europeu. Corrigidos antes do registo: explicação do G2-Q7 e título repetido no corpo do poema.",
+  "2026-12-05 (segunda revisão por IA, PR #548): corrigidos no Modelo 2 a grelha do G1-Q5 (a «aparente desaprovação» passa a ser um exemplo de leitura), as obras admissíveis no G1-Q7 (só obras de leitura obrigatória da Educação Literária; sai Felizmente Há Luar!, entra Frei Luís de Sousa; «Sermão de Santo António aos Peixes»), os distratores do G2-Q2 e do G2-Q7 (sem marcas categóricas que denunciem a chave) e o enunciado e a grelha do G3 (cada argumento com, pelo menos, um exemplo; crédito parcial se só um estiver exemplificado). G1-Q7 e G3 passam a ter um exemplo completo de resposta (159 e 254 palavras), fora da orientação usada pelo corretor automático."
  ],
  "items": {
   "PT639-FND-001": {
@@ -2594,19 +2595,19 @@
    "fingerprint": "ai1-4195642c"
   },
   "PT639-FULL2-G1-Q5": {
-   "fingerprint": "ai1-89dbd0db"
+   "fingerprint": "ai1-1447a740"
   },
   "PT639-FULL2-G1-Q6": {
    "fingerprint": "ai1-fd57ecbd"
   },
   "PT639-FULL2-G1-Q7": {
-   "fingerprint": "ai1-ea53dd79"
+   "fingerprint": "ai1-1d3959cc"
   },
   "PT639-FULL2-G2-Q1": {
    "fingerprint": "ai1-0e6b8bcb"
   },
   "PT639-FULL2-G2-Q2": {
-   "fingerprint": "ai1-14e29b3c"
+   "fingerprint": "ai1-0e848b31"
   },
   "PT639-FULL2-G2-Q3": {
    "fingerprint": "ai1-3b5ae846"
@@ -2621,10 +2622,10 @@
    "fingerprint": "ai1-cb493a3b"
   },
   "PT639-FULL2-G2-Q7": {
-   "fingerprint": "ai1-6ba15f01"
+   "fingerprint": "ai1-15a529cc"
   },
   "PT639-FULL2-G3-Q1": {
-   "fingerprint": "ai1-8f0871b6"
+   "fingerprint": "ai1-db4ef612"
   }
  }
 }

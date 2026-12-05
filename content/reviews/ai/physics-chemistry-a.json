@@ -11,7 +11,9 @@
   "result": "Aprovação condicionada: nenhuma chave errada; 3 problemas graves e 5 médios, todos confirmados e corrigidos. Detalhe em docs/content-quality/segunda-revisao-ia-resultado.md."
  },
  "notes": [
-  "2026-12-05: revistos os 4 cálculos por etapas que só existem no Exame Completo · Modelo 2 (FQA-FE2-*): contas refeitas (n=m/M e N=nNA; Q=mcΔT, E=PΔt e rendimento; queda livre e Ec; estequiometria e Kc), unidades, algarismos significativos e português europeu. Sem correções."
+  "2026-12-05: revistos os 4 cálculos por etapas que só existem no Exame Completo · Modelo 2 (FQA-FE2-*): contas refeitas (n=m/M e N=nNA; Q=mcΔT, E=PΔt e rendimento; queda livre e Ec; estequiometria e Kc), unidades, algarismos significativos e português europeu. Sem correções.",
+  "2026-12-05 (segunda revisão por IA, PR #548): a primeira passagem aos FQA-FE2-* não detetou erros na política de correção. Corrigido: «quantidade de matéria», contagens sem unidade obrigatória, dados com 3 algarismos significativos, rendimento pedido em percentagem e limitado a 0–100 %, relações de energia sem ambiguidade (Ec,f=Epg,i=mgh), expressão de Kc validada membro a membro, Kc só com concentrações demonstradas, propagação a partir de várias etapas e conversão de kJ e mol m⁻³. A política de correção embutida passa a fazer parte da impressão digital.",
+  "2026-12-05 (critério de aceitação da segunda revisão: 4 graves em FQ A, acima do limite de 3): revistas as políticas de correção dos 14 cálculos por etapas do banco (FQA-C-* e FQA-W3-C-*). Corrigido: «Ec=36» (só o resultado) sai das relações aceites em FQA-C-ENE-01; «proporcionalidade» e «regra de três» saem de FQA-W3-C-MAT-01; o rendimento de FQA-W3-C-EQ-01 fica limitado a 0–100 %; contagens sem unidade obrigatória; unidades aceites nas grandezas pedidas; relações comparadas membro a membro. A política de correção do banco, guardada em physicsChemistryStepwisePolicy.js, passa a entrar na impressão digital destes itens."
  ],
  "items": {
   "FQA-AQ-01": {
@@ -83,25 +85,25 @@
    "fingerprint": "ai1-88b4f536"
   },
   "FQA-C-AQ-01": {
-   "fingerprint": "ai1-97954dc0"
+   "fingerprint": "ai1-c2d62683"
   },
   "FQA-C-ELEM-01": {
-   "fingerprint": "ai1-07bee53f"
+   "fingerprint": "ai1-1135aa63"
   },
   "FQA-C-ENE-01": {
-   "fingerprint": "ai1-308ed1ab"
+   "fingerprint": "ai1-526aaf32"
   },
   "FQA-C-EQ-01": {
-   "fingerprint": "ai1-a7f94820"
+   "fingerprint": "ai1-006a2f1d"
   },
   "FQA-C-MAT-01": {
-   "fingerprint": "ai1-f03756d2"
+   "fingerprint": "ai1-ea7167c6"
   },
   "FQA-C-MEC-01": {
-   "fingerprint": "ai1-b5959008"
+   "fingerprint": "ai1-74323967"
   },
   "FQA-C-WAV-01": {
-   "fingerprint": "ai1-0eb6b628"
+   "fingerprint": "ai1-4decca79"
   },
   "FQA-DATA-AQ-01": {
    "fingerprint": "ai1-3dcd0724"
@@ -200,16 +202,16 @@
    "fingerprint": "ai1-e7fd35b6"
   },
   "FQA-FE2-C-ELEM-01": {
-   "fingerprint": "ai1-2081314f"
+   "fingerprint": "ai1-2b53df86"
   },
   "FQA-FE2-C-ENE-01": {
-   "fingerprint": "ai1-17c98827"
+   "fingerprint": "ai1-aa50cc61"
   },
   "FQA-FE2-C-EQ-01": {
-   "fingerprint": "ai1-50dcd058"
+   "fingerprint": "ai1-e6171530"
   },
   "FQA-FE2-C-MEC-01": {
-   "fingerprint": "ai1-d56b4778"
+   "fingerprint": "ai1-39362030"
   },
   "FQA-MAT-01": {
    "fingerprint": "ai1-3fd2132c"
@@ -1740,25 +1742,25 @@
    "fingerprint": "ai1-2ee671d5"
   },
   "FQA-W3-C-AQ-01": {
-   "fingerprint": "ai1-fc4b1130"
+   "fingerprint": "ai1-a4e87dfc"
   },
   "FQA-W3-C-ELEM-01": {
-   "fingerprint": "ai1-c3765d96"
+   "fingerprint": "ai1-cda84f1f"
   },
   "FQA-W3-C-ENE-01": {
-   "fingerprint": "ai1-46d9c7cc"
+   "fingerprint": "ai1-4195d365"
   },
   "FQA-W3-C-EQ-01": {
-   "fingerprint": "ai1-d5e38b35"
+   "fingerprint": "ai1-fd2e1297"
   },
   "FQA-W3-C-MAT-01": {
-   "fingerprint": "ai1-462b3972"
+   "fingerprint": "ai1-5e78d311"
   },
   "FQA-W3-C-MEC-01": {
-   "fingerprint": "ai1-e881386e"
+   "fingerprint": "ai1-2cec4150"
   },
   "FQA-W3-C-WAV-01": {
-   "fingerprint": "ai1-58597123"
+   "fingerprint": "ai1-3fb65064"
   },
   "FQA-W3-DATA-AQ-01": {
    "fingerprint": "ai1-3e77bdb3"

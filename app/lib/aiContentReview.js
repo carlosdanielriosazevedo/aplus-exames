@@ -8,7 +8,13 @@ import {validationHash} from "./validationFingerprint.js";
 const REVIEWED_FIELDS=[
   "prompt","stimulus","passageText","options","answerIndex","explanation","steps","criteria","acceptedAnswers","referenceAnswer","rubric","wordLimit",
   // O motor de Matemática usa campos próprios, incluindo os passos e critérios em response.
-  "q","o","a","sol","response"
+  "q","o","a","sol","response",
+  // Política de correção por etapas embutida no item (itens só de exame de FQ A).
+  // Segunda revisão de 2026-12-05: os erros graves estavam na política, que não
+  // fazia parte da impressão digital; mudar a política passa a exigir nova revisão.
+  "stepwisePolicy",
+  // Exemplo completo de resposta mostrado na revisão (Português, Modelo 2).
+  "exampleAnswer"
 ];
 
 export function aiReviewFingerprint(item){

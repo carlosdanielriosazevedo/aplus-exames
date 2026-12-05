@@ -11,7 +11,7 @@ function product(a,b){
   const p=Array.from({length:a.length+b.length-1},zero);
   a.forEach((x,i)=>b.forEach((y,j)=>{p[i+j]=add(p[i+j],mul(x,y));}));return trim(p);
 }
-export function canonicalPolynomial(source){
+function parsePolynomial(source){
   try{
     const input=String(source).replace(/\s/g,"").replace(/−/g,"-").replace(/²/g,"^2").replace(/³/g,"^3").replace(/[×·]/g,"*").replace(/,/g,".");
     if(!input||input.length>200||/[^0-9x.+*/^()-]/.test(input))return null;
@@ -40,7 +40,35 @@ export function canonicalPolynomial(source){
     }
     function expression(){let p=term();while(tokens[i]==="+"||tokens[i]==="-"){const op=tokens[i++];p=sum(p,term(),op==="+"?1n:-1n);}return p;}
     const p=expression();if(i!==tokens.length)return null;
-    return p.map(([n,d])=>`${n}/${d}`).join(",");
+    return p;
   }catch{return null;}
+}
+export function canonicalPolynomial(source){
+  const p=parsePolynomial(source);
+  return p?p.map(([n,d])=>`${n}/${d}`).join(","):null;
+}
+// Equações polinomiais equivalentes («(y−4)(y+1)=0», «y²=3y+4» e «y²−3y−4=0»):
+// os polinómios L−R de cada uma são proporcionais (fator racional não nulo).
+// Comparação exata, sem amostragem. A variável é indicada pelo item.
+export function equivalentPolynomialEquation(a,b,variable="x"){
+  const sides=equation=>{
+    const text=String(equation??"").replace(/\s/g,"").replace(/−/g,"-");
+    if(variable!=="x"&&/x/i.test(text))return null;
+    const parts=text.split("=");
+    if(parts.length!==2||!parts[0]||!parts[1])return null;
+    const rename=side=>side.split(variable).join("x");
+    const left=parsePolynomial(rename(parts[0])),right=parsePolynomial(rename(parts[1]));
+    return left&&right?sum(left,right,-1n):null;
+  };
+  const p=sides(a),q=sides(b);
+  if(!p||!q||p.length!==q.length||p.length<2)return false;
+  const pivot=p.findIndex(([n])=>n!==0n);
+  if(pivot<0||q[pivot][0]===0n)return false;
+  // p = λq, com λ = p[pivot]/q[pivot].
+  const lambda=rational(p[pivot][0]*q[pivot][1],p[pivot][1]*q[pivot][0]);
+  return p.every((coefficient,index)=>{
+    const scaled=mul(q[index],lambda);
+    return scaled[0]===coefficient[0]&&scaled[1]===coefficient[1];
+  });
 }
 export function equivalentPolynomial(a,b){const x=canonicalPolynomial(a),y=canonicalPolynomial(b);return x!==null&&y!==null&&x===y;}

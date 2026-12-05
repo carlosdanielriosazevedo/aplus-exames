@@ -142,3 +142,4 @@
   html.keyboardOpen .ptx-actions.questionActionBar{position:static;box-shadow:none;padding:0;margin-top:14px}
   html.keyboardOpen .ptx-actions.questionActionBar::before{display:none}
 }
+.ptx-example-answer{margin-top:10px}.ptx-example-note{font-size:12px;color:#68758a}

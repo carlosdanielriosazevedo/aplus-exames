@@ -2,6 +2,7 @@ import {describe,expect,it} from "vitest";
 import {readFileSync} from "node:fs";
 import {PHYSICS_CHEMISTRY_A_ITEMS} from "../../app/data/physicsChemistryFoundation.js";
 import {PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED} from "../../app/data/physicsChemistryExamModel2.js";
+import {physicsChemistryStepwisePolicyFor} from "../../app/data/physicsChemistryStepwisePolicy.js";
 import {PORTUGUESE_ITEMS} from "../../app/data/portugueseContent.js";
 import {PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS} from "../../app/data/portuguesePassagePrototype.js";
 import {RUNTIME_QUESTION_BANK} from "../../app/lib/engine.js";
@@ -10,6 +11,14 @@ import {aiReviewFingerprint,aiReviewStatus} from "../../app/lib/aiContentReview.
 // Decisão do product owner (2026-11-17): sem professores, a IA revê cada pergunta.
 // Uma pergunta alterada depois da revisão deixa de contar como revista.
 const registry=file=>JSON.parse(readFileSync(`content/reviews/ai/${file}`,"utf8"));
+
+// A política de correção por etapas dos itens do banco está num ficheiro à parte
+// (physicsChemistryStepwisePolicy.js). Entra na impressão digital como se estivesse
+// no item: mudar a correção exige nova revisão (segunda revisão de 2026-12-05).
+function physicsChemistryReviewedItems(){
+  return [...PHYSICS_CHEMISTRY_A_ITEMS,...PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED]
+    .map(item=>item.responseType==="stepwise"?{...item,stepwisePolicy:physicsChemistryStepwisePolicyFor(item)}:item);
+}
 
 function portugueseActiveItems(){
   const ids=new Set(PORTUGUESE_ITEMS.map(item=>item.id));
@@ -21,7 +30,7 @@ function portugueseActiveItems(){
 describe("revisão integral por IA",()=>{
   it("Física e Química A: todas as perguntas ativas revistas na versão atual",()=>{
     // Inclui os cálculos que só existem no Exame Completo · Modelo 2 (não estão no banco).
-    const status=aiReviewStatus([...PHYSICS_CHEMISTRY_A_ITEMS,...PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED],registry("physics-chemistry-a.json"));
+    const status=aiReviewStatus(physicsChemistryReviewedItems(),registry("physics-chemistry-a.json"));
     expect(status.stale,"alteradas depois da revisão — rever e atualizar o registo").toEqual([]);
     expect(status.missing,"sem revisão").toEqual([]);
   });

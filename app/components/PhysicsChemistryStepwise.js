@@ -41,6 +41,8 @@ function statusLabel(step){
   if(step.status==="follow-through")return "Método correto com valor anterior";
   if(step.status==="numeric-error")return "Provável erro de cálculo";
   if(step.status==="unit-error")return "Unidade não validada";
+  if(step.status==="presentation-error")return "Valor certo · forma de apresentação não pedida";
+  if(step.status==="physically-invalid")return "Resultado sem significado físico";
   if(step.status==="analytical-error")return "Resultado simbólico não confirmado";
   if(step.status==="process-missing")return "Processo não evidenciado";
   if(step.status==="result-missing")return "Resultado em falta";

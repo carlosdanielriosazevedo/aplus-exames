@@ -15,7 +15,9 @@ Critério de aceitação da amostra: zero chaves erradas e zero perguntas com du
 
 ## Exames Completos Modelo 2 (2026-12-05)
 
-As perguntas novas dos Exames Completos Modelo 2 de Português (15) e de FQ A (4 cálculos) estão em `segunda-revisao-ia-amostra-exames-modelo2.md`. Seguem o mesmo processo e o mesmo prompt. **Estado: por fazer.**
+As perguntas novas dos Exames Completos Modelo 2 de Português (15) e de FQ A (4 cálculos) estão em `segunda-revisao-ia-amostra-exames-modelo2.md`. Seguem o mesmo processo e o mesmo prompt.
+
+**Estado: feita a 2026-12-05.** O Codex reviu 30 perguntas, incluindo 11 de Matemática A, e reportou 40 problemas, 5 graves (`segunda-revisao-ia-resultado-modelo2.md`). A triagem e as correções estão em `segunda-revisao-ia-triagem-modelo2.md`. FQ A ultrapassou o limite de 3 problemas graves, por isso a revisão das políticas de correção foi repetida em todos os itens por etapas. Os pontos 37 e 40 de Matemática A aguardam confirmação nas fontes oficiais.
 
 ## Prompt
 

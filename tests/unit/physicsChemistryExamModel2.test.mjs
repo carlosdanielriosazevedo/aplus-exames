@@ -103,7 +103,8 @@ describe("Exame Completo de FQ A · Modelo 2 · correção por etapas",()=>{
   });
   it("um erro de cálculo arrastado perde só 1 ponto (follow-through)",()=>{
     const row=newItem("FQA-FE2-C-ENE-01");
-    const result=gradePhysicsChemistryResponse(row,{steps:{Q:{work:"Q=mcΔT",result:"179740",unit:"J"},E:{work:"E=PΔt",result:"50000",unit:"J"},eta:{work:"η=Q/E",result:"359",unit:"%"}}});
+    // Q com ΔT=22,5 °C por engano: 37 620 J → η=75,2 % (coerente e com significado físico).
+    const result=gradePhysicsChemistryResponse(row,{steps:{Q:{work:"Q=mcΔT",result:"37620",unit:"J"},E:{work:"E=PΔt",result:"50000",unit:"J"},eta:{work:"η=Q/E×100",result:"75,2",unit:"%"}}});
     expect(result.steps.map(step=>step.status)).toEqual(["numeric-error","correct","follow-through"]);
     expect(result.provisionalPoints).toBe(row.maxPoints-1);
   });

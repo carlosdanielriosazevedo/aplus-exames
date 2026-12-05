@@ -271,7 +271,7 @@
      "classificationMode": "mandatory",
      "difficultyTarget": 4,
      "prompt": "Interpreta a fala «Estou. É precisamente por isso que me custa.», mostrando como esclarece a atitude de Tomás ao longo da cena.",
-     "referenceAnswer": "Ao longo da cena, Tomás responde com ironia e reticência, o que pode parecer desaprovação da partida da filha. A fala final esclarece essa atitude: ele está contente com o sucesso de Inês, mas é esse mesmo sucesso que implica a separação. Orgulho e dor coexistem, e as respostas evasivas anteriores, como a referência ao rio ou a afirmação de que o afastamento «acontece», exprimem o receio de perder a presença diária da filha.",
+     "referenceAnswer": "Ao longo da cena, Tomás responde com ironia e reticência, uma atitude que pode ser lida, por exemplo, como desaprovação da partida da filha ou como contenção. A fala final esclarece essa atitude: ele está contente com o sucesso de Inês, mas é esse mesmo sucesso que implica a separação. Orgulho e dor coexistem, e as respostas evasivas anteriores, como a referência ao rio ou a afirmação de que o afastamento «acontece», exprimem o receio de perder a presença diária da filha.",
      "wordLimit": {
       "min": 60,
       "max": 110
@@ -304,7 +304,7 @@
          },
          {
           "id": "relacao-2",
-          "label": "Torna explícito que a fala desfaz a aparência de desaprovação, em vez de apresentar ideias isoladas."
+          "label": "Explica como a fala final esclarece a atitude anterior de Tomás (por exemplo, mostrando que a aparente desaprovação ou frieza encobria o receio da separação), em vez de apresentar ideias isoladas."
          }
         ]
        }
@@ -360,7 +360,7 @@
    "domain": "educacao-literaria",
    "title": "Grupo I · Parte C — Mobilização de leitura",
    "sourceOrigin": "original",
-   "text": "Nesta parte, mobiliza conhecimentos de uma obra estudada no ensino secundário (por exemplo, Os Lusíadas, a Farsa de Inês Pereira, o Sermão de Santo António, Os Maias ou Felizmente Há Luar!). Não é necessário reproduzir citações; valoriza-se a seleção de aspetos pertinentes e a explicação da sua relação com o tema proposto.",
+   "text": "Nesta parte, mobiliza conhecimentos de uma obra de leitura obrigatória da Educação Literária do 10.º, 11.º ou 12.º ano (por exemplo, a Farsa de Inês Pereira, Os Lusíadas, o Sermão de Santo António aos Peixes, Frei Luís de Sousa ou Os Maias). Não é necessário reproduzir citações; valoriza-se a seleção de aspetos pertinentes e a explicação da sua relação com o tema proposto.",
    "items": [
     {
      "id": "PT639-FULL2-G1-Q7",
@@ -441,7 +441,8 @@
        "Confundir resumo do conteúdo com interpretação ou análise.",
        "Apresentar uma conclusão plausível sem a fundamentar no texto, excerto ou obra."
       ]
-     }
+     },
+     "exampleAnswer": "No Sermão de Santo António aos Peixes, pregado em São Luís do Maranhão em 1654, o Padre António Vieira critica os comportamentos dos colonos através de uma alegoria: como os homens não o querem ouvir, dirige-se aos peixes, cujos vícios funcionam como espelho dos vícios humanos.\nEm primeiro lugar, o pregador repreende os peixes por se comerem uns aos outros, sobretudo porque os grandes devoram os pequenos. Esta imagem denuncia a exploração dos mais fracos pelos mais poderosos, numa sociedade em que alguns enriquecem à custa dos indígenas e dos pobres.\nEm segundo lugar, a repreensão dos roncadores ataca a vaidade e a arrogância: tal como estes peixes fazem muito ruído sendo pequenos, há homens que se gabam do que não são nem fazem, e a soberba torna-os cegos aos próprios defeitos.\nAssim, através de uma alegoria acessível ao auditório, o sermão expõe a injustiça e a soberba da sociedade colonial e procura levar os ouvintes à mudança moral."
     }
    ]
   },
@@ -491,13 +492,13 @@
      "difficultyTarget": 2,
      "prompt": "Segundo o autor, reparar um objeto tem valor formativo porque",
      "options": [
-      "permite poupar dinheiro, já que reparar fica sempre mais barato do que comprar.",
-      "garante que os objetos reparados duram mais tempo do que os objetos novos.",
-      "substitui a aprendizagem da escola por um saber transmitido nas oficinas.",
+      "ensina a gerir melhor os recursos, porque reparar evita novas despesas.",
+      "desenvolve a destreza manual de quem usa ferramentas no dia a dia.",
+      "faz crescer o respeito pelo trabalho de quem fabricou o objeto.",
       "obriga a compreender o funcionamento do objeto antes de intervir nele."
      ],
      "answerIndex": 3,
-     "explanation": "O segundo parágrafo afirma que quem repara «é obrigado a compreender» o objeto. O texto diz até que reparar pode ser mais caro do que comprar, e nada afirma sobre a duração dos objetos ou sobre a escola.",
+     "explanation": "O segundo parágrafo afirma que quem repara «é obrigado a compreender» o objeto e que esse «trabalho paciente» ensina uma forma de atenção. O texto não associa a reparação à destreza manual nem ao respeito por quem fabrica, e admite que reparar pode ser mais caro do que comprar.",
      "gradingMode": "deterministic",
      "maxPoints": 13
     },
@@ -611,13 +612,13 @@
      "difficultyTarget": 3,
      "prompt": "A frase final do texto sugere que reparar",
      "options": [
-      "só faz sentido quando o objeto tem valor afetivo para quem o possui.",
-      "é uma atividade reservada a quem tem formação técnica especializada.",
+      "preserva o valor afetivo dos objetos a que as pessoas estão ligadas.",
+      "dá a quem repara um prestígio que a simples compra não oferece.",
       "desperta a curiosidade sobre o modo como as coisas funcionam.",
-      "deveria ser ensinado nas escolas como uma disciplina obrigatória."
+      "deve fazer parte da formação que a escola dá aos mais novos."
      ],
      "answerIndex": 2,
-     "explanation": "Um objeto que se pode abrir é «um convite a perguntar como funciona o mundo»: reparar estimula a curiosidade sobre o modo como as coisas funcionam. O texto mostra até voluntários a ajudar desconhecidos, o que contraria a ideia de uma atividade reservada a especialistas.",
+     "explanation": "Um objeto que se pode abrir é «um convite a perguntar como funciona o mundo»: reparar estimula a curiosidade sobre o modo como as coisas funcionam. A frase final não fala do valor afetivo dos objetos, do prestígio de quem repara nem do papel da escola.",
      "gradingMode": "deterministic",
      "maxPoints": 13
     }
@@ -643,8 +644,8 @@
      "groupItemNumber": 1,
      "classificationMode": "mandatory",
      "difficultyTarget": 4,
-     "prompt": "Escreve um texto de opinião bem estruturado, com 200 a 350 palavras, em que defendas um ponto de vista sobre a seguinte questão: deve a escola dar mais importância a ensinar a formular perguntas do que a ensinar respostas? Apresenta, pelo menos, dois argumentos e exemplos pertinentes.",
-     "referenceAnswer": "Uma resposta adequada toma uma posição clara sobre a questão — a favor, contra ou com uma posição matizada e assumida —, desenvolve pelo menos dois argumentos distintos, concretiza-os com exemplos pertinentes (da escola, da ciência, do quotidiano ou da cultura), organiza introdução, desenvolvimento e conclusão e mantém coesão e correção linguística.",
+     "prompt": "Escreve um texto de opinião bem estruturado, com 200 a 350 palavras, em que defendas um ponto de vista sobre a seguinte questão: deve a escola dar mais importância a ensinar a formular perguntas do que a ensinar respostas? Fundamenta o teu ponto de vista com, pelo menos, dois argumentos, ilustrando cada um deles com, pelo menos, um exemplo significativo.",
+     "referenceAnswer": "Uma resposta adequada toma uma posição clara sobre a questão — a favor, contra ou com uma posição matizada e assumida —, desenvolve pelo menos dois argumentos distintos, ilustra cada um com, pelo menos, um exemplo pertinente (da escola, da ciência, do quotidiano ou da cultura), organiza introdução, desenvolvimento e conclusão e mantém coesão e correção linguística.",
      "wordLimit": {
       "min": 200,
       "max": 350
@@ -677,7 +678,7 @@
          },
          {
           "id": "tema-pertinencia-2",
-          "label": "Usa exemplos concretos que sustentam os argumentos, em vez de apenas os ilustrar superficialmente."
+          "label": "Ilustra cada um dos dois argumentos com, pelo menos, um exemplo concreto que o sustenta; se só um dos argumentos estiver exemplificado (mesmo com vários exemplos), este parâmetro fica no nível intermédio."
          }
         ]
        },
@@ -717,7 +718,7 @@
      "maxPoints": 44,
      "scoringGuidance": {
       "strong": "Assume uma posição clara (a favor, contra ou matizada), sustenta-a com dois argumentos distintos e exemplos concretos, e organiza o texto com coesão e correção; a posição escolhida não é, em si, valorizada nem penalizada.",
-      "partial": "Assume uma posição, mas desenvolve apenas um argumento, usa exemplos genéricos ou deixa a estrutura argumentativa pouco clara.",
+      "partial": "Assume uma posição, mas desenvolve apenas um argumento, exemplifica só um dos dois argumentos, usa exemplos genéricos ou deixa a estrutura argumentativa pouco clara.",
       "insufficient": "Não assume posição, desvia-se da questão (por exemplo, fala da escola em geral), não apresenta argumentos ou fica muito aquém da extensão pedida.",
       "acceptableVariants": [
        "Aceitar posições a favor, contra ou matizadas, desde que assumidas e fundamentadas.",
@@ -729,7 +730,8 @@
        "Apresentar exemplos que repetem o argumento sem o sustentar.",
        "Escrever um texto expositivo sobre a escola sem tomar posição sobre a questão."
       ]
-     }
+     },
+     "exampleAnswer": "Vivemos rodeados de respostas. Basta escrever meia dúvida num motor de busca para obter dezenas de soluções em segundos. Neste contexto, defendo que a escola deve dar mais importância a ensinar a formular perguntas do que a transmitir respostas, sem abdicar, contudo, dos conhecimentos essenciais.\nEm primeiro lugar, quem sabe perguntar aprende de forma mais autónoma. Uma resposta decorada serve para um teste; uma boa pergunta serve para continuar a aprender. Por exemplo, numa aula de Física, o aluno que pergunta por que razão, no vácuo, um objeto pesado e um objeto leve caem ao mesmo tempo está a construir o raciocínio que o leva à lei, em vez de se limitar a memorizá-la.\nEm segundo lugar, formular perguntas desenvolve o espírito crítico, indispensável num tempo de informação abundante e nem sempre fiável. Perante uma notícia partilhada nas redes sociais, perguntar quem a escreveu, com que fontes e com que interesse é a melhor defesa contra a desinformação. Uma escola que treina estas perguntas forma cidadãos mais difíceis de enganar.\nPoderá objetar-se que não se formulam boas perguntas sem nada saber, e é verdade: a curiosidade precisa de conhecimentos sobre os quais trabalhar. Por isso, não proponho que a escola deixe de ensinar respostas, mas que as apresente como pontos de partida e não como pontos de chegada.\nEm suma, numa época em que as respostas estão à distância de um clique, o que distingue quem aprende é a capacidade de perguntar bem. É essa capacidade que a escola deve, acima de tudo, cultivar."
     }
    ]
   }
