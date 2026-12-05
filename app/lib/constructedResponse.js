@@ -1,4 +1,4 @@
-import {canonicalPolynomial,equivalentPolynomial} from "./polynomial.js";
+import {canonicalPolynomial,equivalentPolynomial,equivalentPolynomialEquation} from "./polynomial.js";
 export {CONSTRUCTED_RESPONSE_BANK} from "./constructedResponseBank.js";
 export {COMPLETION_RESPONSE_BANK} from "./completionResponseBank.js";
 import {scoreIaveStep,iaveSituationLabel,dependentStepCap,applyIaveGlobalPenalties,iaveGlobalPenalty} from "./iaveScoring.js";
@@ -193,8 +193,40 @@ function textFinalNumberContradictsExpected(spec,value){
   return Number.isFinite(claimed)&&Math.abs(claimed-expectedFinal)>Number.EPSILON;
 }
 
+// Segunda revisão por IA do Modelo 2 (2026-12-05). Extensões pedidas pelo próprio
+// item (opt-in), exceto a leitura de cadeias de igualdades, que vale para todos:
+// «r=√25=5» lia-se como formato inválido e dava zero.
+function stripOptionalUnit(spec,value){
+  if(!Array.isArray(spec?.optionalUnits)||!spec.optionalUnits.length||typeof value!=="string")return value;
+  for(const unit of spec.optionalUnits){
+    const pattern=new RegExp("\\s*"+escapeRegex(unit)+"\\s*$","u");
+    if(pattern.test(value))return value.replace(pattern,"");
+  }
+  return value;
+}
+function prefixAccepted(spec,typedPrefix,expectedPrefix){
+  const typed=normalizedExpression(typedPrefix);
+  if([expectedPrefix,...(spec.prefixes||[])].some(prefix=>normalizedExpression(prefix)===typed))return true;
+  return (spec.prefixPatterns||[]).some(pattern=>new RegExp(pattern,"u").test(typed));
+}
+function chainValueConflicts(spec,segments,finalValue){
+  if(!Number.isFinite(finalValue))return false;
+  const tolerance=Math.max(0,Number(spec.tolerance)||0)+Number.EPSILON*Math.max(1,Math.abs(finalValue))*16;
+  return segments.some(segment=>{
+    const numeric=parseNumeric(segment);
+    if(numeric!==null)return Math.abs(numeric-finalValue)>tolerance;
+    const fraction=parseFraction(segment);
+    return fraction?Math.abs(fraction.numerator/fraction.denominator-finalValue)>tolerance:false;
+  });
+}
+const greatestCommonDivisor=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a;};
+// «F(x)=e^x+x²+C, C∈ℝ»: a indicação do domínio da constante não muda a expressão.
+function withoutConstantDomain(input){
+  return input.replace(/(?:[,.;]|,?com)?\(?[ck]∈(?:ℝ|ir|r)\)?$/u,"");
+}
+
 function gradeStep(spec,value){
-  value=correctedStepValue(value);
+  value=stripOptionalUnit(spec,correctedStepValue(value));
   let correct=false,reason="incorrect";
   const instructionViolation=declaredInstructionViolation(spec,value);
   if(instructionViolation){
@@ -208,24 +240,39 @@ function gradeStep(spec,value){
   }
   const typedPrefix=String(value??"").includes("=")?String(value).split("=")[0]:null;
   const expectedPrefix=String(spec.expected).includes("=")?String(spec.expected).split("=")[0]:null;
-  let numericInput=value;
+  let numericInput=value,chainSegments=[];
   if(["numeric","fraction"].includes(spec.type)&&typedPrefix&&expectedPrefix){
-    const prefixes=[expectedPrefix,...(spec.prefixes||[])];
-    if(!prefixes.some(prefix=>normalizedExpression(prefix)===normalizedExpression(typedPrefix)))return {stepId:spec.id,label:spec.label,status:"incorrect",correct:false,points:0,maxPoints:spec.points,expected:spec.expected,answer:value,reason:"wrong_quantity"};
+    if(!prefixAccepted(spec,typedPrefix,expectedPrefix))return {stepId:spec.id,label:spec.label,status:"incorrect",correct:false,points:0,maxPoints:spec.points,expected:spec.expected,answer:value,reason:"wrong_quantity"};
     // O próprio passo pode identificar o valor com uma potência, um integral ou um módulo.
+    // Numa cadeia («r=√25=5») conta o último membro; um membro intermédio numérico
+    // diferente desse valor é uma contradição.
     const quantityValue=String(value).slice(typedPrefix.length+1);
-    if(!quantityValue.includes("="))numericInput=quantityValue;
+    const segments=quantityValue.split("=");
+    // Um membro intermédio que é outra grandeza («1,41²=r=1,9881») não é um cálculo:
+    // a cadeia continua a não ser lida.
+    const namesQuantity=segment=>/^[\p{L}′'_|]+(?:\([^)]*\))?\|?$/u.test(normalizedInput(segment));
+    if(segments.length===1||!segments.slice(0,-1).some(namesQuantity)){
+      numericInput=segments.at(-1);
+      chainSegments=segments.slice(0,-1);
+    }
   }
   if(spec.type==="numeric"){
     const parsed=parseNumeric(numericInput),tolerance=Math.max(0,Number(spec.tolerance)||0);
     correct=parsed!==null&&Math.abs(parsed-Number(spec.value))<=tolerance+Number.EPSILON;
     if(parsed===null)reason="invalid_numeric_format";
     else if(!correct)reason="calculation_error";
+    if(correct&&chainValueConflicts(spec,chainSegments,parsed)){correct=false;reason="conflicting_results";}
   }
   if(spec.type==="fraction"){
     const parsed=parseFraction(numericInput);
     const target=spec.numerator/spec.denominator;
     correct=!!parsed&&parsed.numerator*spec.denominator===spec.numerator*parsed.denominator;
+    if(correct&&chainValueConflicts(spec,chainSegments,parsed.numerator/parsed.denominator)){correct=false;reason="conflicting_results";}
+    // Fração pedida na forma irredutível e apresentada redutível (Situação 12).
+    if(correct&&spec.irreducible&&greatestCommonDivisor(parsed.numerator,parsed.denominator)!==1){
+      reason="wrong_final_form";
+      return {stepId:spec.id,label:spec.label,status:"partial",correct:false,points:scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason}),maxPoints:spec.points,expected:spec.expected,answer:value??"",reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high"};
+    }
     if(!parsed){
       const decimal=decimalExactness(numericInput,target);
       if(decimal?.exact){
@@ -240,10 +287,11 @@ function gradeStep(spec,value){
     }
   }
   if(spec.type==="expression"){
-    const input=normalizedExpression(value);
+    const input=withoutConstantDomain(normalizedExpression(value));
     correct=hasText(value)&&[spec.expected,...(spec.accepted||[])].filter(Boolean).some(candidate=>{
       const expected=normalizedExpression(candidate);
       if(expected===input)return true;
+      if(spec.equationVariable&&equivalentPolynomialEquation(input,expected,spec.equationVariable))return true;
       const strip=s=>s.replace(/^f'\(x\)=/,"");
       const a=strip(input),b=strip(expected);
       return a.includes("x")&&b.includes("x")&&equivalentPolynomial(a,b);

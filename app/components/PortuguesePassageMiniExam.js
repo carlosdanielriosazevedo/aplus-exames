@@ -303,6 +303,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
                   <p className="automaticFeedbackNext"><b>Para melhorar:</b> {automaticResult.feedbackSummary.nextAction}</p>
                 </div>}
                 <details><summary>Ver resposta de referência</summary><p>{row.referenceAnswer}</p></details>
+                {row.exampleAnswer&&<details className="ptx-example-answer"><summary>Ver um exemplo de resposta completa</summary><p className="ptx-example-note">É uma resposta possível entre muitas: outras obras, posições e exemplos podem valer o mesmo.</p>{row.exampleAnswer.split("\n").map((paragraph,index)=><p key={index}>{paragraph}</p>)}</details>}
                 {row.scoringGuidance&&<details className="ptx-quality-guide"><summary>Como distinguir uma resposta forte de uma resposta parcial</summary>
                   <div className="ptx-quality-levels">
                     <div><b>Resposta forte</b><p>{row.scoringGuidance.strong}</p></div>

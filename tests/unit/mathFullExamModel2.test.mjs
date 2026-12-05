@@ -136,7 +136,7 @@ const W={
   "MFE2-11TRIG-RAZOES":[[{cosine:"-4/5",tangent:"-3/4",expression:"12/5"},15],[{cosine:"cos(α)=−4/5",tangent:"tg(α)=-3/4",expression:"E=12/5"},15],[{cosine:"4/5",tangent:"3/4",expression:"-12/5"},0]],
   "MFE2-11SUC-PA":[[{ratio:"3",first:"1",term:"58",sum:"590"},15],[{ratio:"r=3",first:"u1=1",term:"u20=58",sum:"S20=590"},15],[{ratio:"3",first:"1",term:"61",sum:"620"},7]],
   "MFE2-12INT-PRIMITIVA":[[{general:"e^x+x^2+C",particular:"e^x+x^2+2",integral:"e"},15],[{general:"F(x)=e^x+x²+C",particular:"F(x)=e^x+x²+2",integral:"∫₀¹ f(x) dx=e"},15],[{general:"e^x+x^2",particular:"e^x+x^2+3",integral:"e+1"},0]],
-  "MFE2-10GA-CIRCUNFERENCIA":[[{centre:"(2,-3)",radius:"5"},10],[{centre:"C=(2,−3)",radius:"r=5"},10],[{centre:"(-2,3)",radius:"25"},0]],
+  "MFE2-10GA-CIRCUNFERENCIA":[[{reduced:"(x-2)^2+(y+3)^2=25",centre:"(2,-3)",radius:"5"},10],[{reduced:"(y+3)²+(x−2)²=5²",centre:"C=(2,−3)",radius:"r=√25=5"},10],[{centre:"(2,-3)",radius:"5"},6],[{centre:"(-2,3)",radius:"25"},0]],
   "MFE2-11FUN-INEQUACAO":[[{reduced:"(x-2)/(x+1)>=0",solution:"]-∞,-1[∪[2,+∞["},10],[{reduced:"(x−2)/(x+1)≥0",solution:"x<−1 ∨ x≥2"},10],[{reduced:"(x-2)/(x+1)≥0",solution:"]-∞,-1]∪[2,+∞["},4]],
   "MFE2-12IE-INTERVALO":[[{standardError:"1,5",margin:"2,94",lower:"72,06",upper:"77,94"},10],[{standardError:"σ/√n=1,5",margin:"margem=2,94",lower:"72.06",upper:"77.94"},10],[{standardError:"0,1875",margin:"0,3675",lower:"74,63",upper:"75,37"},0]]
 };

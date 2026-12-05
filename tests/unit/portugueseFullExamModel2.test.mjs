@@ -117,3 +117,58 @@ describe("Português · Exame Completo · Modelo 2",()=>{
     expect(describePendingAssessment(state)).toMatchObject({subjectId:"portuguese",kind:"full_exam",screen:"exams"});
   });
 });
+
+// Segunda revisão por IA (PR #548, 2026-12-05).
+describe("Exame Completo de Português · Modelo 2 · segunda revisão",()=>{
+  const exam=PORTUGUESE_FULL_PRACTICE_EXAM_2;
+  const item=id=>exam.items.find(row=>row.id===id);
+  const words=text=>String(text||"").split(/\s+/u).filter(Boolean).length;
+  const documentText=readFileSync(new URL("../../content/vnext/portuguese/portuguese-639-full-exam-2.json",import.meta.url),"utf8");
+
+  it("#1 a grelha do G1-Q5 avalia como a fala esclarece a atitude, sem impor a «aparência de desaprovação»",()=>{
+    const labels=item("PT639-FULL2-G1-Q5").rubric.criteria.flatMap(criterion=>criterion.observations.map(observation=>observation.label)).join(" ");
+    expect(labels).not.toMatch(/desfaz a aparência de desaprovação/u);
+    expect(labels).toMatch(/esclarece a atitude anterior de Tomás/u);
+  });
+
+  it("#2 #3 só indica obras de leitura obrigatória e identifica o sermão completo",()=>{
+    expect(documentText).not.toMatch(/Felizmente Há Luar/u);
+    expect(documentText).toMatch(/Sermão de Santo António aos Peixes/u);
+    expect(documentText).toMatch(/Frei Luís de Sousa/u);
+  });
+
+  it("#4 #8 há exemplos completos de resposta dentro dos limites de palavras",()=>{
+    for(const id of ["PT639-FULL2-G1-Q7","PT639-FULL2-G3-Q1"]){
+      const row=item(id);
+      expect(words(row.exampleAnswer),id).toBeGreaterThanOrEqual(row.wordLimit.min);
+      expect(words(row.exampleAnswer),id).toBeLessThanOrEqual(row.wordLimit.max);
+      // A orientação usada pelo corretor automático continua genérica (não favorece uma obra).
+      expect(row.referenceAnswer,id).not.toBe(row.exampleAnswer);
+    }
+    expect(item("PT639-FULL2-G1-Q7").referenceAnswer).not.toMatch(/Vieira|Sermão/u);
+  });
+
+  it("#5 #6 os distratores do Grupo II não têm marcas categóricas que denunciem a chave",()=>{
+    for(const id of ["PT639-FULL2-G2-Q2","PT639-FULL2-G2-Q7"]){
+      const row=item(id);
+      const distractors=row.options.filter((_,index)=>index!==row.answerIndex).join(" ");
+      expect(distractors,id).not.toMatch(/\b(sempre|garante|substitui|só|reservada|obrigatória|nunca|qualquer)\b/iu);
+      const lengths=row.options.map(option=>option.length);
+      expect(lengths[row.answerIndex],id).toBeLessThan(Math.max(...lengths.filter((_,index)=>index!==row.answerIndex))+1);
+    }
+  });
+
+  it("#7 o enunciado e a grelha do G3 associam um exemplo a cada argumento e preveem crédito parcial",()=>{
+    const row=item("PT639-FULL2-G3-Q1");
+    expect(row.prompt).toMatch(/ilustrando cada um deles com, pelo menos, um exemplo/u);
+    const labels=row.rubric.criteria.flatMap(criterion=>criterion.observations.map(observation=>observation.label)).join(" ");
+    expect(labels).toMatch(/se só um dos argumentos estiver exemplificado/u);
+    expect(row.scoringGuidance.partial).toMatch(/exemplifica só um dos dois argumentos/u);
+  });
+
+  it("a revisão do exame mostra o exemplo completo como uma resposta possível entre muitas",()=>{
+    const component=readFileSync(new URL("../../app/components/PortuguesePassageMiniExam.js",import.meta.url),"utf8");
+    expect(component).toMatch(/row\.exampleAnswer&&/u);
+    expect(component).toMatch(/É uma resposta possível entre muitas/u);
+  });
+});
