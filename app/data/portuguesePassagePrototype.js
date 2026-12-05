@@ -6,6 +6,7 @@ import portugueseMini11Document from "../../content/vnext/portuguese/portuguese-
 import portugueseMini10Document2 from "../../content/vnext/portuguese/portuguese-639-mini-10-2.json";
 import portugueseMini11Document2 from "../../content/vnext/portuguese/portuguese-639-mini-11-2.json";
 import portugueseFullExamDocument from "../../content/vnext/portuguese/portuguese-639-full-exam-supplement.json";
+import portugueseFullExamDocument2 from "../../content/vnext/portuguese/portuguese-639-full-exam-2.json";
 import {buildPortugueseExamBlocks,buildPortuguesePassagePrototypeExam,portugueseExamReadingLoad} from "../lib/portuguesePassages";
 import {PORTUGUESE_ITEMS} from "./portugueseContent";
 import {PORTUGUESE_MINI_EXAM_QUESTIONS} from "../lib/sessionPolicy";
@@ -47,28 +48,44 @@ export const PORTUGUESE_MINI_EXAM_10_1=expandPortugueseMiniExam(buildPortugueseP
 export const PORTUGUESE_MINI_EXAM_11_1=expandPortugueseMiniExam(buildPortuguesePassagePrototypeExam(portugueseMini11Document),"11.º",0);
 export const PORTUGUESE_MINI_EXAM_10_2=expandPortugueseMiniExam(buildPortuguesePassagePrototypeExam(portugueseMini10Document2),"10.º",4);
 export const PORTUGUESE_MINI_EXAM_11_2=expandPortugueseMiniExam(buildPortuguesePassagePrototypeExam(portugueseMini11Document2),"11.º",4);
-const fullExamBase=buildPortuguesePassagePrototypeExam(portugueseFullExamDocument);
-export const PORTUGUESE_FULL_PRACTICE_EXAM={
-  ...fullExamBase,
-  id:"full-1",
-  kind:"practice-exam",
-  title:"Simulado completo · Modelo 1",
-  durationMinutes:120,
-  toleranceMinutes:30,
-  maxPoints:200,
-  availablePoints:fullExamBase.maxPoints,
-  scoringPolicy:{
-    mandatoryCount:10,
-    optionalCount:5,
-    optionalBestCount:3,
-    itemPoints:13,
-    writingPoints:44
-  },
-  description:"Simulado original APProva+ alinhado estruturalmente com a Prova 639 de 2026: 15 itens, 10 obrigatórios e os 3 melhores de 5 opcionais. Duração: 120 minutos + 30 minutos de tolerância. Não é uma prova oficial do IAVE."
-};
+// Exames Completos (prova 639): mesma estrutura em todos os modelos.
+function buildPortugueseFullExam(document,{id,title,description}){
+  const base=buildPortuguesePassagePrototypeExam(document);
+  return {
+    ...base,
+    id,
+    kind:"practice-exam",
+    title,
+    durationMinutes:120,
+    toleranceMinutes:30,
+    maxPoints:200,
+    availablePoints:base.maxPoints,
+    scoringPolicy:{
+      mandatoryCount:10,
+      optionalCount:5,
+      optionalBestCount:3,
+      itemPoints:13,
+      writingPoints:44
+    },
+    description
+  };
+}
 
-export function classifyPortugueseFullExamResults(results=[]){
-  const exam=PORTUGUESE_FULL_PRACTICE_EXAM;
+export const PORTUGUESE_FULL_PRACTICE_EXAM=buildPortugueseFullExam(portugueseFullExamDocument,{
+  id:"full-1",
+  title:"Simulado completo · Modelo 1",
+  description:"Simulado original APProva+ alinhado estruturalmente com a Prova 639 de 2026: 15 itens, 10 obrigatórios e os 3 melhores de 5 opcionais. Duração: 120 minutos + 30 minutos de tolerância. Não é uma prova oficial do IAVE."
+});
+
+// Modelo 2 (2026-12-05): poema e cena dramática originais no Grupo I, texto de opinião
+// original no Grupo II; nenhum item repete o Modelo 1 nem os Mini-exames.
+export const PORTUGUESE_FULL_PRACTICE_EXAM_2=buildPortugueseFullExam(portugueseFullExamDocument2,{
+  id:"full-2",
+  title:"Simulado completo · Modelo 2",
+  description:"Simulado original APProva+ alinhado estruturalmente com a Prova 639 de 2026: 15 itens, 10 obrigatórios e os 3 melhores de 5 opcionais. O Grupo I tem um poema e uma cena dramática originais. Duração: 120 minutos + 30 minutos de tolerância. Não é uma prova oficial do IAVE."
+});
+
+export function classifyPortugueseFullExamResults(results=[],exam=PORTUGUESE_FULL_PRACTICE_EXAM){
   const resultById=new Map(results.map(result=>[result.id||result.itemId,result]));
   const mandatory=exam.items.filter(item=>item.classificationMode==="mandatory");
   const optional=exam.items.filter(item=>item.classificationMode==="best-of-five");
@@ -124,7 +141,8 @@ export const PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS={
   "mini-1":PORTUGUESE_PASSAGE_PROTOTYPE_EXAM,
   "mini-2":PORTUGUESE_PASSAGE_PROTOTYPE_EXAM_2,
   "mini-3":PORTUGUESE_PASSAGE_PROTOTYPE_EXAM_3,
-  "full-1":PORTUGUESE_FULL_PRACTICE_EXAM
+  "full-1":PORTUGUESE_FULL_PRACTICE_EXAM,
+  "full-2":PORTUGUESE_FULL_PRACTICE_EXAM_2
 };
 
 export function portuguesePassagePrototypeExam(id){

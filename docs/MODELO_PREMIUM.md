@@ -30,7 +30,7 @@ Líquido estimado por aluno/ano no plano de ano letivo (IVA 23% e comissão da G
 ## Estado do conteúdo premium (2026-12-04)
 
 - Exame Completo · Modelo 1: Português (12.º), FQ A (11.º) e Matemática A (12.º).
-- Exame Completo · Modelo 2: Matemática A (2026-12-05, 18 itens novos ou do banco, nenhum repetido do Modelo 1) e FQ A (2026-12-05, 23 itens: 4 cálculos novos de 3–4 etapas só para o exame e 19 do banco, nenhum repetido do Modelo 1 nem dos Mini-exames). Português a seguir. Antes de cobrar, convém haver pelo menos dois modelos por disciplina.
+- Exame Completo · Modelo 2: Matemática A (2026-12-05, 18 itens novos ou do banco, nenhum repetido do Modelo 1), FQ A (2026-12-05, 23 itens: 4 cálculos novos de 3–4 etapas só para o exame e 19 do banco, nenhum repetido do Modelo 1 nem dos Mini-exames) e Português (2026-12-05, 15 itens originais: poema e cena dramática no Grupo I, texto de opinião no Grupo II, escrita no Grupo III). As três disciplinas têm agora dois modelos. A segunda revisão por outra IA dos itens novos está por fazer (`docs/content-quality/segunda-revisao-ia-amostra-exames-modelo2.md`).
 - Matemática A: os Exames Completos estão disponíveis no 12.º ano e para quem já terminou o secundário (como em Português).
 
 ## Ainda por decidir / fazer

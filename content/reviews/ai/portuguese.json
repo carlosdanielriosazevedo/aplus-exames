@@ -14,7 +14,8 @@
   "FND-174 e FND-196 (pontuação) estavam partidas: as opções eram frases diferentes todas bem pontuadas. Refeitas.",
   "Quatro perguntas de texto dos mini-exames tinham um distrator também defensável. Substituídos.",
   "As perguntas literárias genéricas (estímulo descreve a obra, não cita o texto) estão corretas mas são pouco exigentes; candidatas a reescrita com excertos originais.",
-  "2026-11-17: 40 respostas curtas interpretativas convertidas em escolha múltipla (decisão do product owner); o corretor só aceitava texto exato."
+  "2026-11-17: 40 respostas curtas interpretativas convertidas em escolha múltipla (decisão do product owner); o corretor só aceitava texto exato.",
+  "2026-12-05: revistos os 15 itens do Exame Completo · Modelo 2 (PT639-FULL2-*): chave e unicidade das 9 escolhas múltiplas, distratores contrariados pelo texto, classificação gramatical (interrogativa indireta como completiva, complemento oblíquo de «ajudar alguém a», pretérito perfeito composto do conjuntivo), respostas-modelo, grelhas e português europeu. Corrigidos antes do registo: explicação do G2-Q7 e título repetido no corpo do poema."
  ],
  "items": {
   "PT639-FND-001": {
@@ -2579,6 +2580,51 @@
   },
   "PT639-FULL-G3-Q1": {
    "fingerprint": "ai1-cbdd840d"
+  },
+  "PT639-FULL2-G1-Q1": {
+   "fingerprint": "ai1-515c65c5"
+  },
+  "PT639-FULL2-G1-Q2": {
+   "fingerprint": "ai1-95601e58"
+  },
+  "PT639-FULL2-G1-Q3": {
+   "fingerprint": "ai1-05955c09"
+  },
+  "PT639-FULL2-G1-Q4": {
+   "fingerprint": "ai1-4195642c"
+  },
+  "PT639-FULL2-G1-Q5": {
+   "fingerprint": "ai1-89dbd0db"
+  },
+  "PT639-FULL2-G1-Q6": {
+   "fingerprint": "ai1-fd57ecbd"
+  },
+  "PT639-FULL2-G1-Q7": {
+   "fingerprint": "ai1-ea53dd79"
+  },
+  "PT639-FULL2-G2-Q1": {
+   "fingerprint": "ai1-0e6b8bcb"
+  },
+  "PT639-FULL2-G2-Q2": {
+   "fingerprint": "ai1-14e29b3c"
+  },
+  "PT639-FULL2-G2-Q3": {
+   "fingerprint": "ai1-3b5ae846"
+  },
+  "PT639-FULL2-G2-Q4": {
+   "fingerprint": "ai1-217a00ea"
+  },
+  "PT639-FULL2-G2-Q5": {
+   "fingerprint": "ai1-be348b62"
+  },
+  "PT639-FULL2-G2-Q6": {
+   "fingerprint": "ai1-cb493a3b"
+  },
+  "PT639-FULL2-G2-Q7": {
+   "fingerprint": "ai1-6ba15f01"
+  },
+  "PT639-FULL2-G3-Q1": {
+   "fingerprint": "ai1-8f0871b6"
   }
  }
 }

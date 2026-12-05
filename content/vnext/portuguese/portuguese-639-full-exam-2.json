@@ -1,0 +1,737 @@
+{
+ "subjectId": "portuguese",
+ "examCode": "639",
+ "version": 1,
+ "status": "prototype-not-live",
+ "sourcePolicy": "original-only",
+ "alignmentNote": "Modelo 2 original APProva+ alinhado estruturalmente com a Prova 639 de 2026: Grupo I com um poema e uma cena dramática originais (5 itens de construção e 2 de seleção) e mobilização de leitura de uma obra estudada; Grupo II com 7 itens de seleção sobre um texto de opinião original; Grupo III com resposta extensa; 15 itens; 10 obrigatórios; dos restantes 5 contam os 3 melhores; 200 pontos; 120 minutos + 30 minutos de tolerância. Nenhum texto, item ou critério oficial do IAVE é reproduzido ou adaptado.",
+ "passages": [
+  {
+   "passageId": "PT639-FULL2-G1A-001",
+   "year": "12.º",
+   "domain": "educacao-literaria",
+   "title": "Grupo I · Parte A — O muro baixo",
+   "sourceOrigin": "original",
+   "text": "Do lado de lá do muro baixo\ncorria a infância sem lhe saber o nome.\nHoje sei o nome a cada coisa\ne já não sei correr.\n\nAs laranjeiras davam sombra e fruto\nsem perguntarem quem as merecia.\nEu pergunto a cada ramo o que significa,\ne a mão fica parada no ar.\n\nPensar é uma janela fechada:\nvejo o pomar inteiro e não lhe toco.\nQuem me dera ser outra vez o menino distraído\nque só tinha mãos.\n\nMas, se voltasse ao muro, bem o sei,\nlevaria comigo este olhar que pesa,\ne havia de pensar o muro e o pomar\nem vez de os viver.",
+   "items": [
+    {
+     "id": "PT639-FULL2-G1-Q1",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-temas",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "restricted-response",
+     "cognitive": "raciocinar",
+     "groupItemNumber": 1,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 3,
+     "prompt": "Explica o contraste entre o passado e o presente do sujeito poético nas duas primeiras estrofes. Fundamenta a resposta com dois elementos do poema.",
+     "referenceAnswer": "Nas duas primeiras estrofes, o passado da infância é associado à espontaneidade: a criança corria sem precisar de dar nome às coisas, tal como as laranjeiras davam sombra e fruto sem perguntas. No presente, o sujeito poético conhece o nome de tudo e interroga cada ramo, mas essa consciência paralisa-o: já não sabe correr e a mão fica parada no ar. O saber ganho traduz-se, assim, numa perda de vivência.",
+     "wordLimit": {
+      "min": 60,
+      "max": 110
+     },
+     "rubric": {
+      "criteria": [
+       {
+        "id": "contraste",
+        "label": "Explica o contraste entre a espontaneidade da infância e a consciência paralisante do presente.",
+        "points": 8,
+        "observations": [
+         {
+          "id": "contraste-1",
+          "label": "Explica o contraste entre a espontaneidade da infância e a consciência paralisante do presente."
+         },
+         {
+          "id": "contraste-2",
+          "label": "Desenvolve a relação pedida no enunciado, evitando uma paráfrase meramente descritiva do poema."
+         }
+        ]
+       },
+       {
+        "id": "fundamentacao",
+        "label": "Mobiliza dois elementos pertinentes das duas primeiras estrofes.",
+        "points": 5,
+        "observations": [
+         {
+          "id": "fundamentacao-1",
+          "label": "Seleciona dois elementos concretos e pertinentes das duas primeiras estrofes."
+         },
+         {
+          "id": "fundamentacao-2",
+          "label": "Explica a relação entre esses elementos e a interpretação apresentada, sem apenas os enumerar."
+         }
+        ]
+       }
+      ]
+     },
+     "gradingMode": "rubric-assisted-provisional",
+     "maxPoints": 13,
+     "scoringGuidance": {
+      "strong": "Responde integralmente ao que é pedido, estabelece as relações essenciais e sustenta a leitura com evidência pertinente; a formulação pode diferir da resposta de referência.",
+      "partial": "Identifica a ideia central ou parte da relação pedida, mas deixa por desenvolver uma ligação, um exemplo, uma etapa do raciocínio ou a fundamentação textual.",
+      "insufficient": "Limita-se a resumir/parafrasear, apresenta informação vaga ou irrelevante, contradiz o texto/obra, ou não estabelece a relação solicitada.",
+      "acceptableVariants": [
+       "Aceitar formulações semanticamente equivalentes que demonstrem a mesma compreensão.",
+       "Aceitar outros elementos do texto ou da obra quando forem pertinentes e corretamente relacionados com a interpretação.",
+       "Não exigir palavras-chave, citações literais nem coincidência verbal com a resposta de referência."
+      ],
+      "commonPitfalls": [
+       "Enumerar exemplos sem explicar a sua função na resposta.",
+       "Confundir resumo do conteúdo com interpretação ou análise.",
+       "Apresentar uma conclusão plausível sem a fundamentar no texto, excerto ou obra."
+      ]
+     }
+    },
+    {
+     "id": "PT639-FULL2-G1-Q2",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-recursos",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "restricted-response",
+     "cognitive": "raciocinar",
+     "groupItemNumber": 2,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 3,
+     "prompt": "Interpreta a metáfora «Pensar é uma janela fechada», na terceira estrofe, relacionando-a com o desejo expresso nos versos seguintes.",
+     "referenceAnswer": "A metáfora apresenta o pensamento como uma janela fechada: permite ver o pomar inteiro, mas impede o contacto direto com ele. Pensar dá ao sujeito poético uma visão completa da realidade e, ao mesmo tempo, separa-o da experiência. Por isso, deseja voltar a ser o menino distraído «que só tinha mãos», isto é, alguém que vivia pelos sentidos e pela ação, sem a mediação da consciência.",
+     "wordLimit": {
+      "min": 60,
+      "max": 110
+     },
+     "rubric": {
+      "criteria": [
+       {
+        "id": "metafora",
+        "label": "Interpreta a metáfora como um pensamento que dá visão mas separa da experiência.",
+        "points": 8,
+        "observations": [
+         {
+          "id": "metafora-1",
+          "label": "Interpreta a metáfora como um pensamento que permite ver a realidade mas impede o contacto com ela."
+         },
+         {
+          "id": "metafora-2",
+          "label": "Justifica a interpretação através do funcionamento da imagem no sentido global do poema."
+         }
+        ]
+       },
+       {
+        "id": "desejo",
+        "label": "Relaciona a metáfora com o desejo de voltar a ser o menino distraído.",
+        "points": 5,
+        "observations": [
+         {
+          "id": "desejo-1",
+          "label": "Relaciona a metáfora com o desejo de voltar a ser o menino distraído que só tinha mãos."
+         },
+         {
+          "id": "desejo-2",
+          "label": "Torna explícita a ligação causal ou contrastiva pedida, em vez de apresentar ideias isoladas."
+         }
+        ]
+       }
+      ]
+     },
+     "gradingMode": "rubric-assisted-provisional",
+     "maxPoints": 13,
+     "scoringGuidance": {
+      "strong": "Responde integralmente ao que é pedido, estabelece as relações essenciais e sustenta a leitura com evidência pertinente; a formulação pode diferir da resposta de referência.",
+      "partial": "Identifica a ideia central ou parte da relação pedida, mas deixa por desenvolver uma ligação, um exemplo, uma etapa do raciocínio ou a fundamentação textual.",
+      "insufficient": "Limita-se a resumir/parafrasear, apresenta informação vaga ou irrelevante, contradiz o texto/obra, ou não estabelece a relação solicitada.",
+      "acceptableVariants": [
+       "Aceitar formulações semanticamente equivalentes que demonstrem a mesma compreensão.",
+       "Aceitar outros elementos do texto ou da obra quando forem pertinentes e corretamente relacionados com a interpretação.",
+       "Não exigir palavras-chave, citações literais nem coincidência verbal com a resposta de referência."
+      ],
+      "commonPitfalls": [
+       "Enumerar exemplos sem explicar a sua função na resposta.",
+       "Confundir resumo do conteúdo com interpretação ou análise.",
+       "Apresentar uma conclusão plausível sem a fundamentar no texto, excerto ou obra."
+      ]
+     }
+    },
+    {
+     "id": "PT639-FULL2-G1-Q3",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-temas",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 3,
+     "classificationMode": "best-of-five",
+     "difficultyTarget": 3,
+     "prompt": "Na última estrofe, o sujeito poético conclui que",
+     "options": [
+      "voltar ao espaço da infância lhe devolveria a espontaneidade que entretanto perdeu.",
+      "a consciência o acompanharia mesmo que regressasse ao espaço da infância.",
+      "o pomar perdeu com o tempo o valor que tinha quando ele era criança.",
+      "recordar o muro é mais intenso do que ter vivido a própria infância."
+     ],
+     "answerIndex": 1,
+     "explanation": "O sujeito poético sabe que, se regressasse ao muro, levaria consigo «este olhar que pesa» e pensaria o lugar em vez de o viver: a consciência não fica para trás.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    }
+   ]
+  },
+  {
+   "passageId": "PT639-FULL2-G1B-001",
+   "year": "12.º",
+   "domain": "educacao-literaria",
+   "title": "Grupo I · Parte B — A carta",
+   "sourceOrigin": "original",
+   "text": "(Sala modesta. Ao fundo, uma janela voltada para o rio. TOMÁS lê o jornal sem virar as páginas. Entra INÊS com uma carta na mão.)\nINÊS — Chegou a resposta. Aceitaram-me.\nTOMÁS (sem levantar os olhos) — Hum. E o rio continua no mesmo sítio.\nINÊS — Pai, ouviu o que eu disse?\nTOMÁS — Ouvi. Lisboa não fica tão longe que não se possa ir e vir. (Pausa.) Mas também não fica tão perto que se volte todos os dias.\nINÊS — Ninguém falou em não voltar.\nTOMÁS — Ninguém fala nisso. Acontece.\n(INÊS pousa a carta sobre a mesa. TOMÁS dobra o jornal com um cuidado excessivo, como se fosse um documento importante.)\nINÊS — Podia ao menos dizer que está contente.\nTOMÁS (levanta-se e vai até à janela; fica de costas para a filha) — Estou. É precisamente por isso que me custa.\n(Silêncio. Lá fora, ouve-se o apito de um barco. INÊS dá dois passos na direção do pai, hesita e fica a meio da sala.)",
+   "items": [
+    {
+     "id": "PT639-FULL2-G1-Q4",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-forma",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "restricted-response",
+     "cognitive": "raciocinar",
+     "groupItemNumber": 4,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 3,
+     "prompt": "Explica de que modo as didascálias revelam o que Tomás não diz por palavras. Fundamenta a resposta com dois exemplos da cena.",
+     "referenceAnswer": "As falas de Tomás parecem indiferentes ou evasivas, mas as didascálias mostram uma perturbação que ele não verbaliza. Ler o jornal sem virar as páginas revela que não está atento à leitura; dobrar o jornal com um cuidado excessivo sugere uma tentativa de controlar a emoção; ficar de costas para a filha, junto à janela, permite-lhe esconder o que sente. As indicações cénicas desmentem, assim, a aparente frieza da personagem.",
+     "wordLimit": {
+      "min": 60,
+      "max": 110
+     },
+     "rubric": {
+      "criteria": [
+       {
+        "id": "funcao",
+        "label": "Explica que as didascálias revelam a emoção que contradiz a aparente indiferença de Tomás.",
+        "points": 8,
+        "observations": [
+         {
+          "id": "funcao-1",
+          "label": "Explica que as didascálias revelam uma emoção que as falas de Tomás escondem ou disfarçam."
+         },
+         {
+          "id": "funcao-2",
+          "label": "Desenvolve a relação entre o que a personagem diz e o que faz, sem se limitar a descrever a cena."
+         }
+        ]
+       },
+       {
+        "id": "exemplos",
+        "label": "Fundamenta a explicação com dois exemplos pertinentes das didascálias.",
+        "points": 5,
+        "observations": [
+         {
+          "id": "exemplos-1",
+          "label": "Seleciona duas indicações cénicas concretas e pertinentes da cena."
+         },
+         {
+          "id": "exemplos-2",
+          "label": "Explica o que cada indicação revela sobre Tomás, sem apenas a enumerar."
+         }
+        ]
+       }
+      ]
+     },
+     "gradingMode": "rubric-assisted-provisional",
+     "maxPoints": 13,
+     "scoringGuidance": {
+      "strong": "Responde integralmente ao que é pedido, estabelece as relações essenciais e sustenta a leitura com evidência pertinente; a formulação pode diferir da resposta de referência.",
+      "partial": "Identifica a ideia central ou parte da relação pedida, mas deixa por desenvolver uma ligação, um exemplo, uma etapa do raciocínio ou a fundamentação textual.",
+      "insufficient": "Limita-se a resumir/parafrasear, apresenta informação vaga ou irrelevante, contradiz o texto/obra, ou não estabelece a relação solicitada.",
+      "acceptableVariants": [
+       "Aceitar formulações semanticamente equivalentes que demonstrem a mesma compreensão.",
+       "Aceitar outros elementos do texto ou da obra quando forem pertinentes e corretamente relacionados com a interpretação.",
+       "Não exigir palavras-chave, citações literais nem coincidência verbal com a resposta de referência."
+      ],
+      "commonPitfalls": [
+       "Enumerar exemplos sem explicar a sua função na resposta.",
+       "Confundir resumo do conteúdo com interpretação ou análise.",
+       "Apresentar uma conclusão plausível sem a fundamentar no texto, excerto ou obra."
+      ]
+     }
+    },
+    {
+     "id": "PT639-FULL2-G1-Q5",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-voz",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "restricted-response",
+     "cognitive": "raciocinar",
+     "groupItemNumber": 5,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 4,
+     "prompt": "Interpreta a fala «Estou. É precisamente por isso que me custa.», mostrando como esclarece a atitude de Tomás ao longo da cena.",
+     "referenceAnswer": "Ao longo da cena, Tomás responde com ironia e reticência, o que pode parecer desaprovação da partida da filha. A fala final esclarece essa atitude: ele está contente com o sucesso de Inês, mas é esse mesmo sucesso que implica a separação. Orgulho e dor coexistem, e as respostas evasivas anteriores, como a referência ao rio ou a afirmação de que o afastamento «acontece», exprimem o receio de perder a presença diária da filha.",
+     "wordLimit": {
+      "min": 60,
+      "max": 110
+     },
+     "rubric": {
+      "criteria": [
+       {
+        "id": "interpretacao",
+        "label": "Interpreta a coexistência de contentamento e sofrimento perante a partida de Inês.",
+        "points": 8,
+        "observations": [
+         {
+          "id": "interpretacao-1",
+          "label": "Interpreta a fala como expressão simultânea de contentamento e de sofrimento perante a partida de Inês."
+         },
+         {
+          "id": "interpretacao-2",
+          "label": "Justifica a interpretação através do funcionamento da fala no sentido global da cena."
+         }
+        ]
+       },
+       {
+        "id": "relacao",
+        "label": "Relaciona a fala com a atitude anterior de Tomás.",
+        "points": 5,
+        "observations": [
+         {
+          "id": "relacao-1",
+          "label": "Relaciona a fala com a reticência ou a ironia anteriores de Tomás."
+         },
+         {
+          "id": "relacao-2",
+          "label": "Torna explícito que a fala desfaz a aparência de desaprovação, em vez de apresentar ideias isoladas."
+         }
+        ]
+       }
+      ]
+     },
+     "gradingMode": "rubric-assisted-provisional",
+     "maxPoints": 13,
+     "scoringGuidance": {
+      "strong": "Responde integralmente ao que é pedido, estabelece as relações essenciais e sustenta a leitura com evidência pertinente; a formulação pode diferir da resposta de referência.",
+      "partial": "Identifica a ideia central ou parte da relação pedida, mas deixa por desenvolver uma ligação, um exemplo, uma etapa do raciocínio ou a fundamentação textual.",
+      "insufficient": "Limita-se a resumir/parafrasear, apresenta informação vaga ou irrelevante, contradiz o texto/obra, ou não estabelece a relação solicitada.",
+      "acceptableVariants": [
+       "Aceitar formulações semanticamente equivalentes que demonstrem a mesma compreensão.",
+       "Aceitar outros elementos do texto ou da obra quando forem pertinentes e corretamente relacionados com a interpretação.",
+       "Não exigir palavras-chave, citações literais nem coincidência verbal com a resposta de referência."
+      ],
+      "commonPitfalls": [
+       "Enumerar exemplos sem explicar a sua função na resposta.",
+       "Confundir resumo do conteúdo com interpretação ou análise.",
+       "Apresentar uma conclusão plausível sem a fundamentar no texto, excerto ou obra."
+      ]
+     }
+    },
+    {
+     "id": "PT639-FULL2-G1-Q6",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-voz",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 6,
+     "classificationMode": "best-of-five",
+     "difficultyTarget": 3,
+     "prompt": "A réplica «Ninguém fala nisso. Acontece.» sugere que Tomás",
+     "options": [
+      "receia que a partida leve, sem que ninguém o queira, a um afastamento duradouro.",
+      "acusa a filha de esconder que já decidiu não voltar para casa depois dos estudos.",
+      "considera que a distância entre as duas cidades torna o regresso impossível.",
+      "quer convencer a filha a recusar a vaga, lembrando-lhe tudo aquilo que deixará para trás."
+     ],
+     "answerIndex": 0,
+     "explanation": "Tomás admite que ninguém planeia afastar-se, mas que o afastamento acaba por acontecer: teme uma separação que ninguém deseja. Antes, dissera que é possível «ir e vir», e no fim afirma estar contente.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    }
+   ]
+  },
+  {
+   "passageId": "PT639-FULL2-G1C-001",
+   "year": "12.º",
+   "domain": "educacao-literaria",
+   "title": "Grupo I · Parte C — Mobilização de leitura",
+   "sourceOrigin": "original",
+   "text": "Nesta parte, mobiliza conhecimentos de uma obra estudada no ensino secundário (por exemplo, Os Lusíadas, a Farsa de Inês Pereira, o Sermão de Santo António, Os Maias ou Felizmente Há Luar!). Não é necessário reproduzir citações; valoriza-se a seleção de aspetos pertinentes e a explicação da sua relação com o tema proposto.",
+   "items": [
+    {
+     "id": "PT639-FULL2-G1-Q7",
+     "year": "12.º",
+     "domain": "educacao-literaria",
+     "competencyId": "pt-literatura-temas",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "restricted-response",
+     "cognitive": "raciocinar",
+     "groupItemNumber": 7,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 4,
+     "prompt": "Escreve uma breve exposição sobre a forma como uma obra estudada critica comportamentos ou valores de uma sociedade ou de um grupo social. Identifica a obra escolhida e desenvolve dois aspetos significativos que sustentem a tua leitura.",
+     "referenceAnswer": "Uma resposta adequada identifica inequivocamente uma obra estudada, apresenta uma ideia orientadora sobre o alvo da crítica social e desenvolve dois aspetos pertinentes da obra, por exemplo personagens-tipo, situações ou comentários do narrador ou do sujeito poético. A exposição deve explicar como cada aspeto sustenta a crítica e apresentar introdução, desenvolvimento e conclusão breves.",
+     "wordLimit": {
+      "min": 120,
+      "max": 180
+     },
+     "rubric": {
+      "criteria": [
+       {
+        "id": "obra-tema",
+        "label": "Identifica a obra e formula uma leitura pertinente da crítica social.",
+        "points": 5,
+        "observations": [
+         {
+          "id": "obra-tema-1",
+          "label": "Identifica inequivocamente uma obra estudada e o grupo, sociedade ou comportamento criticado."
+         },
+         {
+          "id": "obra-tema-2",
+          "label": "Formula uma leitura orientadora diretamente relacionada com a crítica a comportamentos ou valores."
+         }
+        ]
+       },
+       {
+        "id": "desenvolvimento",
+        "label": "Desenvolve dois aspetos significativos da obra e relaciona-os com a crítica.",
+        "points": 6,
+        "observations": [
+         {
+          "id": "desenvolvimento-1",
+          "label": "Seleciona dois aspetos efetivamente distintos e pertinentes da obra."
+         },
+         {
+          "id": "desenvolvimento-2",
+          "label": "Explica de que modo cada aspeto sustenta a crítica proposta, sem se limitar ao resumo da ação."
+         }
+        ]
+       },
+       {
+        "id": "organizacao",
+        "label": "Organiza a breve exposição com progressão e clareza.",
+        "points": 2,
+        "observations": [
+         {
+          "id": "organizacao-1",
+          "label": "Organiza a exposição com uma ideia orientadora, desenvolvimento dos aspetos e fecho coerente."
+         }
+        ]
+       }
+      ]
+     },
+     "gradingMode": "rubric-assisted-provisional",
+     "maxPoints": 13,
+     "scoringGuidance": {
+      "strong": "Responde integralmente ao que é pedido, estabelece as relações essenciais e sustenta a leitura com evidência pertinente; a formulação pode diferir da resposta de referência.",
+      "partial": "Identifica a ideia central ou parte da relação pedida, mas deixa por desenvolver uma ligação, um exemplo, uma etapa do raciocínio ou a fundamentação textual.",
+      "insufficient": "Limita-se a resumir/parafrasear, apresenta informação vaga ou irrelevante, contradiz o texto/obra, ou não estabelece a relação solicitada.",
+      "acceptableVariants": [
+       "Aceitar formulações semanticamente equivalentes que demonstrem a mesma compreensão.",
+       "Aceitar outros elementos do texto ou da obra quando forem pertinentes e corretamente relacionados com a interpretação.",
+       "Não exigir palavras-chave, citações literais nem coincidência verbal com a resposta de referência."
+      ],
+      "commonPitfalls": [
+       "Enumerar exemplos sem explicar a sua função na resposta.",
+       "Confundir resumo do conteúdo com interpretação ou análise.",
+       "Apresentar uma conclusão plausível sem a fundamentar no texto, excerto ou obra."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "passageId": "PT639-FULL2-G2-001",
+   "year": "12.º",
+   "domain": "leitura",
+   "title": "Grupo II — Consertar",
+   "sourceOrigin": "original",
+   "text": "Durante gerações, consertar foi um gesto banal. Cosiam-se bainhas, trocavam-se peças, levava-se o rádio ao técnico do bairro. Hoje, muitos objetos são concebidos de modo que a reparação se torne difícil ou mais cara do que a compra de um novo. O resultado não se mede apenas em resíduos: perde-se também um tipo de conhecimento que passava de mão em mão.\nQuem repara um objeto é obrigado a compreendê-lo. Antes de trocar a peça avariada, tem de perceber como ela se articula com as restantes e por que razão deixou de funcionar. Esse trabalho paciente ensina uma forma de atenção que a substituição imediata dispensa. Não admira, por isso, que em várias cidades tenham surgido oficinas comunitárias, onde voluntários ajudam desconhecidos a recuperar torradeiras, bicicletas ou candeeiros.\nSeria ingénuo, contudo, transformar a reparação num dever absoluto. Há aparelhos que gastam tanta energia que mantê-los em uso é pior do que substituí-los. A questão não é, pois, conservar tudo, mas recusar que o descartável se torne a regra. Um objeto que se pode abrir é também um convite a perguntar como funciona o mundo.",
+   "items": [
+    {
+     "id": "PT639-FULL2-G2-Q1",
+     "year": "12.º",
+     "domain": "leitura",
+     "competencyId": "pt-leitura-organizacao",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 1,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 3,
+     "prompt": "Ao longo dos três parágrafos, o texto",
+     "options": [
+      "evoca com nostalgia o passado, condena o consumo atual e recusa qualquer exceção à reparação.",
+      "descreve oficinas comunitárias, critica os fabricantes e propõe uma lei que obrigue a reparar.",
+      "constata uma mudança de hábitos, defende o valor formativo da reparação e delimita essa defesa.",
+      "apresenta dados sobre resíduos, compara hábitos de várias cidades e conclui sobre o gasto de energia."
+     ],
+     "answerIndex": 2,
+     "explanation": "O primeiro parágrafo constata que consertar deixou de ser comum; o segundo defende que reparar obriga a compreender e ensina atenção; o terceiro limita a tese, admitindo que nem tudo deve ser conservado.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    },
+    {
+     "id": "PT639-FULL2-G2-Q2",
+     "year": "12.º",
+     "domain": "leitura",
+     "competencyId": "pt-leitura-inferencia",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 2,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 2,
+     "prompt": "Segundo o autor, reparar um objeto tem valor formativo porque",
+     "options": [
+      "permite poupar dinheiro, já que reparar fica sempre mais barato do que comprar.",
+      "garante que os objetos reparados duram mais tempo do que os objetos novos.",
+      "substitui a aprendizagem da escola por um saber transmitido nas oficinas.",
+      "obriga a compreender o funcionamento do objeto antes de intervir nele."
+     ],
+     "answerIndex": 3,
+     "explanation": "O segundo parágrafo afirma que quem repara «é obrigado a compreender» o objeto. O texto diz até que reparar pode ser mais caro do que comprar, e nada afirma sobre a duração dos objetos ou sobre a escola.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    },
+    {
+     "id": "PT639-FULL2-G2-Q3",
+     "year": "12.º",
+     "domain": "gramatica",
+     "competencyId": "pt-gramatica-oracoes",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 3,
+     "classificationMode": "best-of-five",
+     "difficultyTarget": 3,
+     "prompt": "Na frase «Antes de trocar a peça avariada, tem de perceber como ela se articula com as restantes», a oração «como ela se articula com as restantes» classifica-se como",
+     "options": [
+      "subordinada adverbial comparativa.",
+      "subordinada substantiva completiva.",
+      "subordinada adjetiva relativa restritiva.",
+      "subordinada adverbial temporal."
+     ],
+     "answerIndex": 1,
+     "explanation": "É uma interrogativa indireta que completa o sentido de «perceber» (perceber o quê?); funciona como complemento direto do verbo e é, por isso, uma subordinada substantiva completiva.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    },
+    {
+     "id": "PT639-FULL2-G2-Q4",
+     "year": "12.º",
+     "domain": "gramatica",
+     "competencyId": "pt-gramatica-sintaxe",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 4,
+     "classificationMode": "best-of-five",
+     "difficultyTarget": 3,
+     "prompt": "Em «voluntários ajudam desconhecidos a recuperar torradeiras, bicicletas ou candeeiros», o constituinte «a recuperar torradeiras, bicicletas ou candeeiros» desempenha a função sintática de",
+     "options": [
+      "complemento direto.",
+      "complemento indireto.",
+      "modificador do grupo verbal.",
+      "complemento oblíquo."
+     ],
+     "answerIndex": 3,
+     "explanation": "O verbo «ajudar» seleciona um complemento direto («desconhecidos») e um complemento introduzido pela preposição «a», que é complemento oblíquo.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    },
+    {
+     "id": "PT639-FULL2-G2-Q5",
+     "year": "12.º",
+     "domain": "gramatica",
+     "competencyId": "pt-gramatica-morfologia-semantica",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 5,
+     "classificationMode": "best-of-five",
+     "difficultyTarget": 2,
+     "prompt": "Em «Não admira, por isso, que em várias cidades tenham surgido oficinas comunitárias», a forma verbal «tenham surgido» encontra-se no",
+     "options": [
+      "pretérito perfeito composto do conjuntivo.",
+      "pretérito mais-que-perfeito composto do conjuntivo.",
+      "pretérito perfeito composto do indicativo.",
+      "futuro composto do conjuntivo."
+     ],
+     "answerIndex": 0,
+     "explanation": "«Tenham» é o presente do conjuntivo do auxiliar «ter»; com o particípio «surgido», forma o pretérito perfeito composto do conjuntivo.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    },
+    {
+     "id": "PT639-FULL2-G2-Q6",
+     "year": "12.º",
+     "domain": "leitura",
+     "competencyId": "pt-leitura-coesao",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 6,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 2,
+     "prompt": "No primeiro período do terceiro parágrafo, o conector «contudo» introduz",
+     "options": [
+      "uma consequência da existência de oficinas comunitárias.",
+      "uma restrição à defesa da reparação feita antes.",
+      "um exemplo que confirma o que se disse antes.",
+      "uma explicação para a perda de conhecimento técnico."
+     ],
+     "answerIndex": 1,
+     "explanation": "«Contudo» tem valor de contraste: depois de defender a reparação, o autor admite que seria ingénuo torná-la um dever absoluto.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    },
+    {
+     "id": "PT639-FULL2-G2-Q7",
+     "year": "12.º",
+     "domain": "leitura",
+     "competencyId": "pt-leitura-inferencia",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "multiple-choice",
+     "cognitive": "interpretar",
+     "groupItemNumber": 7,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 3,
+     "prompt": "A frase final do texto sugere que reparar",
+     "options": [
+      "só faz sentido quando o objeto tem valor afetivo para quem o possui.",
+      "é uma atividade reservada a quem tem formação técnica especializada.",
+      "desperta a curiosidade sobre o modo como as coisas funcionam.",
+      "deveria ser ensinado nas escolas como uma disciplina obrigatória."
+     ],
+     "answerIndex": 2,
+     "explanation": "Um objeto que se pode abrir é «um convite a perguntar como funciona o mundo»: reparar estimula a curiosidade sobre o modo como as coisas funcionam. O texto mostra até voluntários a ajudar desconhecidos, o que contraria a ideia de uma atividade reservada a especialistas.",
+     "gradingMode": "deterministic",
+     "maxPoints": 13
+    }
+   ]
+  },
+  {
+   "passageId": "PT639-FULL2-G3-001",
+   "year": "12.º",
+   "domain": "escrita",
+   "title": "Grupo III — Produção escrita",
+   "sourceOrigin": "original",
+   "text": "Num tempo em que quase todas as respostas podem ser encontradas em segundos, há quem defenda que a escola deveria ensinar menos a dar respostas certas e mais a formular boas perguntas.",
+   "items": [
+    {
+     "id": "PT639-FULL2-G3-Q1",
+     "year": "12.º",
+     "domain": "escrita",
+     "competencyId": "pt-escrita-opiniao",
+     "sourceOrigin": "original",
+     "reviewStatus": "prototype",
+     "responseType": "extended-writing",
+     "cognitive": "criar",
+     "groupItemNumber": 1,
+     "classificationMode": "mandatory",
+     "difficultyTarget": 4,
+     "prompt": "Escreve um texto de opinião bem estruturado, com 200 a 350 palavras, em que defendas um ponto de vista sobre a seguinte questão: deve a escola dar mais importância a ensinar a formular perguntas do que a ensinar respostas? Apresenta, pelo menos, dois argumentos e exemplos pertinentes.",
+     "referenceAnswer": "Uma resposta adequada toma uma posição clara sobre a questão — a favor, contra ou com uma posição matizada e assumida —, desenvolve pelo menos dois argumentos distintos, concretiza-os com exemplos pertinentes (da escola, da ciência, do quotidiano ou da cultura), organiza introdução, desenvolvimento e conclusão e mantém coesão e correção linguística.",
+     "wordLimit": {
+      "min": 200,
+      "max": 350
+     },
+     "rubric": {
+      "criteria": [
+       {
+        "id": "genero-formato",
+        "label": "Respeita o género/formato pedido, explicita um ponto de vista e desenvolve a estrutura argumentativa solicitada.",
+        "points": 10,
+        "observations": [
+         {
+          "id": "genero-formato-1",
+          "label": "Assume inequivocamente uma posição sobre a questão e mantém o texto dentro do género de opinião."
+         },
+         {
+          "id": "genero-formato-2",
+          "label": "Respeita a extensão e apresenta uma estrutura argumentativa reconhecível."
+         }
+        ]
+       },
+       {
+        "id": "tema-pertinencia",
+        "label": "Trata o tema sem desvios relevantes, mobilizando argumentos e exemplos diversificados e pertinentes.",
+        "points": 10,
+        "observations": [
+         {
+          "id": "tema-pertinencia-1",
+          "label": "Desenvolve dois argumentos distintos diretamente relacionados com perguntas e respostas na escola."
+         },
+         {
+          "id": "tema-pertinencia-2",
+          "label": "Usa exemplos concretos que sustentam os argumentos, em vez de apenas os ilustrar superficialmente."
+         }
+        ]
+       },
+       {
+        "id": "organizacao-coesao",
+        "label": "Organiza o texto com progressão coerente e usa adequadamente mecanismos de coesão textual.",
+        "points": 10,
+        "observations": [
+         {
+          "id": "organizacao-coesao-1",
+          "label": "Faz progredir as ideias entre introdução, desenvolvimento e conclusão sem repetições circulares."
+         },
+         {
+          "id": "organizacao-coesao-2",
+          "label": "Usa mecanismos de coesão adequados para ligar argumentos, exemplos e conclusão."
+         }
+        ]
+       },
+       {
+        "id": "correcao-linguistica",
+        "label": "Mantém correção sintática, lexical, ortográfica e de pontuação ao longo do texto.",
+        "points": 14,
+        "observations": [
+         {
+          "id": "correcao-linguistica-1",
+          "label": "Constrói frases sintaticamente corretas e claras, com vocabulário adequado e preciso."
+         },
+         {
+          "id": "correcao-linguistica-2",
+          "label": "Mantém ortografia e pontuação suficientemente corretas para não perturbar a leitura nem o sentido."
+         }
+        ]
+       }
+      ]
+     },
+     "gradingMode": "rubric-assisted-provisional",
+     "maxPoints": 44,
+     "scoringGuidance": {
+      "strong": "Assume uma posição clara (a favor, contra ou matizada), sustenta-a com dois argumentos distintos e exemplos concretos, e organiza o texto com coesão e correção; a posição escolhida não é, em si, valorizada nem penalizada.",
+      "partial": "Assume uma posição, mas desenvolve apenas um argumento, usa exemplos genéricos ou deixa a estrutura argumentativa pouco clara.",
+      "insufficient": "Não assume posição, desvia-se da questão (por exemplo, fala da escola em geral), não apresenta argumentos ou fica muito aquém da extensão pedida.",
+      "acceptableVariants": [
+       "Aceitar posições a favor, contra ou matizadas, desde que assumidas e fundamentadas.",
+       "Aceitar exemplos da experiência escolar, da ciência, da história, da cultura ou do quotidiano quando forem pertinentes.",
+       "Não exigir palavras-chave nem coincidência com a resposta de referência; avaliar formulações semanticamente equivalentes."
+      ],
+      "commonPitfalls": [
+       "Responder sim ou não sem desenvolver argumentos distintos.",
+       "Apresentar exemplos que repetem o argumento sem o sustentar.",
+       "Escrever um texto expositivo sobre a escola sem tomar posição sobre a questão."
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
