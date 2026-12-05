@@ -1,14 +1,13 @@
 import {loadAllSessionDrafts} from "./sessionLanes.js";
 import {pendingPhysicsChemistryExam} from "./physicsChemistryExamDraft.js";
-import {hasMathFullExamDraft} from "./mathFullExamDraft.js";
-const MATH_FULL_EXAM_DRAFT_ID="mat-635-sim-1";
+import {pendingMathFullExamId} from "./mathFullExamDraft.js";
 
 // Incoming progress must never replace the local attempt or its academic baseline.
 export function hasPendingAssessment(state){
   if(Object.values(state?.subjectProgress||{}).some(row=>row?.lastPosition))return true;
   if(state?.subjectSettings?.portuguese?.miniExamDraft)return true;
   const math=loadAllSessionDrafts(state?.betaMode||"internal");
-  return math.error||math.drafts.length>0||hasMathFullExamDraft(MATH_FULL_EXAM_DRAFT_ID)||!!pendingPhysicsChemistryExam();
+  return math.error||math.drafts.length>0||!!pendingMathFullExamId()||!!pendingPhysicsChemistryExam();
 }
 
 export function preservePendingAssessment(current,incoming){
@@ -37,7 +36,7 @@ export function describePendingAssessment(state){
   }
   const math=loadAllSessionDrafts(state?.betaMode||"internal");
   if(math.drafts.length>0)return describe("math-a",math.drafts[0]?.kind);
-  if(hasMathFullExamDraft(MATH_FULL_EXAM_DRAFT_ID))return describe("math-a","full_exam");
+  if(pendingMathFullExamId())return describe("math-a","full_exam");
   const fqa=pendingPhysicsChemistryExam();
   if(fqa&&!fqa.error)return describe("physics-chemistry-a",fqa.examId==="fqa-full-715"?"full_exam":"mini_exam");
   return null;

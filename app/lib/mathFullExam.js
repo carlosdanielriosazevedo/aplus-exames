@@ -11,16 +11,16 @@ export function mathFullExamRows(blueprint=MATH_FULL_EXAM_BLUEPRINT){
   return [...blueprint.mandatoryItems,...blueprint.optionalItems];
 }
 
-export function gradeMathFullExam(rows,answers={}){
+export function gradeMathFullExam(rows,answers={},optionalCounted=4){
   const graded=rows.map(item=>{
     const grade=gradeResponse(item,answers[item.id]);
     return {item,grade,points:mathFullExamItemPoints(item,grade)};
   });
-  return {graded,score:mathFullExamScore(graded)};
+  return {graded,score:mathFullExamScore(graded,optionalCounted)};
 }
 
-export function applyMathFullExam(state,{rows,answers={},startedAt,finishedAt=Date.now(),sessionId}){
-  const {graded,score}=gradeMathFullExam(rows,answers);
+export function applyMathFullExam(state,{blueprint=MATH_FULL_EXAM_BLUEPRINT,rows,answers={},startedAt,finishedAt=Date.now(),sessionId}){
+  const {graded,score}=gradeMathFullExam(rows,answers,blueprint.optionalCounted);
   const scores={...(state.scores||{})};
   const before={};
   for(const {item,grade} of graded){
@@ -36,15 +36,15 @@ export function applyMathFullExam(state,{rows,answers={},startedAt,finishedAt=Da
     id:"full-"+finishedAt,
     completionId:sessionId||null,
     type:"full",
-    examId:MATH_FULL_EXAM_BLUEPRINT.id,
-    label:MATH_FULL_EXAM_BLUEPRINT.label,
+    examId:blueprint.id,
+    label:blueprint.label,
     at:finishedAt,
     elapsedSeconds:Math.max(1,Math.round((finishedAt-(startedAt||finishedAt))/1000)),
     questionIds:rows.map(item=>item.id),
     answers,
     itemPoints:graded.map(row=>({questionId:row.item.id,points:row.points,examPoints:row.item.examPoints,status:row.grade.status})),
     earnedPoints:score.total,
-    maxPoints:200,
+    maxPoints:blueprint.totalPoints||200,
     mandatoryScore:score.mandatoryScore,
     optionalScore:score.optionalScore,
     countedOptionalIds:score.countedOptionalIds,

@@ -6,7 +6,8 @@
 // (tests/unit/mathFullExam.test.mjs confirma cada resposta com cálculo independente).
 import {questionById} from "../lib/engine.js";
 
-const step=(id,label,type,points,expected)=>({id,label,type,points,...expected});
+export const mathFullExamStep=(id,label,type,points,expected)=>({id,label,type,points,...expected});
+const step=mathFullExamStep;
 const base={contexts:["full_exam"],reviewStatus:"prototype",origin:"math_full_exam_v1",cognitive:"Raciocínio"};
 
 export const MATH_FULL_EXAM_CONSTRUCTED=[
@@ -155,11 +156,30 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
   }
 ];
 
-const constructedById=Object.fromEntries(MATH_FULL_EXAM_CONSTRUCTED.map(item=>[item.id,item]));
-function examItem(id){
-  const item=constructedById[id]||questionById(id);
-  if(!item)throw new Error("Math full exam references missing item: "+id);
-  return item;
+// Monta um modelo: [id, pontos] de itens próprios (por etapas) ou do banco
+// (escolha múltipla, contexto «exam», nível 4). A estrutura é a mesma em todos os modelos.
+export function buildMathFullExamBlueprint({id,label,constructed,mandatory,optional}){
+  const constructedById=Object.fromEntries(constructed.map(item=>[item.id,item]));
+  const examItem=itemId=>{
+    const item=constructedById[itemId]||questionById(itemId);
+    if(!item)throw new Error("Math full exam references missing item: "+itemId);
+    return item;
+  };
+  const rows=(source,section)=>source.map(([itemId,examPoints],index)=>({...examItem(itemId),examPoints,examSection:section,examOrder:index+1}));
+  return {
+    id,
+    label,
+    status:"editorial-prototype",
+    officialStructureReference:"Prova 635 · estrutura geral",
+    durationMinutes:150,
+    toleranceMinutes:30,
+    totalPoints:200,
+    mandatoryItems:rows(mandatory,"mandatory"),
+    optionalItems:rows(optional,"optional"),
+    optionalCounted:4,
+    scoringNote:"Contam os 12 itens obrigatórios e, dos 6 itens opcionais, os 4 com melhor pontuação.",
+    originality:"Conteúdo original APProva+; estrutura geral inspirada na prova 635, sem reprodução de itens oficiais."
+  };
 }
 
 // [id, pontos]. Os itens de escolha múltipla vêm do banco (contexto «exam», nível 4).
@@ -173,25 +193,14 @@ const optional=[
   ["MFE1-11TRIG-EQUACAO",10],["EX-VN12MAT-PRD-037",10],["MFE1-12FCD-TANGENTE",10]
 ];
 
-function rows(source,section){
-  return source.map(([id,examPoints],index)=>({...examItem(id),examPoints,examSection:section,examOrder:index+1}));
-}
-
 export const MATH_FULL_EXAM_ID="mat-635-sim-1";
-export const MATH_FULL_EXAM_BLUEPRINT={
+export const MATH_FULL_EXAM_BLUEPRINT=buildMathFullExamBlueprint({
   id:MATH_FULL_EXAM_ID,
   label:"Exame Completo · Modelo 1",
-  status:"editorial-prototype",
-  officialStructureReference:"Prova 635 · estrutura geral",
-  durationMinutes:150,
-  toleranceMinutes:30,
-  totalPoints:200,
-  mandatoryItems:rows(mandatory,"mandatory"),
-  optionalItems:rows(optional,"optional"),
-  optionalCounted:4,
-  scoringNote:"Contam os 12 itens obrigatórios e, dos 6 itens opcionais, os 4 com melhor pontuação.",
-  originality:"Conteúdo original APProva+; estrutura geral inspirada na prova 635, sem reprodução de itens oficiais."
-};
+  constructed:MATH_FULL_EXAM_CONSTRUCTED,
+  mandatory,
+  optional
+});
 
 // Pontos de um item na escala do exame: escolha múltipla tudo ou nada;
 // construção proporcional aos pontos confirmados por etapas.
@@ -201,11 +210,11 @@ export function mathFullExamItemPoints(item,grade){
   return Math.round((Number(grade.points)||0)/max*item.examPoints*10)/10;
 }
 
-export function mathFullExamScore(rowsWithPoints){
+export function mathFullExamScore(rowsWithPoints,optionalCounted=4){
   const mandatoryRows=rowsWithPoints.filter(row=>row.item.examSection==="mandatory");
   const optionalRows=rowsWithPoints.filter(row=>row.item.examSection==="optional");
   const mandatoryScore=mandatoryRows.reduce((sum,row)=>sum+row.points,0);
-  const counted=[...optionalRows].sort((a,b)=>b.points-a.points).slice(0,MATH_FULL_EXAM_BLUEPRINT.optionalCounted);
+  const counted=[...optionalRows].sort((a,b)=>b.points-a.points).slice(0,optionalCounted);
   const optionalScore=counted.reduce((sum,row)=>sum+row.points,0);
   const total=Math.round(Math.min(200,mandatoryScore+optionalScore)*10)/10;
   return {mandatoryScore:Math.round(mandatoryScore*10)/10,optionalScore:Math.round(optionalScore*10)/10,total,countedOptionalIds:counted.map(row=>row.item.id)};
