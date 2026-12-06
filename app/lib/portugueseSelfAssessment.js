@@ -5,7 +5,8 @@ export const PORTUGUESE_CRITERION_LEVELS=[
 ];
 
 // Compatibility alias while persisted v1/v2 Portuguese drafts still use the historic field names.
-// Runtime authority is automatic: these levels describe the app's criterion assessment, not student self-scoring.
+// Desde 2026-12-06 (decisão do product owner), é o aluno quem escolhe estes níveis na
+// autoavaliação das respostas abertas. Não são pontos: a app não dá nota a estas respostas.
 export const PORTUGUESE_SELF_ASSESSMENT_LEVELS=PORTUGUESE_CRITERION_LEVELS;
 
 const STATUS_RANK={"not-yet":0,partial:1,met:2};
@@ -14,8 +15,8 @@ const STATUS_LABEL={"not-yet":"Não demonstrado",partial:"Parcial",met:"Cumprido
 export function criterionFeedback({criterion,status,evidence}){
   const label=String(criterion?.label||"").trim();
   const text=String(evidence||"").trim();
-  if(!status)return {kind:"pending",title:"Ainda por confirmar",message:`O Apronso ainda não conseguiu confirmar este critério${label?`: ${label}`:""}. Revê a resposta de referência e verifica que elemento precisa de ficar explícito.`};
-  if(status==="met")return {kind:"positive",title:"Critério cumprido",message:text?"A tua resposta contém evidência clara para este critério.":"O corretor identificou este critério como cumprido na resposta submetida."};
+  if(!status)return {kind:"pending",title:"Por avaliar",message:`Compara a tua resposta com este critério${label?`: ${label}`:""}. Escolhe o nível que a resposta mostra, e não o que querias dizer.`};
+  if(status==="met")return {kind:"positive",title:"Critério cumprido",message:text?"A tua resposta contém evidência clara para este critério.":"Consideraste o critério cumprido. Confirma na resposta de referência que o elemento pedido está explícito na tua resposta."};
   if(status==="partial")return {kind:"warning",title:"Critério parcialmente cumprido",message:text?"Há evidência relevante na tua resposta, mas falta completar, tornar mais explícito ou fundamentar melhor este ponto.":"A resposta contém parte do que o critério exige, mas ainda não o demonstra integralmente."};
   return {kind:"attention",title:"Critério não demonstrado",message:"A resposta submetida não contém evidência suficiente para este critério. Compara-a com a resposta de referência e identifica concretamente o elemento em falta."};
 }

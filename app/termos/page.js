@@ -20,6 +20,7 @@ export default function TermsPage(){
         <h2>Resultados e correções</h2>
         <p>Diagnósticos, estimativas de domínio, feedback automático, classificações e outras indicações da aplicação destinam-se a apoiar o estudo. Não substituem a classificação oficial de uma prova, a avaliação de um professor ou uma decisão escolar.</p>
         <p>Durante a beta, a correção de respostas abertas deve ser entendida como correção automática em validação contínua. A APProva+ procura decidir apenas quando existe evidência suficiente e pode apresentar uma resposta como provisória ou abster-se de uma decisão definitiva quando a confiança não é adequada.</p>
+        <p>Em Português, as respostas abertas não são corrigidas automaticamente: o aluno compara a sua resposta com a grelha de critérios e a aplicação não lhes atribui nota.</p>
       </section>
 
       <section style={section}>

@@ -97,7 +97,16 @@ O corretor mede a proximidade à linguagem da grelha e da orientação, e não a
 | G1-Q4 | 5,7/13 | 2,6/13 | 13/13 |
 | G1-Q5 | 4,8/13 | 4,8/13 | 13/13 |
 
-**Decisão do product owner (2026-12-06):** desligar a correção automática das respostas abertas e deixar a grelha com a autoavaliação. Por estar implementado: todas as respostas abertas de Português (restritas e extensas), nas missões, nos treinos e nos exames.
+**Decisão do product owner (2026-12-06):** desligar a correção automática das respostas abertas e deixar a grelha com a autoavaliação. Âmbito: todas as respostas abertas de Português (restritas e extensas), nas missões, nos treinos e nos exames.
+
+**Implementado (2026-12-06):**
+
+- `PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING=false` em `app/lib/portugueseEngine.js`. A app usa `gradePortugueseStudentResponse`, que só corrige escolha múltipla e resposta curta. As respostas abertas ficam à espera da autoavaliação: sem pontos, sem feedback automático.
+- Missões e treino: o aluno assinala cada observação da grelha («Encontro claramente», «Encontro em parte», «Não encontro», «Não tenho a certeza»), com a ajuda «Conta como evidência / Não chega». Só depois vê a resposta de referência.
+- Mini-exames e Exames Completos: na revisão, o aluno escolhe um nível por critério («Cumprido», «Parcial», «Não demonstrado»). A resposta continua fechada. Os níveis pré-preenchidos pela correção automática em rascunhos antigos são descartados.
+- Evidência: os níveis do aluno continuam a orientar as próximas missões, como antes da correção automática. Não entram no Domínio, que só usa respostas objetivas. Não alimentam a memória de erros, porque essas mensagens afirmam perdas de pontos.
+- O corretor automático continua no código para auditorias e calibração. Com consentimento do aluno, a sua correção continua a ser registada neste dispositivo, sem lhe ser mostrada.
+- Limitação: cada resposta aberta de uma missão pede 6 a 9 verificações. É o fluxo que já existia antes da correção automática, mas pesa numa missão de 3 a 5 minutos. Se pesar demasiado, a alternativa é avaliar por critério (2 a 3 decisões), como nos exames.
 
 ## Verificação nas fontes oficiais (2026-12-06)
 

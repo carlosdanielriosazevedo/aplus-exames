@@ -18,7 +18,7 @@ const checks=[
   ["Matemática A only permits exam edits before delivery",math.includes("Podes voltar atrás e alterar respostas antes de entregar")],
   ["Português locks choices, short answers and open answers after feedback",(pt.match(/disabled=\{!!feedback\}/g)||[]).length>=3],
   ["Português no longer exposes response rewrite actions",!forbidden.some(label=>pt.includes(label))],
-  ["Português exam review is explicitly read-only",ptExam.includes("Resposta submetida e fechada")&&ptExam.includes("Esta tentativa não pode ser alterada depois de veres a avaliação.")],
+  ["Português exam review is explicitly read-only",ptExam.includes("Resposta submetida e fechada")&&ptExam.includes("A resposta já não pode ser alterada.")],
   ["Português exam review has no rewrite action",!forbidden.some(label=>ptExam.includes(label))],
   ["FQ A locks response editors after feedback",(fq.match(/disabled=\{!!feedback\}/g)||[]).length>=3],
   ["FQ A no longer exposes improve-response action",!fq.includes("reviseOpenResponse")&&!forbidden.some(label=>fq.includes(label))],

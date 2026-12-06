@@ -9,10 +9,12 @@ const fqExam=fs.readFileSync(new URL("../app/components/PhysicsChemistryExam.js"
 
 const checks=[
   ["shared explanatory feedback helper exists",grader.includes("automaticFeedbackForCriteria")&&grader.includes("strengths")&&grader.includes("gaps")],
-  ["Portuguese mission shows strengths and gaps",pt.includes("O que fizeste bem")&&pt.includes("O que falta melhorar")],
+  // Português (2026-12-06): sem correção automática nas respostas abertas; o aluno
+  // compara a resposta com a grelha e recebe orientação por observação.
+  ["Portuguese mission guides self-assessment by observation",pt.includes("gradePortugueseStudentResponse")&&pt.includes("Conta como evidência")&&pt.includes("Não chega")],
   ["FQ A mission shows strengths and gaps",fq.includes("O que fizeste bem")&&fq.includes("O que falta melhorar")],
   ["FQ A mission keeps explanatory feedback without post-correction rewriting",fq.includes("O que fizeste bem")&&fq.includes("O que falta melhorar")&&!fq.includes("Melhorar resposta")&&!fq.includes("reviseOpenResponse")],
-  ["Portuguese exam review explains open answers",ptx.includes("automaticResult?.feedbackSummary")&&ptx.includes("O que faltou")],
+  ["Portuguese exam review explains open answers",ptx.includes("criterionFeedback")&&ptx.includes("Como distinguir uma resposta forte de uma resposta parcial")],
   ["FQ A mini-exam review explains open answers",fqMini.includes("result.feedbackSummary")&&fqMini.includes("O que faltou")],
   ["FQ A full-exam review explains open answers",fqExam.includes("result.feedbackSummary")&&fqExam.includes("O que faltou")]
 ];

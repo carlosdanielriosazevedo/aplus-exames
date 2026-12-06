@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import {criterionFeedback,selfAssessmentSummary,snapshotSelfAssessment,selfAssessmentProgress,PORTUGUESE_CRITERION_LEVELS,PORTUGUESE_SELF_ASSESSMENT_LEVELS} from "../app/lib/portugueseSelfAssessment.js";
 
-// Historic IDs remain stable so saved drafts can be resumed, but their runtime meaning is automatic criterion assessment.
+// Historic IDs remain stable so saved drafts can be resumed. Desde 2026-12-06 (decisão do
+// product owner), estes níveis voltaram a ser escolhidos pelo aluno, sem pontos.
 assert.deepEqual(PORTUGUESE_CRITERION_LEVELS.map(level=>level.id),["met","partial","not-yet"],"os três estados internos devem permanecer estáveis para compatibilidade");
 assert.equal(PORTUGUESE_SELF_ASSESSMENT_LEVELS,PORTUGUESE_CRITERION_LEVELS,"o nome histórico deve ser apenas um alias de compatibilidade");
-assert.deepEqual(PORTUGUESE_CRITERION_LEVELS.map(level=>level.label),["Cumprido","Parcial","Não demonstrado"],"a UI deve usar linguagem de avaliação automática e não de autoatribuição do aluno");
+assert.deepEqual(PORTUGUESE_CRITERION_LEVELS.map(level=>level.label),["Cumprido","Parcial","Não demonstrado"],"os níveis descrevem o que a resposta mostra, e não uma nota");
 
 const criterion={id:"conteudo",label:"Explica a progressão entre a situação inicial, a intervenção e a conclusão.",points:9};
 const pending=criterionFeedback({criterion});
@@ -14,10 +15,11 @@ const partial=criterionFeedback({criterion,status:"partial",evidence:"Identifiqu
 const missing=criterionFeedback({criterion,status:"not-yet",evidence:""});
 
 assert.equal(pending.kind,"pending");
-assert.match(pending.message,/Apronso ainda não conseguiu confirmar/u,"estado pendente deve ser assumido como incerteza do corretor");
+assert.match(pending.title,/Por avaliar/u,"estado pendente deve pedir a avaliação do aluno");
+assert.match(pending.message,/Escolhe o nível que a resposta mostra/u,"estado pendente deve explicar o que escolher");
 assert.equal(metWithoutEvidence.kind,"positive");
-assert.match(metWithoutEvidence.message,/corretor identificou este critério como cumprido/u,"critério cumprido deve ser atribuído pelo corretor");
-assert.match(metWithEvidence.message,/evidência clara/u,"evidência encontrada deve ser valorizada sem pedir autoavaliação");
+assert.match(metWithoutEvidence.message,/Consideraste o critério cumprido/u,"critério cumprido deve ser atribuído ao aluno, e não a um corretor");
+assert.match(metWithEvidence.message,/evidência clara/u,"evidência indicada deve ser valorizada");
 assert.equal(partial.kind,"warning");
 assert.match(partial.message,/falta completar/u,"cumprimento parcial deve explicar que ainda falta conteúdo");
 assert.equal(missing.kind,"attention");
@@ -62,9 +64,9 @@ assert.equal(stricter.reconsidered[0].id,"conteudo");
 
 for(const feedback of [pending,metWithoutEvidence,metWithEvidence,partial,missing]){
   const text=`${feedback.title} ${feedback.message}`;
-  assert.doesNotMatch(text,/autoavalia|assinalaste|marcaste/iu,"feedback atual não pode devolver a classificação ao aluno");
+  assert.doesNotMatch(text,/corretor|a app (identificou|detetou)|pontos/iu,"o feedback não pode atribuir à app uma correção que ela já não faz");
   assert.doesNotMatch(text,/(^|[\s:;,.!?])Cumpri([\s:;,.!?]|$)/iu,"o antigo rótulo de autoavaliação «Cumpri» não pode reaparecer");
   assert.doesNotMatch(text,/(^|[\s:;,.!?])Ainda não([\s:;,.!?]|$)/u,"o antigo rótulo isolado «Ainda não» não pode reaparecer como estado de avaliação");
 }
 
-console.log("✓ avaliação automática Português: estados compatíveis · linguagem do corretor · evidência por critério · histórico determinístico · zero autoatribuição pelo aluno");
+console.log("✓ autoavaliação Português: estados compatíveis · níveis escolhidos pelo aluno · sem pontos · histórico determinístico");

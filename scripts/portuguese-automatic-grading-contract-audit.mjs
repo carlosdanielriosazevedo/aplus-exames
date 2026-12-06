@@ -2,40 +2,50 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 
 const component=readFileSync(new URL("../app/components/PortuguesePassageMiniExam.js",import.meta.url),"utf8");
+const subject=readFileSync(new URL("../app/components/PortugueseSubject.js",import.meta.url),"utf8");
 const engine=readFileSync(new URL("../app/lib/portugueseEngine.js",import.meta.url),"utf8");
 const draft=readFileSync(new URL("../app/lib/portugueseMiniExamDraft.js",import.meta.url),"utf8");
 
-// Current product contract: the app grades, the student does not award their own points.
-assert.match(component,/gradePortugueseResponse\(row,value\)/u,"Português deve usar o corretor automático nas respostas abertas");
-assert.match(component,/Avaliação automática por critérios/u,"a revisão deve identificar explicitamente a avaliação automática");
-assert.match(component,/ptx-criterion-levels is-locked/u,"os critérios apresentados na revisão devem estar bloqueados");
-assert.match(component,/Resposta submetida e fechada/u,"a tentativa deve ficar fechada depois da entrega");
-assert.match(component,/Esta tentativa não pode ser alterada depois de veres a avaliação/u,"a regra de bloqueio deve ser explicada ao aluno");
-assert.match(component,/classificação mantém-se provisória/u,"incerteza do corretor deve ser comunicada como resultado provisório");
+// Contrato desde 2026-12-06 (decisão do product owner): a correção automática das
+// respostas abertas de Português está desligada. Medida contra respostas escritas para
+// o efeito, errava mesmo em respostas curtas. O aluno compara a resposta com a grelha
+// e escolhe um nível por critério; a app não atribui pontos a estas respostas.
+assert.match(engine,/export const PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING=false;/u,"a correção automática das respostas abertas de Português deve estar desligada");
+assert.match(engine,/export function gradePortugueseStudentResponse\(/u,"a app deve ter um ponto de entrada que respeita a decisão");
+assert.match(subject,/gradePortugueseStudentResponse\(item,answer\)/u,"missões e treino devem usar a autoavaliação nas respostas abertas");
+assert.doesNotMatch(component,/gradePortugueseResponse\(/u,"os exames de Português não podem voltar a usar a correção automática");
+assert.match(component,/portugueseCriterionLevelResult\(row,value,selfAssessment\[row\.id\]\)/u,"o resultado das respostas abertas deve vir da autoavaliação do aluno");
+assert.match(component,/Autoavaliação por critérios/u,"a revisão deve identificar a autoavaliação");
+assert.match(component,/onClick=\{\(\)=>updateCriterion\(row,criterion\.id,\{status:level\.id,source:"student"\}\)\}/u,"o aluno deve escolher o nível de cada critério");
+assert.match(component,/studentAssessmentOnly\(initialDraft\?\.selfAssessment\)/u,"níveis pré-preenchidos pela antiga correção automática devem ser descartados");
+assert.doesNotMatch(component,/source:"automatic"/u,"a revisão não pode voltar a pré-preencher níveis automáticos");
+assert.doesNotMatch(component,/is-locked/u,"os níveis por critério deixaram de estar bloqueados pela app");
+assert.match(component,/A app não dá nota às respostas abertas/u,"o aluno deve saber que as respostas abertas não têm nota");
 
-// Never restore the retired student self-scoring / post-correction rewrite UX.
+// A resposta continua fechada depois da entrega: só a autoavaliação pode mudar.
+assert.match(component,/Resposta submetida e fechada/u,"a tentativa deve ficar fechada depois da entrega");
+assert.match(component,/A resposta já não pode ser alterada/u,"a regra de bloqueio deve ser explicada ao aluno");
 for(const forbidden of [
   />Melhorar resposta</u,
   />Guardar nova versão</u,
   />Cumpri</u,
   />Não cumpri</u,
-  /onClick=\{[^}]*updateCriterion/u,
   /onClick=\{[^}]*startRevision/u,
   /onClick=\{[^}]*saveRevision/u
-])assert.doesNotMatch(component,forbidden,"a UI não pode devolver autoridade de classificação ou reescrita pós-correção ao aluno");
+])assert.doesNotMatch(component,forbidden,"a UI não pode devolver a reescrita da resposta depois da correção");
+assert.doesNotMatch(component,/set.*points/iu,"a autoavaliação não pode escrever pontos");
 
-// The automatic engine must expose uncertainty/review rather than silently using confidence as a points penalty.
+// O motor automático continua disponível para auditorias e calibração.
+assert.match(engine,/export function gradePortugueseResponse\(/u,"o corretor automático deve continuar disponível para calibração");
 assert.match(engine,/requiresReview/u,"o motor deve conseguir sinalizar respostas para revisão");
-assert.match(engine,/confidence/u,"o motor deve manter sinais de confiança separados da apresentação da resposta");
 
-// Backward-compatible draft fields may remain while old attempts exist, but they cannot re-enable editing.
+// Os rascunhos guardam as respostas originais.
 assert.match(draft,/answers/u,"rascunhos devem continuar a preservar as respostas originais");
 assert.match(component,/answers\[row\.id\]/u,"a revisão deve mostrar a resposta submetida original");
 
-console.log("=== PORTUGUESE AUTOMATIC GRADING CONTRACT ===");
-console.log("✓ app grades open responses by criteria");
-console.log("✓ criterion states are locked after submission");
-console.log("✓ no student self-scoring controls");
-console.log("✓ no post-correction answer rewrite controls");
-console.log("✓ uncertainty remains review/provisional, not silent student self-assessment");
+console.log("=== PORTUGUESE OPEN-RESPONSE CONTRACT ===");
+console.log("✓ automatic grading of Portuguese open responses is off");
+console.log("✓ the student chooses a level per criterion; no points");
+console.log("✓ old automatic levels in drafts are discarded");
+console.log("✓ submitted answers stay closed; no post-correction rewrite");
 console.log("PORTUGUESE AUTOMATIC GRADING CONTRACT: GO");

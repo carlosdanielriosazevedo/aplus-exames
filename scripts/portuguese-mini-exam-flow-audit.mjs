@@ -66,14 +66,14 @@ assert.match(component,/Guardar revisão e voltar aos mini-exames/u,"a revisão 
 assert.match(component,/Terminar e rever o exame/u,"o fim deve encaminhar diretamente para a revisão");
 assert.doesNotMatch(component,/Voltar às respostas/u,"um exame já terminado não deve regressar ao fluxo de resposta");
 assert.match(route,/recordSubjectSession/u,"a conclusão deve ficar no progresso canónico da disciplina");
-assert.match(component,/classificação mantém-se provisória/u,"a execução deve explicar quando a classificação automática continua provisória");
-assert.match(component,/const \[selfAssessment,setSelfAssessment\]=useState\(\(\)=>initialDraft\?\.selfAssessment\|\|\{\}\)/u,"a revisão deve recuperar e guardar a autoavaliação por critério na tentativa");
+assert.match(component,/As respostas abertas não têm nota automática/u,"a execução deve explicar que as respostas abertas não têm nota automática");
+assert.match(component,/const \[selfAssessment,setSelfAssessment\]=useState\(\(\)=>studentAssessmentOnly\(initialDraft\?\.selfAssessment\)\)/u,"a revisão deve recuperar e guardar a autoavaliação por critério na tentativa");
 assert.match(component,/PORTUGUESE_SELF_ASSESSMENT_LEVELS/u,"a autoavaliação deve consumir estados explícitos da camada pedagógica");
 assert.match(component,/criterionFeedback/u,"a revisão deve produzir feedback pedagógico por critério");
 assert.match(component,/selfAssessmentSummary/u,"a revisão deve calcular o próximo passo sem produzir nota");
-assert.match(component,/Evidência detetada na tua resposta/u,"a revisão deve mostrar a evidência textual detetada pelo corretor");
+assert.match(component,/onClick=\{\(\)=>updateCriterion\(row,criterion\.id/u,"o aluno deve escolher o nível de cada critério na revisão");
 assert.match(component,/row\.rubric\?\.criteria/u,"os critérios apresentados devem vir da grelha editorial do item");
-assert.match(component,/critérios com evidência detetada/u,"a revisão deve tornar visível o progresso de evidência");
+assert.match(component,/critérios avaliados/u,"a revisão deve tornar visível o progresso da autoavaliação");
 assert.match(component,/pendingOpenReviewRows/u,"Português deve distinguir respostas abertas concluídas das ainda por rever.");
 assert.match(component,/Ir para a próxima por rever/u,"Português deve ter o mesmo atalho de revisão usado em FQ A.");
 assert.match(component,/Revisão concluída/u,"cada resposta aberta deve mostrar quando a revisão por critérios terminou.");
@@ -84,8 +84,8 @@ assert.match(globalCss,/\.ptx-review-progress\{/u,"Português deve mostrar um re
 assert.match(component,/pendingOpenReviewRows\.length>0/u,"Português deve guardar e sair sem finalizar quando a revisão ainda tem pendências.");
 
 assert.match(component,/Resposta submetida e fechada/u,"a revisão deve deixar explícito que a tentativa não pode ser alterada depois da correção");
-assert.match(component,/Esta tentativa não pode ser alterada depois de veres a avaliação/u,"a regra de resposta fechada deve ser explicada ao aluno");
-assert.match(component,/ptx-criterion-levels is-locked/u,"a avaliação por critérios deve estar bloqueada na revisão");
+assert.match(component,/A resposta já não pode ser alterada/u,"a regra de resposta fechada deve ser explicada ao aluno");
+assert.doesNotMatch(component,/is-locked/u,"os níveis por critério são escolhidos pelo aluno e não ficam bloqueados");
 assert.doesNotMatch(component,/>Melhorar resposta</u,"a revisão não deve oferecer uma segunda tentativa depois de mostrar a correção");
 assert.doesNotMatch(component,/>Guardar nova versão</u,"a revisão não deve permitir substituir a resposta submetida");
 
@@ -123,7 +123,7 @@ assert.match(draftModule,/allowed\.has\(id\)/u,"dados de perguntas alheias ao mi
 assert.match(css,/\.ptx-progress-story\{/u,"a evolução recente deve ter apresentação própria na revisão");
 assert.match(css,/@media\(max-width:820px\)[\s\S]*\.ptx-progress-story-list\{grid-template-columns:1fr\}/u,"o resumo de evolução deve adaptar-se ao mobile");
 
-assert.match(component,/classificação mantém-se provisória/u,"respostas não determinísticas devem manter a classificação identificada como provisória");
+assert.match(component,/a tua autoavaliação orienta o treino seguinte/u,"respostas abertas devem ficar identificadas como sem nota");
 assert.doesNotMatch(component,/set.*points/iu,"a UI não deve escrever pontuação automática");
 
 const portugueseRow=subjects.match(/\{id:"portuguese"[^\n]+\}/u)?.[0]||"";
