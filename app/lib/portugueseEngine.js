@@ -16,6 +16,23 @@ export const PORTUGUESE_RUBRIC_EVIDENCE=[
 ];
 const RUBRIC_EVIDENCE_IDS=new Set(PORTUGUESE_RUBRIC_EVIDENCE.map(option=>option.id));
 
+// Decisão do product owner (2026-12-06): a correção automática das respostas abertas
+// de Português fica desligada. Medida contra respostas escritas para o efeito, errava
+// mesmo em respostas curtas: uma leitura forte e uma leitura errada tinham a mesma
+// nota (docs/content-quality/segunda-revisao-ia-triagem-modelo2.md). O aluno compara
+// a resposta com a grelha e assinala cada observação. A app não atribui pontos, não
+// gera feedback automático e não usa a correção automática como evidência.
+// gradePortugueseResponse continua disponível para auditorias e calibração. Voltar a
+// ligar esta opção não basta: a revisão dos exames (PortuguesePassageMiniExam) passou a
+// usar só a autoavaliação.
+export const PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING=false;
+export const PORTUGUESE_SELF_ASSESSMENT_MODE="self-assessment-rubric";
+const AUTOMATIC_RUBRIC_MODE="automatic-rubric-provisional";
+
+export function isPortugueseOpenResponse(item){
+  return ["restricted-response","extended-writing"].includes(item?.responseType);
+}
+
 function criterionStatus(observations=[]){
   const statuses=observations.map(observation=>observation.status);
   if(!statuses.length||statuses.some(status=>!RUBRIC_EVIDENCE_IDS.has(status)))return "pending";
@@ -72,7 +89,8 @@ export function rubricObservationEvidenceSnapshot(result){
 export function restorePortugueseRubricEvidence(item,snapshot){
   if(!snapshot||snapshot.rubricId!==rubricIdFor(item))return null;
   const responseText=snapshot.responseText||"resposta submetida";
-  let result=gradePortugueseResponse(item,responseText);
+  const selfAssessed=!PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING&&isPortugueseOpenResponse(item);
+  let result=selfAssessed?portugueseSelfAssessmentResult(item,responseText):gradePortugueseResponse(item,responseText);
   if(!result.final){
     result={...result,
       revisionCount:Number.isFinite(snapshot.revisionCount)?snapshot.revisionCount:0,
@@ -80,6 +98,9 @@ export function restorePortugueseRubricEvidence(item,snapshot){
       revisionHistory:Array.isArray(snapshot.revisionHistory)?snapshot.revisionHistory.map(row=>({revision:Number.isFinite(row?.revision)?row.revision:0,responseText:String(row?.responseText||""),rubricCompleted:!!row?.rubricCompleted,rubricObservationEvidence:Array.isArray(row?.rubricObservationEvidence)?row.rubricObservationEvidence.map(observation=>({criterionId:observation.criterionId,observationId:observation.observationId,evidence:observation.evidence||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):[]})):[]})):[]
     };
   }
+  // Os estados gravados pela correção automática não foram escolhidos pelo aluno: uma
+  // resposta retomada volta à autoavaliação, com todas as observações por assinalar.
+  if(selfAssessed&&snapshot.gradingMode===AUTOMATIC_RUBRIC_MODE)return result;
   if(Array.isArray(snapshot.rubricObservationEvidence)){
     for(const row of snapshot.rubricObservationEvidence){
       const criterion=result.criteria.find(candidate=>candidate.id===row.criterionId);
@@ -322,6 +343,45 @@ export function gradePortugueseResponse(item,response){
     };
   }
   throw new Error(`Unsupported Portuguese response type: ${item.responseType}`);
+}
+
+// Resposta aberta à espera da autoavaliação do aluno: a grelha do item, com todas as
+// observações por assinalar. Um critério sem observações recebe uma, com o seu texto.
+export function portugueseSelfAssessmentResult(item,response){
+  if(!item)throw new Error("Portuguese item is required.");
+  const responseText=String(response??"");
+  const words=portugueseWordCount(responseText);
+  const min=item.wordLimit?.min??0;
+  const max=item.wordLimit?.max??Number.POSITIVE_INFINITY;
+  const criteria=words>0?(item.rubric?.criteria||[]).map(criterion=>{
+    const source=(criterion.observations||[]).length?criterion.observations:[{id:criterion.id+"-auto",label:criterion.label}];
+    return {...criterion,status:"pending",observable:true,observations:source.map(observation=>({...observation,status:"pending",studentEvidence:[]}))};
+  }):[];
+  return {
+    status:words>0?"awaiting-rubric":"unanswered",final:false,responseText,correct:null,points:null,provisionalPoints:null,finalScore:null,
+    maxPoints:item.maxPoints,gradingMode:PORTUGUESE_SELF_ASSESSMENT_MODE,rubricId:rubricIdFor(item),rubricCompleted:false,
+    wordCount:words,wordLimit:{min,max,within:words>=min&&words<=max},criteria
+  };
+}
+
+// Exames: o aluno escolhe um nível por critério (portugueseSelfAssessment.js). O resultado
+// não tem pontos; os níveis passam a evidência da grelha, como nas missões.
+const RUBRIC_EVIDENCE_FOR_LEVEL={met:"observed",partial:"partial","not-yet":"not-observed"};
+export function portugueseCriterionLevelResult(item,response,levels={}){
+  let result=portugueseSelfAssessmentResult(item,response);
+  if(result.status==="unanswered")return result;
+  for(const criterion of result.criteria){
+    const evidence=RUBRIC_EVIDENCE_FOR_LEVEL[levels?.[criterion.id]?.status];
+    if(evidence)result=assessPortugueseRubricCriterion(result,criterion.id,evidence);
+  }
+  return result;
+}
+
+// Ponto de entrada da app: escolha múltipla e resposta curta continuam com correção
+// determinística; as respostas abertas passam pela autoavaliação do aluno.
+export function gradePortugueseStudentResponse(item,response){
+  if(PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING||!isPortugueseOpenResponse(item))return gradePortugueseResponse(item,response);
+  return portugueseSelfAssessmentResult(item,response);
 }
 
 export function portugueseCoverage(items){

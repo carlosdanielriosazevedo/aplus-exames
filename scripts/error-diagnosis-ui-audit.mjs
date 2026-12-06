@@ -6,9 +6,10 @@ const portuguese=readFileSync(new URL("../app/components/PortuguesePassageMiniEx
 const fqaSubject=readFileSync(new URL("../app/components/PhysicsChemistrySubject.js",import.meta.url),"utf8");
 const fqaExam=readFileSync(new URL("../app/components/PhysicsChemistryMiniExam.js",import.meta.url),"utf8");
 
-assert.match(portuguese,/feedbackSummary\.errorDiagnosis/u,"Português deve mostrar o diagnóstico pedagógico no feedback de respostas abertas");
-assert.match(portuguese,/errorDiagnosis\.label/u,"Português deve identificar o tipo de erro");
-assert.match(portuguese,/errorDiagnosis\.message/u,"Português deve explicar o erro");
+// Português (2026-12-06): sem correção automática nas respostas abertas dos exames,
+// logo sem diagnóstico automático; o aluno avalia cada critério com a grelha.
+assert.doesNotMatch(portuguese,/errorDiagnosis/u,"os exames de Português não podem mostrar um diagnóstico automático");
+assert.match(portuguese,/criterionFeedback\(\{criterion,status:evidence\.status/u,"Português deve explicar cada critério a partir da autoavaliação");
 
 assert.match(fqaSubject,/feedbackSummary\.errorDiagnosis/u,"FQ A deve mostrar o diagnóstico pedagógico em missão/treino");
 assert.match(fqaExam,/feedbackSummary\.errorDiagnosis/u,"FQ A deve mostrar o diagnóstico pedagógico na revisão de exame");

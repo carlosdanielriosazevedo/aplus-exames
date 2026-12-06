@@ -7,7 +7,7 @@ import {loadPortugueseWritingMemory,recordPortugueseWritingMemory,savePortuguese
 import {writingResolvedAttentions,writingActivePreAnswerFocus} from "../lib/portugueseWritingProgress";
 import {portugueseMiniExamDraftSnapshot} from "../lib/portugueseMiniExamDraft";
 import {classifyPortugueseFullExamResults} from "../lib/portugueseFullExamClassification";
-import {gradePortugueseResponse} from "../lib/portugueseEngine";
+import {portugueseCriterionLevelResult} from "../lib/portugueseEngine";
 import {useKeyboardAwareness} from "../lib/keyboardAwareness";
 import {clearExamElapsed,useExamClock} from "../lib/examClock";
 
@@ -22,6 +22,12 @@ function answerFilled(item,value){
 function resultFor(item,value){
   if(item.responseType!=="multiple-choice")return {final:false,correct:null};
   return {final:true,correct:Number.isInteger(value)&&value===item.answerIndex};
+}
+
+// Níveis pré-preenchidos pela antiga correção automática não foram escolhidos pelo
+// aluno: num rascunho antigo, esses critérios voltam a ficar por avaliar.
+function studentAssessmentOnly(selfAssessment){
+  return Object.fromEntries(Object.entries(selfAssessment||{}).map(([itemId,criteria])=>[itemId,Object.fromEntries(Object.entries(criteria||{}).filter(([,entry])=>entry?.source!=="automatic"))]));
 }
 
 function revisionTargets(criteria,assessment){
@@ -45,7 +51,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
   const [review,setReview]=useState(()=>!!initialDraft?.review);
   const [submitCheck,setSubmitCheck]=useState(false);
   const [mobileTextOpen,setMobileTextOpen]=useState(false);
-  const [selfAssessment,setSelfAssessment]=useState(()=>initialDraft?.selfAssessment||{});
+  const [selfAssessment,setSelfAssessment]=useState(()=>studentAssessmentOnly(initialDraft?.selfAssessment));
   const [revisionDrafts,setRevisionDrafts]=useState(()=>initialDraft?.revisionDrafts||{});
   const [revisions,setRevisions]=useState(()=>initialDraft?.revisions||{});
   const [writingMemory,setWritingMemory]=useState([]);
@@ -95,29 +101,6 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
       examId,itemIds:exam.items.map(row=>row.id),index,review,answers,selfAssessment,revisionDrafts,revisions,dismissedWritingFocus,markedForReview,attemptId,startedAt
     }));
   },[answers,attemptId,dismissedWritingFocus,exam,examId,index,markedForReview,onDraftChange,review,revisionDrafts,revisions,selfAssessment,startedAt]);
-  useEffect(()=>{
-    if(!review)return;
-    setSelfAssessment(current=>{
-      let changed=false;
-      const next={...current};
-      for(const row of openItems){
-        if(!answerFilled(row,answers[row.id]))continue;
-        const automatic=gradePortugueseResponse(row,answers[row.id]);
-        if(!automatic?.rubricCompleted)continue;
-        const existing=next[row.id]||{};
-        const rowAssessment={...existing};
-        for(const criterion of automatic.criteria||[]){
-          if(existing[criterion.id]?.status&&existing[criterion.id]?.source!=="automatic")continue;
-          const status=criterion.status==="observed"?"met":criterion.status==="partial"?"partial":"not-yet";
-          const evidence=(criterion.observations||[]).flatMap(observation=>observation.studentEvidence||[]).filter(Boolean)[0]||"";
-          rowAssessment[criterion.id]={status,evidence,source:"automatic",confidence:criterion.confidence??automatic.autoAssessmentConfidence??null};
-          changed=true;
-        }
-        next[row.id]=rowAssessment;
-      }
-      return changed?next:current;
-    });
-  },[review,answers,openItems]);
 
 
   const rememberAssessment=(row,assessment)=>setWritingMemory(current=>{
@@ -168,8 +151,9 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
       const result=resultFor(row,value);
       return {itemId:row.id,status:answerFilled(row,value)?"final":"unanswered",final:true,correct:answerFilled(row,value)?result.correct:null,points:result.correct?row.maxPoints:0,maxPoints:row.maxPoints,gradingMode:row.gradingMode,classificationMode:row.classificationMode||null};
     }
-    const automatic=gradePortugueseResponse(row,value);
-    return {...automatic,itemId:row.id,classificationMode:row.classificationMode||null};
+    // Respostas abertas (decisão do product owner, 2026-12-06): sem correção automática;
+    // o resultado vem dos níveis que o aluno escolheu, sem pontos.
+    return {...portugueseCriterionLevelResult(row,value,selfAssessment[row.id]),itemId:row.id,classificationMode:row.classificationMode||null};
   });
 
   const currentResults=buildResults();
@@ -244,7 +228,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
       <section className="ptx-summary">
         <div><strong>{answeredCount}/{exam.itemCount}</strong><span>respondidas</span></div>
         <div><strong>{deterministicCorrect}/{deterministicItems.length}</strong><span>certas nas escolhas múltiplas</span></div>
-        <div><strong>{reviewedCriteria}/{rubricCriteria.length}</strong><span>critérios avaliados pela app</span></div>
+        <div><strong>{reviewedCriteria}/{rubricCriteria.length}</strong><span>critérios autoavaliados</span></div>
         <div><strong>{revisedOpenItems}/{openItems.length}</strong><span>respostas abertas melhoradas</span></div>
       </section>
       <section className={"ptx-review-progress "+(pendingOpenReviewRows.length?"has-pending":"is-complete")} aria-label="Progresso da revisão das respostas abertas">
@@ -275,7 +259,6 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
           {reviewBlock.items.map((row)=>{
             const value=answers[row.id];
             const result=resultFor(row,value);
-            const automaticResult=row.responseType==="multiple-choice"?null:gradePortugueseResponse(row,value);
             const criteria=row.rubric?.criteria||[];
             const itemAssessment=selfAssessment[row.id]||{};
             const summary=selfAssessmentSummary(criteria,itemAssessment);
@@ -292,13 +275,6 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
                 <p className="ptx-explanation">{row.explanation}</p>
               </>:<>
                 <p className="ptx-open-answer"><b>A tua resposta atual:</b> {String(value||"").trim()||"—"}</p>
-                {automaticResult?.feedbackSummary&&<div className="automaticFeedbackPanel">
-                  {automaticResult.feedbackSummary.strengths.length>0&&<section className="automaticFeedbackGood"><b>O que fizeste bem</b>{automaticResult.feedbackSummary.strengths.map(entry=><div key={entry.id}><strong>✓ {entry.label}</strong>{entry.evidence&&<blockquote>“{entry.evidence}”</blockquote>}<span>{entry.message}</span></div>)}</section>}
-                  {automaticResult.feedbackSummary.gaps.length>0&&<section className="automaticFeedbackImprove"><b>O que faltou</b>{automaticResult.feedbackSummary.gaps.map(entry=><div key={entry.id}><strong>{entry.message}</strong><span>{entry.label}</span></div>)}</section>}
-                  {automaticResult.feedbackSummary.errorDiagnosis&&automaticResult.feedbackSummary.errorDiagnosis.code!=="correct_or_near_correct"&&<p className="automaticFeedbackNext"><b>{automaticResult.feedbackSummary.errorDiagnosis.label}:</b> {automaticResult.feedbackSummary.errorDiagnosis.message}</p>}
-                  {automaticResult.feedbackSummary.diagnosticCard?.preserveCorrectWork&&<p className="automaticFeedbackNext"><b>Mantém:</b> {automaticResult.feedbackSummary.diagnosticCard.whatYouKnow}</p>}
-                  <p className="automaticFeedbackNext"><b>Para melhorar:</b> {automaticResult.feedbackSummary.nextAction}</p>
-                </div>}
                 <details><summary>Ver resposta de referência</summary><p>{row.referenceAnswer}</p></details>
                 {row.exampleAnswer&&<details className="ptx-example-answer"><summary>Ver um exemplo de resposta completa</summary><p className="ptx-example-note">É uma resposta possível entre muitas: outras obras, posições e exemplos podem valer o mesmo.</p>{row.exampleAnswer.split("\n").map((paragraph,index)=><p key={index}>{paragraph}</p>)}</details>}
                 {row.scoringGuidance&&<details className="ptx-quality-guide"><summary>Como distinguir uma resposta forte de uma resposta parcial</summary>
@@ -314,30 +290,30 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
                 </details>}
                 {priorPattern.available&&<div className="ptx-improvement-insight">
                   <strong>Lembra-te do padrão das tentativas anteriores</strong>
-                  <p>Este aviso usa o histórico de avaliações automáticas e revisões anteriores no mesmo domínio. Não é uma classificação oficial.</p>
+                  <p>Este aviso usa as tuas autoavaliações anteriores no mesmo domínio. Não é uma classificação oficial.</p>
                   {priorPattern.rows.map(memoryRow=><p key={memoryRow.criterionId}><b>{memoryRow.label}</b> — {memoryRow.message}</p>)}
                 </div>}
-                <section className="ptx-self-assessment" aria-label={`Avaliação automática de ${row.id}`}>
-                  <div className="ptx-self-head"><div><span>Avaliação automática por critérios</span><h4>A app comparou a tua resposta com a grelha</h4></div><small>Resposta fechada</small></div>
+                <section className="ptx-self-assessment" aria-label={`Autoavaliação de ${row.id}`}>
+                  <div className="ptx-self-head"><div><span>Autoavaliação por critérios</span><h4>Compara a tua resposta com a grelha</h4></div><small>Resposta fechada</small></div>
+                  <p className="ptx-self-intro">Lê a resposta de referência e, em cada critério, escolhe o nível que a tua resposta mostra. A app não dá nota às respostas abertas.</p>
                   {criteria.map(criterion=>{
                     const evidence=itemAssessment[criterion.id]||{};
                     const feedback=criterionFeedback({criterion,status:evidence.status,evidence:evidence.evidence});
-                    const level=PORTUGUESE_SELF_ASSESSMENT_LEVELS.find(entry=>entry.id===evidence.status);
                     return <div className="ptx-criterion" key={criterion.id}>
                       <div className="ptx-criterion-copy"><strong>{criterion.label}</strong><span>{criterion.points} pts na grelha editorial</span></div>
                       {criterion.observations?.length>0&&<ul className="ptx-criterion-observations">{criterion.observations.map(observation=><li key={observation.id}>{observation.label}</li>)}</ul>}
-                      <div className="ptx-criterion-levels is-locked"><span className={evidence.status?`is-${evidence.status}`:""}>{level?.label||"Por confirmar"}</span></div>
-                      {evidence.evidence&&<div className="ptx-evidence-label"><span>Evidência detetada na tua resposta</span><p>“{evidence.evidence}”</p></div>}
+                      <div className="ptx-criterion-levels" role="group" aria-label={`O que a tua resposta mostra: ${criterion.label}`}>{PORTUGUESE_SELF_ASSESSMENT_LEVELS.map(level=><button type="button" key={level.id} className={evidence.status===level.id?`is-${level.id}`:""} aria-pressed={evidence.status===level.id} onClick={()=>updateCriterion(row,criterion.id,{status:level.id,source:"student"})}>{level.label}</button>)}</div>
+                      {evidence.evidence&&<div className="ptx-evidence-label"><span>Evidência que indicaste</span><p>“{evidence.evidence}”</p></div>}
                       <div className={`ptx-criterion-feedback is-${feedback.kind}`}><strong>{feedback.title}</strong><p>{feedback.message}</p></div>
                     </div>;
                   })}
                   {criteria.length>0&&<div className="ptx-next-step">
                     <strong>Resposta submetida e fechada</strong>
-                    <p>Lê a correção e revê os critérios em falta. Esta tentativa não pode ser alterada depois de veres a avaliação.</p>
-                    <span>{summary.counts.withEvidence}/{summary.total} critérios com evidência detetada</span>
+                    <p>A resposta já não pode ser alterada. Podes mudar a tua autoavaliação até guardares a revisão.</p>
+                    <span>{summary.total-summary.counts.pending}/{summary.total} critérios avaliados</span>
                   </div>}
                 </section>
-                <p className="ptx-pending-note">A resposta fica guardada tal como foi submetida. Quando a app não tem a certeza da correção, a classificação mantém-se provisória.</p>
+                <p className="ptx-pending-note">A resposta fica guardada tal como foi submetida. As respostas abertas não têm nota: a tua autoavaliação orienta o treino seguinte.</p>
               </>}
             </article>;
           })}
@@ -364,7 +340,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
             <p>Este lembrete vem do histórico de avaliações e revisões anteriores no mesmo domínio. Pontos que deixaram de ser atenção recorrente nas tentativas recentes deixam de aparecer aqui.</p>
             <ul>{activeWritingFocus.rows.map(focus=><li key={focus.criterionId}><b>{focus.prompt}</b><span>{focus.message}</span></li>)}</ul>
           </aside>}
-          <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={9}/><div className="ptx-word-row"><span>{String(answers[item.id]||"").trim()?String(answers[item.id]).trim().split(/\s+/u).length:0} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div><p>Nas respostas abertas, a app tenta corrigir e avaliar automaticamente por critérios. Quando não consegue ter confiança suficiente, o resultado fica identificado como provisório.</p></div>}
+          <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={9}/><div className="ptx-word-row"><span>{String(answers[item.id]||"").trim()?String(answers[item.id]).trim().split(/\s+/u).length:0} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div><p>As respostas abertas não têm nota automática: no fim, comparas a tua resposta com a grelha de critérios.</p></div>}
         <button type="button" className={"examMarkButton "+(markedForReview.includes(item.id)?"is-marked":"")} onClick={()=>toggleMarked(item.id)}>{markedForReview.includes(item.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
         <div className="ptx-actions questionActionBar"><button className="ptx-ghost" onClick={()=>goTo(index-1)} disabled={index===0}>Anterior</button>{index<exam.itemCount-1?<button className="ptx-primary" onClick={()=>goTo(index+1)}>Seguinte</button>:<button className="ptx-primary" onClick={()=>setSubmitCheck(true)}>Terminar e rever o exame</button>}</div>
       </section>

@@ -63,10 +63,11 @@ assert.ok((mathSlip.errorDiagnosis?.whatWasCorrect||[]).length>=1);
 assert.ok(mathSlip.errorDiagnosis?.whereItFailed);
 assert.match(mathSlip.errorDiagnosis?.nextAction||"",/Mantém/i);
 
+// Os exames de Português deixaram de ter correção automática nas respostas abertas
+// (decisão do product owner, 2026-12-06): não há diagnóstico automático a mostrar.
 const uiFiles=[
   "app/components/PortugueseSubject.js",
   "app/components/PhysicsChemistrySubject.js",
-  "app/components/PortuguesePassageMiniExam.js",
   "app/components/PhysicsChemistryMiniExam.js",
   "app/components/PhysicsChemistryExam.js"
 ];

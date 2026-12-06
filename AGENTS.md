@@ -76,6 +76,12 @@ Machine-only validation is allowed only for the current closed-beta policy. Keep
 2. **Conta obrigatória (fase 2) ligada antes da Google Play.** Primeiro diagnóstico sem conta; antes de continuar, criar conta (13+).
 3. **Eliminação de conta.** O aluno elimina a conta na app (Conta → Eliminar conta) ou segue `/eliminar-conta`. Apaga-se tudo o que o identifica: conta Neon Auth, sessões, progresso online e histórico, registo de consentimento, ranking e identidade da app, mais os dados de estudo do dispositivo. Ficam apenas contagens diárias anónimas e reportes sem identificador. Sem revisão jurídica externa (decisão do product owner).
 
+## Decisões do product owner — 2026-12-06 (segunda revisão por IA do Modelo 2)
+1. **Português sem correção automática nas respostas abertas.** Missões, treino, mini-exames e Exames Completos: o aluno compara a resposta com a grelha e assinala cada observação ou critério. A app não dá nota a estas respostas, não gera feedback automático e não usa a correção automática como evidência. `PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING=false` (`app/lib/portugueseEngine.js`). Não voltar a ligar sem ordem explícita. Medição em `docs/content-quality/segunda-revisao-ia-triagem-modelo2.md`.
+2. **O relógio dos exames pausa quando o aluno sai**, em todas as disciplinas (`app/lib/examClock.js`).
+3. **Uma revisão por uma única IA não chega antes da Google Play.**
+4. **Os Exames Completos de Matemática A devem seguir a estrutura de 2027** da Informação-Prova 635 (três itens alternativos do tema opcional). Em implementação.
+
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
 A reviewed question changed later must lose the old approval automatically via version/fingerprint integrity.
