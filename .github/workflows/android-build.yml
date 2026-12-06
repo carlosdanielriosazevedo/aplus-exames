@@ -124,8 +124,9 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
 
-      - name: AAB de lançamento assinado
-        if: env.HAS_UPLOAD_KEY == 'true'
+      # Sem chave, o AAB sai sem assinatura: serve só para apanhar já erros da
+      # otimização (R8) da build de lançamento. Só o AAB assinado é guardado.
+      - name: AAB de lançamento
         working-directory: mobile/android
         run: |
           for attempt in 1 2 3; do
