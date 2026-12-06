@@ -75,9 +75,16 @@ jobs:
             console.log(`${locked.length} ícones bloqueados intactos`);
           '
 
+      # O Maven Central às vezes responde 429 aos runners partilhados: até 3 tentativas.
       - name: APK de depuração
         working-directory: mobile/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon assembleDebug && exit 0
+            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Chave de upload (segredos)
         if: env.HAS_UPLOAD_KEY == 'true'
@@ -100,7 +107,13 @@ jobs:
       - name: AAB de lançamento assinado
         if: env.HAS_UPLOAD_KEY == 'true'
         working-directory: mobile/android
-        run: ./gradlew --no-daemon bundleRelease
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon bundleRelease && exit 0
+            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Apagar a chave do runner
         if: always()
