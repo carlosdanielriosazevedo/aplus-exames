@@ -171,7 +171,7 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
       step("upper","4. Extremo superior do intervalo","numeric",2,{value:77.94,tolerance:0.005,prefixes:["75+2,94","75+2.94","b","x̄+margem","x̄+ME"],optionalUnits:["g"],expected:"75+2,94=77,94",placeholder:"Ex.: x̄+margem=…"})
     ]},
     points:10,
-    sol:"Como a massa segue uma distribuição normal e σ é conhecido, o erro padrão é σ/√n=12/√64=12/8=1,5 g e a margem de erro é 1,96×1,5=2,94 g. Os extremos do intervalo de confiança a 95% para o valor médio da massa são 75−2,94=72,06 g e 75+2,94=77,94 g.",
+    sol:"Como a massa segue uma distribuição normal e σ é conhecido, o erro padrão é σ/√n=12/√64=12/8=1,5 g e a margem de erro é 1,96×1,5=2,94 g. Os extremos do intervalo de confiança a 95% para o valor médio da massa são 75−2,94=72,06 g e 75+2,94=77,94 g, ou seja, o intervalo de confiança é [72,06; 77,94].",
     hyp:"Pode dividir por n em vez de √n ou usar o desvio-padrão sem o dividir."
   }
 ];

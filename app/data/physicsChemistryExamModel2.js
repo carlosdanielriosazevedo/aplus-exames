@@ -48,17 +48,17 @@ export const PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED=[
   }),
   exam({
     id:"FQA-FE2-C-MEC-01",year:"11.º",domain:"f11-mechanics",subtopicId:"f11-forces-motion",difficultyTarget:4,maxPoints:12,
-    prompt:"Uma bola de 0,500 kg é largada, sem velocidade inicial, de uma altura de 20,0 m. Considera a resistência do ar desprezável e g=10 m s⁻². Determina o tempo de queda, o módulo da velocidade ao chegar ao solo e a energia cinética nesse instante.",
+    prompt:"Uma bola de 0,500 kg é largada, sem velocidade inicial, de uma altura de 20,0 m. Considera a resistência do ar desprezável e g=9,80 m s⁻². Determina o tempo de queda, o módulo da velocidade ao chegar ao solo e a energia cinética nesse instante.",
     steps:[
-      {id:"t",label:"Tempo de queda",type:"numeric",value:2.00,tolerance:0.02,unit:"s",points:4,expected:"2,00 s"},
-      {id:"v",label:"Módulo da velocidade ao chegar ao solo",type:"numeric",value:20.0,tolerance:0.2,unit:"m s⁻¹",points:4,expected:"20,0 m s⁻¹"},
-      {id:"Ec",label:"Energia cinética ao chegar ao solo",type:"numeric",value:100,tolerance:1,unit:"J",points:4,expected:"1,00×10² J"}
+      {id:"t",label:"Tempo de queda",type:"numeric",value:2.02,tolerance:0.02,unit:"s",points:4,expected:"2,02 s"},
+      {id:"v",label:"Módulo da velocidade ao chegar ao solo",type:"numeric",value:19.8,tolerance:0.2,unit:"m s⁻¹",points:4,expected:"19,8 m s⁻¹"},
+      {id:"Ec",label:"Energia cinética ao chegar ao solo",type:"numeric",value:98.0,tolerance:1,unit:"J",points:4,expected:"98,0 J"}
     ],
     guidance:"Usa a equação do movimento uniformemente acelerado para o tempo, v=gt para a velocidade e Ec=½mv² (ou a conservação da energia mecânica, com o solo como nível de referência: Ec,final=Epg,inicial=mgh).",
     stepwisePolicy:{steps:{
-      t:{acceptedRelations:["h=1/2gt^2","y=1/2gt^2","Δy=1/2gt^2","h=gt^2/2","20=5t^2","20.0=5t^2","20.0=1/2*10*t^2","20=1/2*10*t^2","t=sqrt(2h/g)","t=sqrt(2*20.0/10)","t=sqrt(2*20/10)","y=y0-1/2gt^2","y=20-5t^2","y=20.0-5t^2","0=20-5t^2","0=20.0-5t^2"],acceptedUnits:["s"]},
-      v:{acceptedRelations:["v=gt","v=10t","v=10*2","v=10*2.00","v=v0+at","v=v0+gt","v=v0-gt","v=sqrt(2gh)","v=sqrt(2*10*20.0)","v=sqrt(2*10*20)","v^2=2gh","v^2=v0^2+2gh","v^2=2*10*20.0"],followThrough:{from:"t",kind:"multiply",factor:10},acceptedUnits:["m/s","m s-1","m s⁻¹","m·s⁻¹","ms-1","m/s^1"]},
-      Ec:{acceptedRelations:["Ec=1/2mv^2","Ecf=1/2mv^2","Ec=0.5mv^2","Ec=mv^2/2","Ec=1/2*0.500*20.0^2","Ec=1/2*0.500*20^2","Ec=0.5*0.500*20^2","Ec=0.5*0.500*20.0^2","1/2*0.500*20.0^2","1/2*0.500*20^2","0.5*0.500*20^2","Ecf=Epgi","Ecfinal=Epginicial","Ecf=Epi","Ecfinal=Epinicial","Ec=Epgi","Ec=Epinicial","Ec=Epginicial","Ec=mgh","Ecf=mgh","Ecfinal=mgh","ΔEc=-ΔEpg","ΔEc=-ΔEp","ΔEm=0","Emi=Emf","Emf=Emi","Epgi=Ecf","Epi=Ecf","mgh=1/2mv^2","Ec=0.500*10*20.0","Ec=0.500*10*20","0.500*10*20.0"],followThrough:{kind:"expression",from:["v"],expression:"0.5*0.500*v^2"},final:true,acceptedUnits:["J","kJ"],unitScales:{"kJ":1000}}
+      t:{acceptedRelations:["h=1/2gt^2","y=1/2gt^2","Δy=1/2gt^2","h=gt^2/2","20.0=4.90t^2","20=4.9t^2","20.0=4.9t^2","20=4.90t^2","20.0=1/2*9.80*t^2","20=1/2*9.8*t^2","20.0=1/2*9.8*t^2","t=sqrt(2h/g)","t=sqrt(2*20.0/9.80)","t=sqrt(2*20/9.8)","t=sqrt(2*20.0/9.8)","y=y0-1/2gt^2","y=20.0-4.90t^2","y=20-4.9t^2","0=20.0-4.90t^2","0=20-4.9t^2"],acceptedUnits:["s"]},
+      v:{acceptedRelations:["v=gt","v=9.80t","v=9.8t","v=9.80*2.02","v=9.8*2.02","v=v0+at","v=v0+gt","v=v0-gt","v=sqrt(2gh)","v=sqrt(2*9.80*20.0)","v=sqrt(2*9.8*20)","v=sqrt(2*9.8*20.0)","v^2=2gh","v^2=v0^2+2gh","v^2=2*9.80*20.0","v^2=2*9.8*20"],followThrough:{from:"t",kind:"multiply",factor:9.80},acceptedUnits:["m/s","m s-1","m s⁻¹","m·s⁻¹","ms-1","m/s^1"]},
+      Ec:{acceptedRelations:["Ec=1/2mv^2","Ecf=1/2mv^2","Ec=0.5mv^2","Ec=mv^2/2","Ec=1/2*0.500*19.8^2","Ec=0.5*0.500*19.8^2","1/2*0.500*19.8^2","0.5*0.500*19.8^2","Ecf=Epgi","Ecfinal=Epginicial","Ecf=Epi","Ecfinal=Epinicial","Ec=Epgi","Ec=Epinicial","Ec=Epginicial","Ec=mgh","Ecf=mgh","Ecfinal=mgh","ΔEc=-ΔEpg","ΔEc=-ΔEp","ΔEm=0","Emi=Emf","Emf=Emi","Epgi=Ecf","Epi=Ecf","mgh=1/2mv^2","Ec=0.500*9.80*20.0","Ec=0.500*9.8*20","Ec=0.500*9.8*20.0","0.500*9.80*20.0"],followThrough:{kind:"expression",from:["v"],expression:"0.5*0.500*v^2"},final:true,acceptedUnits:["J","kJ"],unitScales:{"kJ":1000}}
     }}
   }),
   exam({

@@ -46,3 +46,31 @@ test("FQ A · Modelo 2: começar, guardar e sair, retomar e terminar",async({pag
  await expect(page.getByText('EXAME COMPLETO · PROVA 715 · MODELO 2')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Revisão do Exame Completo'})).toBeVisible();
 });
+
+// Decisão do product owner (2026-12-06): o relógio pausa quando o aluno sai. Simula dois
+// dias fora do exame: antes, a retoma abria com o tempo esgotado e entregava o exame.
+test("FQ A · o relógio do exame pausa quando o aluno sai",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(value=>{if(!localStorage.getItem('a25'))localStorage.setItem('a25',JSON.stringify(value))},fqaState());
+ page.on('dialog',dialog=>dialog.accept());
+ await page.goto('/');
+ await openExams(page);
+ await page.getByRole('button',{name:/Exame Completo · 715 · Modelo 2/u}).click();
+ await expect(page.getByText('ITEM OBRIGATÓRIO')).toBeVisible();
+ await page.getByRole('button',{name:'Guardar e sair'}).click();
+ await page.evaluate(()=>{
+  const twoDays=2*86400000;
+  const draftKey='applus:fqa-exam-draft:v1:fqa-full-715-2';
+  const clockKey='applus:exam-clock:v1:fqa:fqa-full-715-2';
+  const draft=JSON.parse(localStorage.getItem(draftKey));
+  const clock=JSON.parse(localStorage.getItem(clockKey));
+  if(!draft||!clock||clock.startedAt!==draft.startedAt)throw new Error('relógio do exame não guardado');
+  localStorage.setItem(draftKey,JSON.stringify({...draft,startedAt:draft.startedAt-twoDays,updatedAt:draft.updatedAt-twoDays}));
+  localStorage.setItem(clockKey,JSON.stringify({...clock,startedAt:clock.startedAt-twoDays}));
+ });
+ await page.reload();
+ await page.getByRole('button',{name:'Continuar sessão'}).click();
+ await expect(page.getByText('Rascunho retomado')).toBeVisible();
+ await expect(page.getByText(/Tempo · 1[01]\d:\d\d|Tempo · 120:00/u)).toBeVisible();
+ await expect(page.getByText(/Tolerância ·/u)).toHaveCount(0);
+});

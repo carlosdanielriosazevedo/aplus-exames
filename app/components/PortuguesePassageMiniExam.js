@@ -9,6 +9,7 @@ import {portugueseMiniExamDraftSnapshot} from "../lib/portugueseMiniExamDraft";
 import {classifyPortugueseFullExamResults} from "../lib/portugueseFullExamClassification";
 import {gradePortugueseResponse} from "../lib/portugueseEngine";
 import {useKeyboardAwareness} from "../lib/keyboardAwareness";
+import {clearExamElapsed,useExamClock} from "../lib/examClock";
 
 const PortugueseWritingCycleSummary=dynamic(()=>import("./PortugueseWritingCycleSummary"),{ssr:false});
 const ExamSubmissionCheck=dynamic(()=>import("./ExamSubmissionCheck"),{ssr:false});
@@ -52,7 +53,6 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
   const [markedForReview,setMarkedForReview]=useState(()=>initialDraft?.markedForReview||[]);
   const [attemptId]=useState(()=>initialDraft?.attemptId||`ptx-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
   const [startedAt]=useState(()=>initialDraft?.startedAt||Date.now());
-  const [now,setNow]=useState(Date.now);
   const completedRef=useRef(false);
   const item=exam.items[index];
   const block=exam.blocks.find(candidate=>candidate.itemIds.includes(item.id));
@@ -76,8 +76,9 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
   const isFullExam=exam.kind==="practice-exam";
   const baseDurationSeconds=(exam.durationMinutes||0)*60;
   const toleranceSeconds=(exam.toleranceMinutes||0)*60;
-  const elapsedSeconds=Math.max(0,Math.floor((now-startedAt)/1000));
   const hasTimer=baseDurationSeconds>0;
+  // O relógio pausa quando o aluno sai (lib/examClock.js).
+  const elapsedSeconds=useExamClock("pt:"+examId,startedAt,{lastActiveAt:initialDraft?.updatedAt,running:hasTimer&&!review});
   const inTolerance=isFullExam&&toleranceSeconds>0&&elapsedSeconds>=baseDurationSeconds;
   const remainingSeconds=!hasTimer?null:inTolerance
     ?Math.max(0,toleranceSeconds-(elapsedSeconds-baseDurationSeconds))
@@ -85,11 +86,6 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
   const examTimeExpired=hasTimer&&elapsedSeconds>=baseDurationSeconds+toleranceSeconds;
 
   useEffect(()=>{setWritingMemory(loadPortugueseWritingMemory())},[]);
-  useEffect(()=>{
-    if(!hasTimer||review)return undefined;
-    const timer=window.setInterval(()=>setNow(Date.now()),1000);
-    return ()=>window.clearInterval(timer);
-  },[hasTimer,review]);
   useEffect(()=>{
     if(examTimeExpired&&!review)setReview(true);
   },[examTimeExpired,review]);
@@ -219,6 +215,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
         results=results.map(result=>({...result,countsForExamScore:selected.has(result.itemId)}));
       }
       onComplete?.({items:exam.items,results,answers,sessionId:attemptId});
+      clearExamElapsed("pt:"+examId);
     }
     onExit?.();
   };

@@ -43,7 +43,10 @@ assert.match(component,/Tolerância ·/u,"o Exame Completo deve distinguir visua
 assert.match(component,/ao esgotar a tolerância, a prova termina automaticamente/u,"o fim da tolerância deve fechar automaticamente o Exame Completo.");
 assert.match(component,/blueprint\.durationMinutes\*60/u,"o cronómetro deve usar a duração do blueprint.");
 assert.match(component,/blueprint\.toleranceMinutes\*60/u,"o cronómetro deve usar a tolerância do blueprint.");
-assert.match(component,/setInterval/u,"o cronómetro deve atualizar em tempo real.");
+// Desde 2026-12-06, o relógio pausa quando o aluno sai (decisão do product owner).
+const examClock=readFileSync(new URL("../app/lib/examClock.js",import.meta.url),"utf8");
+assert.match(component,/useExamClock\(/u,"o cronómetro deve usar o relógio com pausa fora do exame.");
+assert.match(examClock,/setInterval/u,"o cronómetro deve atualizar em tempo real.");
 assert.match(component,/timeExpired/u,"o fluxo deve detetar o fim do tempo total.");
 assert.match(component,/recordedRef/u,"o fim manual ou automático não pode gravar a sessão duas vezes.");
 assert.match(component,/Terminar e rever/u,"o fluxo deve terminar em revisão");
