@@ -1,0 +1,60 @@
+# Codemagic — build iOS da APProva+ (macOS na cloud; aprovado pelo product owner
+# em 2026-12-06). Só a app iOS: o Android compila no GitHub Actions.
+#
+# Configuração única no Codemagic (product owner, sem segredos no repositório):
+# 1. Ligar este repositório no Codemagic.
+# 2. Teams → Integrations → Developer Portal: chave da API do App Store Connect
+#    (função "App Manager") com o nome "APProva ASC".
+# 3. Code signing identities: gerar/carregar o certificado de distribuição iOS e
+#    obter o perfil App Store de pt.approvamais.app.
+# Depois: Start new build → workflow "iOS · TestFlight".
+workflows:
+  ios-testflight:
+    name: iOS · TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: APProva ASC
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: pt.approvamais.app
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Ícone bloqueado intacto
+        script: |
+          node --input-type=module -e '
+            import {createHash} from "node:crypto";
+            import {readFileSync} from "node:fs";
+            const src=readFileSync("tests/unit/androidIconLock.test.mjs","utf8");
+            const locked=[...src.matchAll(/"([^"]+\.png)":"([0-9a-f]{64})"/g)];
+            if(locked.length<6)throw new Error("lista de ícones bloqueados não encontrada");
+            for(const [,path,hash] of locked){
+              const actual=createHash("sha256").update(readFileSync(path)).digest("hex");
+              if(actual!==hash)throw new Error(`${path} foi alterado — ícone bloqueado`);
+            }
+          '
+      - name: Dependências e sincronização Capacitor
+        script: |
+          cd mobile
+          npm ci --no-audit --no-fund
+          npx cap sync ios
+      - name: Número da build
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/g" \
+            mobile/ios/App/App.xcodeproj/project.pbxproj
+      - name: Perfis de assinatura
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project "mobile/ios/App/App.xcodeproj" \
+            --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

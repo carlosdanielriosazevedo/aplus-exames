@@ -12,6 +12,7 @@
 //   (irmãos no mesmo dispositivo nunca se misturam).
 import {queueSignupConsent,flushPendingConsent} from "./consentClient.js";
 import {switchDeviceToAccount} from "./accountDeviceStorage.js";
+import {isNativeApp} from "./nativeShell.js";
 
 export const SOCIAL_PENDING_KEY="approva-social-signin-v1";
 export const SOCIAL_PROVIDERS=Object.freeze({
@@ -19,7 +20,10 @@ export const SOCIAL_PROVIDERS=Object.freeze({
   microsoft:{id:"microsoft",label:"Continuar com Microsoft"}
 });
 
-export function enabledSocialProviders(raw=process.env.NEXT_PUBLIC_APPROVA_SOCIAL_PROVIDERS){
+// Dentro das apps das lojas, o Google recusa o login numa WebView e a sessão do
+// browser externo não chegaria à app: até haver login nativo, só email.
+export function enabledSocialProviders(raw=process.env.NEXT_PUBLIC_APPROVA_SOCIAL_PROVIDERS,{native=isNativeApp()}={}){
+  if(native)return [];
   return String(raw||"").split(",").map(v=>v.trim().toLowerCase()).filter((v,i,all)=>SOCIAL_PROVIDERS[v]&&all.indexOf(v)===i).map(v=>SOCIAL_PROVIDERS[v]);
 }
 

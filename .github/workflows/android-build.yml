@@ -1,0 +1,123 @@
+name: Android build
+
+# Gera a app Android (Capacitor) a partir de mobile/.
+# - APK de depuração: sempre (instalação direta para testes internos).
+# - AAB de lançamento assinado: só quando existem os segredos da chave de upload
+#   (ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD,
+#   ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD). É esse AAB que vai
+#   para o teste fechado da Google Play. A chave nunca fica no repositório.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APPROVA_VERSION_CODE: ${{ github.run_number }}
+      APPROVA_VERSION_NAME: "1.0.0"
+      HAS_UPLOAD_KEY: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Dependências e sincronização Capacitor
+        working-directory: mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+
+      - name: Ícone bloqueado intacto
+        run: |
+          node --input-type=module -e '
+            import {createHash} from "node:crypto";
+            import {readFileSync} from "node:fs";
+            const src=readFileSync("tests/unit/androidIconLock.test.mjs","utf8");
+            const locked=[...src.matchAll(/"([^"]+\.png)":"([0-9a-f]{64})"/g)];
+            if(locked.length<6)throw new Error("lista de ícones bloqueados não encontrada");
+            for(const [,path,hash] of locked){
+              const actual=createHash("sha256").update(readFileSync(path)).digest("hex");
+              if(actual!==hash)throw new Error(`${path} foi alterado — ícone bloqueado`);
+            }
+            console.log(`${locked.length} ícones bloqueados intactos`);
+          '
+
+      - name: APK de depuração
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Chave de upload (segredos)
+        if: env.HAS_UPLOAD_KEY == 'true'
+        working-directory: mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > upload.jks
+          {
+            echo "storeFile=upload.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: AAB de lançamento assinado
+        if: env.HAS_UPLOAD_KEY == 'true'
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon bundleRelease
+
+      - name: Apagar a chave do runner
+        if: always()
+        working-directory: mobile/android
+        run: rm -f upload.jks keystore.properties
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: approva-android-debug-${{ github.run_number }}
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Guardar AAB
+        if: env.HAS_UPLOAD_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: approva-android-release-${{ github.run_number }}
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30

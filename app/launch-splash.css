@@ -76,3 +76,30 @@
   border-radius:8px;
 }
 .apronsoStartupRecovery button{appearance:none;background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
+
+/* Apps Android/iOS (Capacitor): o mesmo ecrã de abertura aprovado da app
+   instalada. A classe .nativeApp é posta antes da primeira pintura (layout.js),
+   só quando o user agent é o da app. No browser nada muda. */
+html.nativeApp .approvaLaunch{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:2147483000;
+  background-color:#01133d;
+  background-image:url("/brand/approva-splash-20261031.png?v=20261031-android-v2");
+  background-image:url("/brand/approva-splash-20261031.webp?v=20261031-android-v2"),linear-gradient(#021a48 0 50%,#000c2f 50% 100%);
+  background-position:center center,center center;
+  background-size:contain,cover;
+  background-repeat:no-repeat,no-repeat;
+  pointer-events:auto;
+  animation:approvaLaunchOut .3s ease-out .8s forwards;
+}
+@media (prefers-reduced-motion: reduce){
+  html.nativeApp .approvaLaunch{animation-duration:.01s}
+}
+
+/* Toque nativo: sem o retângulo azul do WebView ao tocar, sem "puxar" a página
+   inteira para lá do topo e sem o menu de pré-visualização ao manter premido. */
+html.nativeApp{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+html.nativeApp body{overscroll-behavior-y:none}
+html.nativeApp img,html.nativeApp button,html.nativeApp a{-webkit-touch-callout:none}

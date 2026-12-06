@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- O mesmo azul do ecrã de abertura da app web (launch-splash.css). -->
+    <color name="approva_launch_background">#01133D</color>
+</resources>
