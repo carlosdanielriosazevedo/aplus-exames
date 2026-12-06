@@ -5,10 +5,35 @@
 import {applyEvidence} from "./engine.js";
 import {gradeResponse,isResponseAnswered} from "./constructedResponse.js";
 import {effortXp} from "./competition.js";
-import {MATH_FULL_EXAM_BLUEPRINT,mathFullExamItemPoints,mathFullExamScore} from "../data/mathFullExamModel1.js";
+import {MATH_FULL_EXAM_BLUEPRINT,MATH_OPTIONAL_THEME_IDS,mathFullExamItemPoints,mathFullExamScore} from "../data/mathFullExamModel1.js";
 
-export function mathFullExamRows(blueprint=MATH_FULL_EXAM_BLUEPRINT){
-  return [...blueprint.mandatoryItems,...blueprint.optionalItems];
+// Informação-Prova 635 de 2027: um dos itens obrigatórios tem três versões, uma por
+// tema opcional, e o aluno responde só à do tema que estudou. As linhas do exame levam
+// apenas essa versão; sem tema escolhido, leva a primeira, que fica escondida e por
+// responder até o aluno escolher.
+export function mathFullExamThemeItem(blueprint=MATH_FULL_EXAM_BLUEPRINT,theme=null){
+  return (blueprint.optionalThemeItems||[]).find(item=>item.optionalTheme===theme)||null;
+}
+
+export function mathFullExamRows(blueprint=MATH_FULL_EXAM_BLUEPRINT,theme=null){
+  const group=blueprint.optionalThemeItems||[];
+  const themeItem=mathFullExamThemeItem(blueprint,theme)||group[0];
+  return [...blueprint.mandatoryItems,...(themeItem?[themeItem]:[]),...blueprint.optionalItems];
+}
+
+// Ids estáveis para o rascunho: incluem as três versões, para que mudar de tema não
+// invalide a tentativa guardada.
+export function mathFullExamDraftItemIds(blueprint=MATH_FULL_EXAM_BLUEPRINT){
+  return [...blueprint.mandatoryItems,...(blueprint.optionalThemeItems||[]),...blueprint.optionalItems].map(item=>item.id);
+}
+
+export function isMathOptionalTheme(theme){return MATH_OPTIONAL_THEME_IDS.includes(theme)}
+
+// Tema sugerido a partir do perfil, só quando o aluno indicou exatamente um tema opcional.
+// Com nenhum ou vários, a escolha fica para o aluno, no próprio item.
+export function mathFullExamDefaultTheme(profile){
+  const themes=[...new Set((profile?.optionalTopics||[]).filter(isMathOptionalTheme))];
+  return themes.length===1?themes[0]:null;
 }
 
 export function gradeMathFullExam(rows,answers={},optionalCounted=4){
@@ -19,12 +44,15 @@ export function gradeMathFullExam(rows,answers={},optionalCounted=4){
   return {graded,score:mathFullExamScore(graded,optionalCounted)};
 }
 
-export function applyMathFullExam(state,{blueprint=MATH_FULL_EXAM_BLUEPRINT,rows,answers={},startedAt,finishedAt=Date.now(),sessionId}){
+export function applyMathFullExam(state,{blueprint=MATH_FULL_EXAM_BLUEPRINT,rows,answers={},startedAt,finishedAt=Date.now(),sessionId,optionalTheme=null}){
   const {graded,score}=gradeMathFullExam(rows,answers,blueprint.optionalCounted);
   const scores={...(state.scores||{})};
   const before={};
+  const themeChosen=isMathOptionalTheme(optionalTheme);
   for(const {item,grade} of graded){
     if(!scores[item.themeId])continue;
+    // Sem tema escolhido, o item do tema opcional não foi visto: não é evidência de nada.
+    if(item.optionalThemeGroup&&(!themeChosen||item.optionalTheme!==optionalTheme))continue;
     if(!before[item.themeId]){const v=scores[item.themeId];before[item.themeId]={domain:v.domain,conf:v.conf,evidenceCount:(v.evidence||[]).length}}
     if(grade.reviewRequired||grade.status==="partial")continue;
     const answered=grade.status!=="unanswered";
@@ -38,6 +66,7 @@ export function applyMathFullExam(state,{blueprint=MATH_FULL_EXAM_BLUEPRINT,rows
     type:"full",
     examId:blueprint.id,
     label:blueprint.label,
+    optionalTheme:themeChosen?optionalTheme:null,
     at:finishedAt,
     elapsedSeconds:Math.max(1,Math.round((finishedAt-(startedAt||finishedAt))/1000)),
     questionIds:rows.map(item=>item.id),

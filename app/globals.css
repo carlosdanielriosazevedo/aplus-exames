@@ -1285,6 +1285,14 @@ button,input,select,textarea{max-width:100%}
 
 /* Questões marcadas para rever · comportamento comum entre disciplinas */
 .examMarkButton{margin-top:12px;border:1px solid #d9dee5;background:#fff;border-radius:12px;padding:9px 12px;font-weight:800;font-size:12px;color:#596273}
+.mathThemeChoice{margin:0 0 16px;padding:12px 14px;border:1px solid #d9dee5;border-radius:12px;background:#f7f8fb}
+.mathThemeChoice p{margin:0 0 10px;font-size:14px;line-height:1.5;color:#3d4a5f}
+.mathThemeChoiceOptions{display:flex;flex-wrap:wrap;gap:8px}
+.mathThemeChoiceOptions button{border:2px solid #e1e5ec;background:#fff;border-radius:10px;padding:9px 12px;font-weight:800;font-size:13px;color:#3d4a5f;cursor:pointer}
+.mathThemeChoiceOptions button.sel{border-color:#6f56df;background:#f4f1ff;color:#4a35b5}
+.mathThemeChoiceOptions button:focus-visible{outline:3px solid rgba(111,86,223,.3);outline-offset:1px}
+.mathThemeChoicePending{margin:8px 0 0}
+@media(max-width:620px){.mathThemeChoiceOptions button{flex:1 1 100%;text-align:left}}
 .examMarkButton.is-marked{border-color:#e3b85f;background:#fff8e8;color:#765314}
 .examMarkButton:focus-visible{outline:3px solid rgba(239,167,35,.22);outline-offset:1px}
 .fqaExamDots button.marked,.ptx-question-nav button.is-marked,.answerMap button.marked,.examSubmitMap button.is-marked{box-shadow:inset 0 0 0 2px #d8a43f}

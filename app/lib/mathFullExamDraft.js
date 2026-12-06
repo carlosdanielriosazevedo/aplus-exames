@@ -26,7 +26,8 @@ export function loadMathFullExamDraft(examId,itemIds=[]){
   }catch{return null}
 }
 
-export function saveMathFullExamDraft(examId,{itemIds,index=0,answers={},startedAt,elapsedSeconds=0,markedForReview=[]}){
+// themeChoice: tema opcional escolhido no item com três versões (null enquanto não escolhe).
+export function saveMathFullExamDraft(examId,{itemIds,index=0,answers={},startedAt,elapsedSeconds=0,markedForReview=[],themeChoice=null}){
   const store=storage();
   if(!store)return false;
   const existing=loadMathFullExamDraft(examId,itemIds);
@@ -35,6 +36,7 @@ export function saveMathFullExamDraft(examId,{itemIds,index=0,answers={},started
     startedAt:Number.isFinite(existing?.startedAt)?existing.startedAt:startedAt,
     elapsedSeconds:Math.max(0,Math.floor(Number(elapsedSeconds)||0),Number(existing?.elapsedSeconds)||0),
     markedForReview:Array.from(new Set(markedForReview)).filter(id=>itemIds.includes(id)),
+    themeChoice:typeof themeChoice==="string"&&themeChoice?themeChoice:null,
     optionOrderVersion:OPTION_ORDER_VERSION,
     updatedAt:Date.now()
   };

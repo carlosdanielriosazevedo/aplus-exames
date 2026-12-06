@@ -80,7 +80,7 @@ Machine-only validation is allowed only for the current closed-beta policy. Keep
 1. **Português sem correção automática nas respostas abertas.** Missões, treino, mini-exames e Exames Completos: o aluno compara a resposta com a grelha e assinala cada observação ou critério. A app não dá nota a estas respostas, não gera feedback automático e não usa a correção automática como evidência. `PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING=false` (`app/lib/portugueseEngine.js`). Não voltar a ligar sem ordem explícita. Medição em `docs/content-quality/segunda-revisao-ia-triagem-modelo2.md`.
 2. **O relógio dos exames pausa quando o aluno sai**, em todas as disciplinas (`app/lib/examClock.js`).
 3. **Uma revisão por uma única IA não chega antes da Google Play.**
-4. **Os Exames Completos de Matemática A devem seguir a estrutura de 2027** da Informação-Prova 635 (três itens alternativos do tema opcional). Em implementação.
+4. **Os Exames Completos de Matemática A seguem a estrutura de 2027** da Informação-Prova 635: a questão 12 tem três versões, uma por tema opcional (`optionalThemeItems` em `app/data/mathFullExamModel1.js`), e só conta a do tema escolhido. Os itens opcionais são só de temas comuns. Hipótese até haver critérios gerais: o item do tema opcional conta como obrigatório.
 
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
