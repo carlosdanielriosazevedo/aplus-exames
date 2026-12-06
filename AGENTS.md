@@ -105,6 +105,15 @@ Never commit .env, .env.local, API keys, database passwords, auth secrets or pri
 .env.example may contain empty placeholders only.
 Never activate paid/external services or create costs without explicit approval.
 
+## Apps nativas (Google Play e App Store)
+Objetivo do product owner (2026-12-06): publicadas nas duas lojas até 7 de janeiro de 2027.
+- `mobile/` é um projeto Capacitor que abre https://approvamais.pt (`server.url`). Um deploy do site chega logo às apps; só há nova build nas lojas quando muda algo nativo.
+- O site deteta a app em `app/lib/nativeShell.js` (user agent `APProvaApp/1` + `window.Capacitor`). Comportamento nativo em `app/components/NativeShell.js`. No browser nada pode mudar.
+- Ícones nativos: só derivados da arte bloqueada por `mobile/scripts/derive-native-icons.py`; nunca editar os originais.
+- Builds: Android no GitHub Actions (`.github/workflows/android-build.yml`); iOS no Codemagic (`codemagic.yaml`). Chaves e certificados nunca no repositório.
+- Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
+- Detalhes: `docs/operations/apps-nativas.md`.
+
 ## Repository / deployment
 Repository: carlosdanielriosazevedo/aplus-exames
 Default branch: main
