@@ -1,0 +1,33 @@
+{
+  "appId": "pt.approvamais.app",
+  "appName": "APProva+",
+  "webDir": "www",
+  "backgroundColor": "#01133d",
+  "appendUserAgent": "APProvaApp/1",
+  "server": {
+    "url": "https://approvamais.pt",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true,
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#01133d",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

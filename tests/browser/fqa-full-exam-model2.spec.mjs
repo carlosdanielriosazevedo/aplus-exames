@@ -45,6 +45,10 @@ test("FQ A · Modelo 2: começar, guardar e sair, retomar e terminar",async({pag
  await page.getByRole('button',{name:/^Entregar com|^Confirmar entrega/u}).click();
  await expect(page.getByText('EXAME COMPLETO · PROVA 715 · MODELO 2')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Revisão do Exame Completo'})).toBeVisible();
+ // Resposta incompleta: a revisão diz o que faltou para a pontuação completa
+ // (antes só aparecia nas Missões; pedido do product owner, 2026-12-06).
+ await page.locator('summary').filter({hasText:/9,00 g de água/u}).click();
+ await expect(page.getByText('O que faltou para teres a pontuação completa').first()).toBeVisible();
 });
 
 // Decisão do product owner (2026-12-06): o relógio pausa quando o aluno sai. Simula dois

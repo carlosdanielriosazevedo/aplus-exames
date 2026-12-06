@@ -1,8 +1,12 @@
 # Google Play — preparação (APProva+)
 
-Estado: **em preparação**. Nada foi submetido. A app Android será uma TWA
-(Trusted Web Activity), um invólucro Android que abre https://approvamais.pt em ecrã
-inteiro, sem a barra do Chrome.
+Estado: **em preparação**. Nada foi submetido. A app Android é feita com
+**Capacitor** (a mesma base da app iOS): abre https://approvamais.pt numa WebView
+nativa e junta funções nativas (botão voltar, barra de estado, abertura, e mais tarde
+login nativo e compras da loja). Decisão técnica de 2026-12-06 (pedido do product owner: Google Play e App Store
+com pagamentos das lojas): Capacitor em vez de TWA,
+porque a TWA não serve para a App Store nem para os pagamentos das lojas.
+Detalhes técnicos e builds: `docs/operations/apps-nativas.md`.
 
 ## 1. O que só o product owner pode fazer
 1. Criar a conta de programador Google Play (25 USD, pagamento único) e verificar a identidade.
@@ -10,11 +14,15 @@ inteiro, sem a barra do Chrome.
      12 testadores inscritos durante 14 dias seguidos** antes de pedir o acesso a produção.
      Uma conta de **organização** não tem esta exigência, mas pede um número D-U-N-S.
 2. Escolher o nome do pacote. Proposta: `pt.approvamais.app` (não pode ser mudado depois).
-3. Ativar a **Play App Signing** e copiar a impressão digital SHA-256 do certificado de
-   assinatura da app (Play Console → Configuração → Integridade da app). Esta impressão digital vai para
-   `/.well-known/assetlinks.json` — sem ela a app abre com a barra do Chrome.
-4. Guardar a chave de carregamento (*upload key*) fora desta sessão. A chave nunca deve
-   entrar no repositório.
+3. Ativar a **Play App Signing** (a Google guarda a chave final da app). Copiar as
+   impressões digitais SHA-1 e SHA-256 do certificado de assinatura da app (Play Console →
+   Configuração → Integridade da app): são precisas para o login Google nativo.
+   Com Capacitor não é preciso `/.well-known/assetlinks.json` (isso era só para a TWA).
+4. Chave de carregamento (*upload key*): gerada uma vez e guardada nos segredos do
+   GitHub (`ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
+   `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`) e numa cópia de segurança
+   do product owner. Nunca entra no repositório. Se se perder, a Google permite pedir
+   a troca da chave de carregamento.
 
 ## 2. O que já está feito na app web
 - Manifest com `display: standalone`, `lang: pt-PT` e ícones aprovados (bloqueados; não alterar).
@@ -57,14 +65,17 @@ o formulário; é matéria para o product owner e, idealmente, para parecer jur�
   Não incluir menores de 13 — a conta exige 13 anos ou mais.
 - Como o público inclui menores, a app tem de cumprir as regras da Google para apps usadas por
   menores: sem publicidade inadequada, sem SDKs de anúncios, sem recolha desnecessária.
-- Classificação de conteúdo (questionário IARC): app educativa, sem violência, sem compras.
+- Classificação de conteúdo (questionário IARC): app educativa, sem violência. Quando o
+  Premium entrar, responder que há compras na app (subscrição e passe).
 - Instruções para a revisão da Google: criar uma conta de revisão com dados fictícios
   (email `@example.invalid` não recebe emails — usar um email de revisão real do
   product owner) e indicar no Play Console como entrar.
 
-## 5. Pacote Android (a preparar)
-- Gerar o projeto TWA com Bubblewrap a partir do manifest, `targetSdk` exigido pela Google Play
-  para apps novas (API 36 ou superior em 2026), ícone aprovado sem alterações.
-- Publicar `/.well-known/assetlinks.json` com o nome do pacote e o SHA-256 da Play App Signing.
-- Instalar a partir do canal de teste fechado e confirmar: abre sem barra do Chrome, a página offline
-  funciona, entrar na conta, sair, eliminar conta.
+## 5. Pacote Android
+- Projeto Capacitor em `mobile/android` (pacote `pt.approvamais.app`, minSdk 26,
+  targetSdk 37). Ícones nativos derivados da arte aprovada, sem alterar os originais
+  bloqueados (`mobile/scripts/derive-native-icons.py`); o product owner confirma no telemóvel.
+- Build no GitHub Actions (`.github/workflows/android-build.yml`): APK de depuração sempre;
+  AAB assinado para a Play quando os segredos da chave de carregamento existirem.
+- Instalar a partir do canal de teste fechado e confirmar: abertura, botão voltar, ecrã sem
+  ligação, entrar na conta, estudar, fechar e reabrir, sair, eliminar conta.

@@ -16,12 +16,15 @@ try{
 
 const ROOT=path.resolve(__dirname,"..");
 const IGNORE=new Set(["node_modules",".next",".git"]);
+// Projetos nativos (Capacitor): o JS lá dentro é gerado pelo "cap sync".
+const IGNORE_PATHS=new Set([path.join(ROOT,"mobile","android"),path.join(ROOT,"mobile","ios")]);
 const files=[];
 
 function walk(dir){
   for(const name of fs.readdirSync(dir)){
     if(IGNORE.has(name))continue;
     const full=path.join(dir,name);
+    if(IGNORE_PATHS.has(full))continue;
     const st=fs.statSync(full);
     if(st.isDirectory())walk(full);
     else if(/\.(js|mjs|cjs)$/.test(name))files.push(full);

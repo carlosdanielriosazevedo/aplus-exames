@@ -1,0 +1,23 @@
+{
+  "name": "approva-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "APProva+ — apps Android e iOS (Capacitor). Carregam https://approvamais.pt e expõem funções nativas.",
+  "scripts": {
+    "sync": "cap sync",
+    "sync:android": "cap sync android",
+    "sync:ios": "cap sync ios",
+    "icons": "python3 scripts/derive-native-icons.py"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/ios": "9.1.0",
+    "@capacitor/splash-screen": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.0"
+  }
+}

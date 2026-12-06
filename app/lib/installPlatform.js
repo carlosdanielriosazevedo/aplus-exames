@@ -1,4 +1,5 @@
 // Que instruções de instalação mostrar (sem React, testável).
+import {isNativeAppUserAgent} from "./nativeShell.js";
 // Decisão do product owner (2026-11-21): enquanto a app não está nas lojas, um
 // cartão ensina a pôr a APProva+ no ecrã principal.
 
@@ -11,6 +12,8 @@ const IN_APP=/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|BytedanceWebview|Snap
 export function installPlatform({userAgent="",maxTouchPoints=0,standalone=false,hasInstallEvent=false}={}){
   if(standalone)return "installed";
   const ua=String(userAgent);
+  // Dentro da app Android/iOS (lojas) já está instalada: nunca ensinar a instalar.
+  if(isNativeAppUserAgent(ua))return "installed";
   const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&maxTouchPoints>1);
   const android=/Android/i.test(ua);
   if(!ios&&!android)return "desktop";

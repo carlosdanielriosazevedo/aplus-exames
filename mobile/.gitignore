@@ -1,0 +1,17 @@
+node_modules/
+# Gerado pelo "cap sync" (cópia de www, config e plugins); o CI volta a gerar.
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/capacitor-cordova-ios-plugins/
+# Chaves e builds locais — nunca no git.
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+android/keystore.properties
+android/local.properties

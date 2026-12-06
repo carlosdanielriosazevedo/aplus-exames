@@ -11,6 +11,7 @@ import './launch-splash.css';
 import ClientRuntimeReporter from './components/ClientRuntimeReporter';
 import StorageDurabilityNotice from './components/StorageDurabilityNotice';
 import ServiceWorkerRegistration from './components/ServiceWorkerRegistration';
+import NativeShell from './components/NativeShell';
 
 const SITE_URL='https://approvamais.pt';
 
@@ -38,6 +39,12 @@ export const metadata={
 };
 export const viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#08132e'};
 
+// Apps Android/iOS (Capacitor): antes da primeira pintura, marca <html> com
+// .nativeApp (mostra o ecrã de abertura aprovado, como na app instalada), pede já
+// a imagem de abertura e esconde o splash nativo assim que a página pinta.
+// No browser não faz nada (o user agent da app tem "APProvaApp/<versão>").
+const NATIVE_BOOT_SCRIPT="(function(){try{if(!/\\bAPProvaApp\\/\\d+/.test(navigator.userAgent))return;var d=document.documentElement;d.classList.add('nativeApp');var l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';l.href='/brand/approva-splash-20261031.webp?v=20261031-android-v2';l.setAttribute('fetchpriority','high');document.head.appendChild(l);var hide=function(){try{var c=window.Capacitor,p=c&&c.Plugins&&c.Plugins.SplashScreen;if(p&&p.hide)p.hide()}catch(e){}};document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){requestAnimationFrame(hide)})})}catch(e){}})();";
+
 export default function RootLayout({children}){
-  return <html lang="pt-PT"><head><link rel="preload" as="image" type="image/webp" href="/brand/approva-logo-light.webp"/><link rel="preload" as="image" type="image/webp" href="/brand/approva-splash-20261031.webp?v=20261031-android-v2" media="(display-mode: standalone)" fetchPriority="high"/></head><body>{children}<StorageDurabilityNotice/><ClientRuntimeReporter/><ServiceWorkerRegistration/></body></html>;
+  return <html lang="pt-PT" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:NATIVE_BOOT_SCRIPT}}/><link rel="preload" as="image" type="image/webp" href="/brand/approva-logo-light.webp"/><link rel="preload" as="image" type="image/webp" href="/brand/approva-splash-20261031.webp?v=20261031-android-v2" media="(display-mode: standalone)" fetchPriority="high"/></head><body>{children}<StorageDurabilityNotice/><ClientRuntimeReporter/><ServiceWorkerRegistration/><NativeShell/></body></html>;
 }
