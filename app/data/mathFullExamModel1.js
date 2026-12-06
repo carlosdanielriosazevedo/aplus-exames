@@ -2,12 +2,31 @@
 // Estrutura inspirada na prova 635 (150 min + 30 min de tolerância, 200 pontos,
 // itens obrigatórios e itens opcionais em que contam os melhores); nenhum item,
 // figura ou critério oficial do IAVE é reproduzido ou adaptado.
+// Desde 2026-12-06 segue a Informação-Prova 635 de 2027: um dos itens obrigatórios é
+// um grupo de três itens com o mesmo número, um por tema opcional (Introdução à
+// inferência estatística, Primitivas e integrais, Matrizes); o aluno responde só a um.
 // Os itens de construção são corrigidos por etapas, de forma determinística
 // (tests/unit/mathFullExam.test.mjs confirma cada resposta com cálculo independente).
 import {questionById} from "../lib/engine.js";
 
 export const mathFullExamStep=(id,label,type,points,expected)=>({id,label,type,points,...expected});
 const step=mathFullExamStep;
+
+// Temas opcionais da Informação-Prova 635 de 2027, pela ordem do documento. Os ids
+// coincidem com profile.optionalTopics («Que tema opcional está a tua turma a estudar?»).
+export const MATH_OPTIONAL_THEMES=Object.freeze([
+  {id:"inferencia",label:"Introdução à inferência estatística",shortLabel:"Inferência estatística"},
+  {id:"integrais",label:"Primitivas imediatas e integrais definidos",shortLabel:"Primitivas e integrais"},
+  {id:"matrizes",label:"Matrizes",shortLabel:"Matrizes"}
+]);
+export const MATH_OPTIONAL_THEME_IDS=Object.freeze(MATH_OPTIONAL_THEMES.map(theme=>theme.id));
+
+// Formas aceites para as coordenadas de um ponto: (x, y), (x; y) ou matriz coluna,
+// com ou sem o nome do ponto.
+export function mathPointForms(x,y,names=[]){
+  const bare=[`(${x},${y})`,`(${x};${y})`,`[${x};${y}]`,`[${x},${y}]`];
+  return [...bare,...names.flatMap(name=>bare.flatMap(form=>[`${name}=${form}`,`${name}${form}`]))];
+}
 const base={contexts:["full_exam"],reviewStatus:"prototype",origin:"math_full_exam_v1",cognitive:"Raciocínio"};
 
 export const MATH_FULL_EXAM_CONSTRUCTED=[
@@ -153,12 +172,43 @@ export const MATH_FULL_EXAM_CONSTRUCTED=[
     points:10,
     sol:"h′(x)=1/x+1, logo h′(1)=2. Como h(1)=ln 1+1=1, a reta passa em (1,1): y−1=2(x−1), ou seja, y=2x−1.",
     hyp:"Pode usar h(1)=0 (esquecendo a parcela x) ou derivar ln(x) incorretamente."
+  },
+  {
+    ...base,id:"MFE1-12IE-PROPORCAO",themeId:"12-ie",subtopicId:"12-ie-intervalos-confianca",optionalTheme:"inferencia",
+    microcompetencyId:"mc-12-ie-estimativas",focus:"Intervalo de confiança para uma proporção",difficulty:3,
+    q:"Numa sondagem a 600 estudantes do secundário, escolhidos aleatoriamente, 150 disseram ir para a escola de transportes públicos. Pretende-se um intervalo de 95% de confiança para a proporção p de estudantes que vão de transportes públicos. Usando z=1,96, determina a proporção amostral p̂, o valor de √(p̂(1−p̂)/n), a margem de erro e os extremos do intervalo. Nos cálculos intermédios conserva quatro casas decimais; apresenta os extremos arredondados às milésimas.",
+    response:{type:"stepwise",steps:[
+      step("proportion","1. Proporção amostral p̂","numeric",3,{value:0.25,tolerance:0,prefixes:["p","150/600"],expected:"p̂=0,25",placeholder:"Ex.: p̂=…"}),
+      step("standardError","2. Valor de √(p̂(1−p̂)/n)","numeric",3,{value:0.0177,tolerance:0.0005,prefixes:["√(p̂(1−p̂)/n)","√(p̂(1-p̂)/n)","√(0,25×0,75/600)","√(0,25*0,75/600)","√(0.25*0.75/600)","ep"],expected:"EP=0,0177",placeholder:"Ex.: EP=…"}),
+      step("margin","3. Margem de erro","numeric",3,{value:0.0347,tolerance:0.001,prefixes:["1,96×0,0177","1,96*0,0177","1.96*0.0177","me","margem"],expected:"ME=0,0347",placeholder:"Ex.: ME=…"}),
+      step("lower","4. Extremo inferior do intervalo","numeric",3,{value:0.215,tolerance:0.001,prefixes:["a","p̂-ME","p̂−ME","0,25-0,0347","0,25−0,0347","0.25-0.0347"],expected:"a=0,215",placeholder:"Ex.: a=…"}),
+      step("upper","5. Extremo superior do intervalo","numeric",3,{value:0.285,tolerance:0.001,prefixes:["b","p̂+ME","0,25+0,0347","0.25+0.0347"],expected:"b=0,285",placeholder:"Ex.: b=…"})
+    ]},
+    points:15,
+    sol:"p̂=150/600=0,25. √(p̂(1−p̂)/n)=√(0,25×0,75/600)=√0,0003125≈0,0177. A margem de erro é 1,96×0,0177≈0,0347. Os extremos são 0,25−0,0347=0,2153≈0,215 e 0,25+0,0347=0,2847≈0,285, ou seja, o intervalo de 95% de confiança para p é [0,215; 0,285].",
+    hyp:"Pode dividir por n sem tirar a raiz quadrada, usar 150 em vez de p̂ ou somar a margem de erro só de um dos lados."
+  },
+  {
+    ...base,id:"MFE1-12MAT-TRANSFORMACOES",themeId:"12-mat",subtopicId:"12-mat-transformacoes",optionalTheme:"matrizes",
+    microcompetencyId:"mc-12-mat-aplicacoes",focus:"Transformações geométricas com matrizes",difficulty:4,
+    q:"Num programa de animação, cada ponto (x, y) é representado pela matriz coluna de elementos x e y. A matriz R, de 1.ª linha (0, −1) e 2.ª linha (1, 0), roda os pontos 90° em torno da origem, no sentido positivo. A matriz C, de 1.ª linha (1, 2) e 2.ª linha (0, 1), aplica um cisalhamento. Considera o ponto P(3, 1). Determina as coordenadas da imagem de P pela rotação (R×P), as coordenadas da imagem de P pela rotação seguida do cisalhamento (C×(R×P)) e o elemento da linha 1, coluna 1 de cada um dos produtos R×C e C×R.",
+    response:{type:"stepwise",steps:[
+      step("rotation","1. Imagem de P pela rotação","expression",4,{accepted:mathPointForms(-1,3,["P'","R×P","RP"]),expected:"R×P=(−1, 3)",placeholder:"Ex.: (…, …)"}),
+      step("composition","2. Imagem de P pela rotação seguida do cisalhamento","expression",5,{accepted:mathPointForms(5,3,["P''","C×(R×P)","CRP"]),expected:"C×(R×P)=(5, 3)",placeholder:"Ex.: (…, …)"}),
+      step("productRC","3. Elemento da linha 1, coluna 1 de R×C","numeric",3,{value:0,tolerance:0,prefixes:["(R×C)11","(RC)11","a11"],expected:"(R×C)₁₁=0",placeholder:"Ex.: (R×C)₁₁=…"}),
+      step("productCR","4. Elemento da linha 1, coluna 1 de C×R","numeric",3,{value:2,tolerance:0,prefixes:["(C×R)11","(CR)11","b11"],expected:"(C×R)₁₁=2",placeholder:"Ex.: (C×R)₁₁=…"})
+    ]},
+    points:15,
+    sol:"R×P: 0×3+(−1)×1=−1 e 1×3+0×1=3, logo a imagem é (−1, 3). C×(−1, 3): 1×(−1)+2×3=5 e 0×(−1)+1×3=3, logo a imagem final é (5, 3). O elemento da linha 1, coluna 1 de R×C é 0×1+(−1)×0=0 e o de C×R é 1×0+2×1=2. Como 0≠2, R×C≠C×R: a multiplicação de matrizes não é comutativa, e a ordem das transformações muda o resultado.",
+    hyp:"Pode multiplicar linha por linha em vez de linha por coluna, ou aplicar o cisalhamento antes da rotação."
   }
 ];
 
 // Monta um modelo: [id, pontos] de itens próprios (por etapas) ou do banco
 // (escolha múltipla, contexto «exam», nível 4). A estrutura é a mesma em todos os modelos.
-export function buildMathFullExamBlueprint({id,label,constructed,mandatory,optional}){
+// optionalTheme: [id, tema] dos três itens alternativos do tema opcional, que valem
+// optionalThemePoints e entram como o último item obrigatório.
+export function buildMathFullExamBlueprint({id,label,constructed,mandatory,optional,optionalTheme,optionalThemePoints=15}){
   const constructedById=Object.fromEntries(constructed.map(item=>[item.id,item]));
   const examItem=itemId=>{
     const item=constructedById[itemId]||questionById(itemId);
@@ -166,31 +216,37 @@ export function buildMathFullExamBlueprint({id,label,constructed,mandatory,optio
     return item;
   };
   const rows=(source,section)=>source.map(([itemId,examPoints],index)=>({...examItem(itemId),examPoints,examSection:section,examOrder:index+1}));
+  const themes=optionalTheme.map(([,theme])=>theme);
+  if(JSON.stringify(themes)!==JSON.stringify(MATH_OPTIONAL_THEME_IDS))throw new Error("Math full exam needs one optional-theme item per theme: "+id);
   return {
     id,
     label,
     status:"editorial-prototype",
-    officialStructureReference:"Prova 635 · estrutura geral",
+    officialStructureReference:"Prova 635 · Informação-Prova de 2027",
     durationMinutes:150,
     toleranceMinutes:30,
     totalPoints:200,
     mandatoryItems:rows(mandatory,"mandatory"),
+    optionalThemeItems:optionalTheme.map(([itemId,theme])=>({...examItem(itemId),examPoints:optionalThemePoints,examSection:"mandatory",examOrder:mandatory.length+1,optionalThemeGroup:true,optionalTheme:theme})),
     optionalItems:rows(optional,"optional"),
     optionalCounted:4,
-    scoringNote:"Contam os 12 itens obrigatórios e, dos 6 itens opcionais, os 4 com melhor pontuação.",
+    scoringNote:"Contam os 12 itens obrigatórios e, dos 6 itens opcionais, os 4 com melhor pontuação. No item do tema opcional respondes só a um de três: o do tema que estudaste.",
     originality:"Conteúdo original APProva+; estrutura geral inspirada na prova 635, sem reprodução de itens oficiais."
   };
 }
 
 // [id, pontos]. Os itens de escolha múltipla vêm do banco (contexto «exam», nível 4).
+// O 12.º item obrigatório é o grupo do tema opcional (15 pontos): só conta o item do
+// tema escolhido. Os itens opcionais são todos de temas comuns.
 const mandatory=[
   ["VN10FUN-DIZ-037",10],["MFE1-11PE-ANGULO",15],["EX-VN11TRIG-AR-040",10],["MFE1-11SUC-PG",15],
   ["MFE1-12PROB-COMISSAO",15],["EX-VN12FCONT-LC-047",10],["MFE1-12CPLX-QUOCIENTE",15],["MFE1-12EXPL-LOGEQ",15],
-  ["EX-VN12FCONT-EG-039",10],["MFE1-12FCONT-ASSINTOTAS",15],["MFE1-12FCD-MAXIMO",15],["MFE1-12INT-AREA",15]
+  ["EX-VN12FCONT-EG-039",10],["MFE1-12FCONT-ASSINTOTAS",15],["MFE1-12FCD-MAXIMO",15]
 ];
+const optionalTheme=[["MFE1-12IE-PROPORCAO","inferencia"],["MFE1-12INT-AREA","integrais"],["MFE1-12MAT-TRANSFORMACOES","matrizes"]];
 const optional=[
   ["VN10GA-VET-038",10],["MFE1-10EST-MEDIA",10],["EX-VN11CD-DP-042",10],
-  ["MFE1-11TRIG-EQUACAO",10],["EX-VN12MAT-PRD-037",10],["MFE1-12FCD-TANGENTE",10]
+  ["MFE1-11TRIG-EQUACAO",10],["EX-VN12PROB-PC-047",10],["MFE1-12FCD-TANGENTE",10]
 ];
 
 export const MATH_FULL_EXAM_ID="mat-635-sim-1";
@@ -199,6 +255,7 @@ export const MATH_FULL_EXAM_BLUEPRINT=buildMathFullExamBlueprint({
   label:"Exame Completo · Modelo 1",
   constructed:MATH_FULL_EXAM_CONSTRUCTED,
   mandatory,
+  optionalTheme,
   optional
 });
 

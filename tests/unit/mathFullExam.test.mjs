@@ -1,6 +1,8 @@
-import {describe,it,expect} from "vitest";
-import {MATH_FULL_EXAM_BLUEPRINT,MATH_FULL_EXAM_CONSTRUCTED,mathFullExamScore} from "../../app/data/mathFullExamModel1.js";
-import {applyMathFullExam,gradeMathFullExam,mathFullExamRows} from "../../app/lib/mathFullExam.js";
+import {afterEach,beforeEach,describe,it,expect,vi} from "vitest";
+import {MATH_FULL_EXAM_BLUEPRINT,MATH_FULL_EXAM_CONSTRUCTED,MATH_OPTIONAL_THEMES,mathFullExamScore} from "../../app/data/mathFullExamModel1.js";
+import {MATH_FULL_EXAM_BLUEPRINTS} from "../../app/data/mathFullExams.js";
+import {applyMathFullExam,gradeMathFullExam,mathFullExamDefaultTheme,mathFullExamDraftItemIds,mathFullExamRows} from "../../app/lib/mathFullExam.js";
+import {loadMathFullExamDraft,saveMathFullExamDraft} from "../../app/lib/mathFullExamDraft.js";
 import {gradeResponse} from "../../app/lib/constructedResponse.js";
 import {emptyScores} from "../../app/lib/engine.js";
 import {effortXp} from "../../app/lib/competition.js";
@@ -10,24 +12,77 @@ const stepOf=(id,stepId)=>byId[id].response.steps.find(step=>step.id===stepId);
 const comb=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
 
-describe("Exame Completo de Matemática A · estrutura",()=>{
-  it("12 obrigatórios (160 pontos) + 6 opcionais, contam os 4 melhores (40 pontos)",()=>{
-    const bp=MATH_FULL_EXAM_BLUEPRINT;
-    expect(bp.mandatoryItems).toHaveLength(12);
-    expect(bp.optionalItems).toHaveLength(6);
-    expect(bp.mandatoryItems.reduce((sum,row)=>sum+row.examPoints,0)).toBe(160);
-    const best=[...bp.optionalItems].map(row=>row.examPoints).sort((a,b)=>b-a).slice(0,bp.optionalCounted);
-    expect(best.reduce((a,b)=>a+b,0)).toBe(40);
-    expect(bp.durationMinutes).toBe(150);
-    expect(bp.toleranceMinutes).toBe(30);
-    const ids=mathFullExamRows().map(row=>row.id);
-    expect(new Set(ids).size).toBe(ids.length);
+const THEMES=MATH_OPTIONAL_THEMES.map(theme=>theme.id);
+const OPTIONAL_THEME_IDS={inferencia:"12-ie",integrais:"12-int",matrizes:"12-mat"};
+
+// Informação-Prova 635 de 2027 (verificada em 2026-12-06): o 12.º item obrigatório tem
+// três versões, uma por tema opcional, e o aluno responde só à do tema que estudou.
+describe("Exames Completos de Matemática A · estrutura de 2027 (todos os modelos)",()=>{
+  for(const bp of MATH_FULL_EXAM_BLUEPRINTS){
+    it(bp.id+": 12 obrigatórios (160 pontos), um deles com três versões, + 6 opcionais (contam 4)",()=>{
+      expect(bp.mandatoryItems).toHaveLength(11);
+      expect(bp.optionalThemeItems).toHaveLength(3);
+      expect(bp.optionalItems).toHaveLength(6);
+      expect(bp.optionalThemeItems.map(row=>row.optionalTheme)).toEqual(THEMES);
+      expect(bp.optionalThemeItems.every(row=>row.examPoints===15&&row.examSection==="mandatory"&&row.optionalThemeGroup)).toBe(true);
+      for(const theme of THEMES){
+        const rows=mathFullExamRows(bp,theme);
+        expect(rows).toHaveLength(18);
+        expect(rows.filter(row=>row.examSection==="mandatory").reduce((sum,row)=>sum+row.examPoints,0)).toBe(160);
+        expect(rows.filter(row=>row.optionalThemeGroup).map(row=>row.optionalTheme)).toEqual([theme]);
+      }
+      const best=[...bp.optionalItems].map(row=>row.examPoints).sort((a,b)=>b-a).slice(0,bp.optionalCounted);
+      expect(best.reduce((a,b)=>a+b,0)).toBe(40);
+      expect(bp.durationMinutes).toBe(150);
+      expect(bp.toleranceMinutes).toBe(30);
+      const ids=mathFullExamDraftItemIds(bp);
+      expect(ids).toHaveLength(20);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+    it(bp.id+": cada versão é do seu tema e os temas opcionais só aparecem nesse item",()=>{
+      for(const row of bp.optionalThemeItems)expect(row.themeId).toBe(OPTIONAL_THEME_IDS[row.optionalTheme]);
+      const optionalThemeIds=Object.values(OPTIONAL_THEME_IDS);
+      for(const row of [...bp.mandatoryItems,...bp.optionalItems])expect(optionalThemeIds,row.id).not.toContain(row.themeId);
+    });
+  }
+  it("sem tema escolhido, as linhas levam a primeira versão (escondida no ecrã)",()=>{
+    expect(mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,null).find(row=>row.optionalThemeGroup).optionalTheme).toBe("inferencia");
+    expect(mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,"desconhecido").find(row=>row.optionalThemeGroup).optionalTheme).toBe("inferencia");
   });
+  it("o tema vem do perfil só quando o aluno indicou exatamente um tema opcional",()=>{
+    expect(mathFullExamDefaultTheme({optionalTopics:["matrizes"]})).toBe("matrizes");
+    expect(mathFullExamDefaultTheme({optionalTopics:["integrais","integrais"]})).toBe("integrais");
+    expect(mathFullExamDefaultTheme({optionalTopics:["inferencia","matrizes"]})).toBeNull();
+    expect(mathFullExamDefaultTheme({optionalTopics:[]})).toBeNull();
+    expect(mathFullExamDefaultTheme({optionalTopics:["outro"]})).toBeNull();
+    expect(mathFullExamDefaultTheme(undefined)).toBeNull();
+  });
+});
+
+describe("Exame Completo de Matemática A · rascunho com o tema escolhido",()=>{
+  let entries;
+  beforeEach(()=>{
+    entries=new Map();
+    vi.stubGlobal("window",{localStorage:{getItem:key=>entries.get(key)??null,setItem:(key,value)=>entries.set(key,value),removeItem:key=>entries.delete(key)}});
+  });
+  afterEach(()=>vi.unstubAllGlobals());
+  it("guarda e recupera o tema; um rascunho da estrutura antiga não é retomado",()=>{
+    const itemIds=mathFullExamDraftItemIds(MATH_FULL_EXAM_BLUEPRINT);
+    saveMathFullExamDraft("mat-635-sim-1",{itemIds,index:11,answers:{},startedAt:1000,elapsedSeconds:30,themeChoice:"matrizes"});
+    expect(loadMathFullExamDraft("mat-635-sim-1",itemIds).themeChoice).toBe("matrizes");
+    saveMathFullExamDraft("mat-635-sim-1",{itemIds,index:11,answers:{},startedAt:1000,elapsedSeconds:40});
+    expect(loadMathFullExamDraft("mat-635-sim-1",itemIds).themeChoice).toBeNull();
+    const oldIds=[...MATH_FULL_EXAM_BLUEPRINT.mandatoryItems.map(row=>row.id),"MFE1-12INT-AREA",...MATH_FULL_EXAM_BLUEPRINT.optionalItems.map(row=>row.id)];
+    expect(loadMathFullExamDraft("mat-635-sim-1",oldIds)).toBeNull();
+  });
+});
+
+describe("Exame Completo de Matemática A · estrutura",()=>{
   it("cobre os três anos e os itens de escolha vêm do banco de exame",()=>{
     const rows=mathFullExamRows();
     const years=new Set(rows.map(row=>row.themeId.slice(0,2)));
     expect([...years].sort()).toEqual(["10","11","12"]);
-    for(const row of rows.filter(row=>!row.response)){
+    for(const row of MATH_FULL_EXAM_BLUEPRINTS.flatMap(bp=>THEMES.flatMap(theme=>mathFullExamRows(bp,theme))).filter(row=>!row.response)){
       expect(row.contexts).toContain("exam");
       expect(row.o).toHaveLength(4);
       expect(Number.isInteger(row.a)).toBe(true);
@@ -87,6 +142,32 @@ describe("Exame Completo de Matemática A · oráculo independente",()=>{
     for(let i=0;i<n;i++){const x=(i+.5)*h;area+=(2*x-x*x)*h}
     expect(area).toBeCloseTo(4/3,6);
   });
+  it("intervalo de confiança para uma proporção: 150 em 600, z=1,96",()=>{
+    const n=600,p=150/n,z=1.96;
+    expect(p).toBe(stepOf("MFE1-12IE-PROPORCAO","proportion").value);
+    const ep=Math.sqrt(p*(1-p)/n);
+    expect(ep).toBeCloseTo(0.0176777,6);
+    expect(Math.abs(ep-stepOf("MFE1-12IE-PROPORCAO","standardError").value)).toBeLessThanOrEqual(stepOf("MFE1-12IE-PROPORCAO","standardError").tolerance);
+    // Com quatro casas nos cálculos intermédios, como pede o enunciado.
+    const ep4=Math.round(ep*1e4)/1e4,me4=Math.round(z*ep4*1e4)/1e4;
+    expect(me4).toBe(stepOf("MFE1-12IE-PROPORCAO","margin").value);
+    expect(Math.round((p-me4)*1000)/1000).toBe(stepOf("MFE1-12IE-PROPORCAO","lower").value);
+    expect(Math.round((p+me4)*1000)/1000).toBe(stepOf("MFE1-12IE-PROPORCAO","upper").value);
+    // Sem arredondamentos intermédios, os extremos às milésimas são os mesmos.
+    expect(Math.round((p-z*ep)*1000)/1000).toBe(0.215);
+    expect(Math.round((p+z*ep)*1000)/1000).toBe(0.285);
+  });
+  it("rotação e cisalhamento com matrizes: a ordem muda o resultado",()=>{
+    const mul=(A,B)=>A.map(row=>B[0].map((_,j)=>row.reduce((sum,value,k)=>sum+value*B[k][j],0)));
+    const R=[[0,-1],[1,0]],C=[[1,2],[0,1]],P=[[3],[1]];
+    expect(mul(R,P).flat()).toEqual([-1,3]);
+    expect(mul(C,mul(R,P)).flat()).toEqual([5,3]);
+    expect(mul(mul(C,R),P).flat()).toEqual([5,3]);
+    expect(mul(R,C)[0][0]).toBe(stepOf("MFE1-12MAT-TRANSFORMACOES","productRC").value);
+    expect(mul(C,R)[0][0]).toBe(stepOf("MFE1-12MAT-TRANSFORMACOES","productCR").value);
+    expect(stepOf("MFE1-12MAT-TRANSFORMACOES","rotation").accepted).toContain("(-1,3)");
+    expect(stepOf("MFE1-12MAT-TRANSFORMACOES","composition").accepted).toContain("(5,3)");
+  });
   it("2sen(x)+1=0 em [0,2π] e restantes itens curtos",()=>{
     for(const x of [7*Math.PI/6,11*Math.PI/6])expect(2*Math.sin(x)+1).toBeCloseTo(0,12);
     expect(5*8-(6+7+9+10)).toBe(8);
@@ -106,7 +187,22 @@ const W={
   "MFE1-12INT-AREA":[[{intersections:"x=0 ∨ x=2",primitive:"x^2-x^3/3",area:"4/3"},15],[{intersections:"x=0 ∨ x=2",primitive:"x^3/3-x^2",area:"-4/3"},4],[{intersections:"x=0 ∨ x=2",primitive:"x^2-x^3/3",area:"1,33"},14]],
   "MFE1-11TRIG-EQUACAO":[[{sine:"-1/2",solutions:"x=7π/6 ∨ x=11π/6"},10],[{sine:"-1/2",solutions:"x=π/6 ∨ x=5π/6"},4]],
   "MFE1-10EST-MEDIA":[[{total:"40",missing:"8"},10],[{total:"32",missing:"0"},0]],
-  "MFE1-12FCD-TANGENTE":[[{slope:"2",tangent:"y=2x-1"},10],[{slope:"2",tangent:"y=2x"},4]]
+  "MFE1-12FCD-TANGENTE":[[{slope:"2",tangent:"y=2x-1"},10],[{slope:"2",tangent:"y=2x"},4]],
+  "MFE1-12IE-PROPORCAO":[
+    [{proportion:"0,25",standardError:"0,0177",margin:"0,0347",lower:"0,215",upper:"0,285"},15],
+    [{proportion:"p̂=150/600=0,25",standardError:"EP=0,0177",margin:"ME=0,0347",lower:"a=0,2153",upper:"b=0,2847"},15],
+    // Divide por n sem tirar a raiz quadrada: só a proporção amostral está certa.
+    [{proportion:"0,25",standardError:"0,0003",margin:"0,0006",lower:"0,249",upper:"0,251"},3],
+    // Usa 150 em vez de p̂.
+    [{proportion:"150",standardError:"0,0177",margin:"0,0347",lower:"0,215",upper:"0,285"},12]
+  ],
+  "MFE1-12MAT-TRANSFORMACOES":[
+    [{rotation:"(-1,3)",composition:"(5,3)",productRC:"0",productCR:"2"},15],
+    [{rotation:"P'=(−1, 3)",composition:"(5; 3)",productRC:"(R×C)11=0",productCR:"(C×R)11=2"},15],
+    // Cisalhamento antes da rotação: C×P=(5,1), R×(C×P)=(−1,5).
+    [{rotation:"(5,1)",composition:"(-1,5)",productRC:"0",productCR:"2"},6],
+    [{rotation:"(3,-1)",composition:"(1,-1)",productRC:"2",productCR:"0"},0]
+  ]
 };
 
 describe("Exame Completo de Matemática A · correção determinística por etapas",()=>{
@@ -123,10 +219,29 @@ describe("Exame Completo de Matemática A · correção determinística por etap
 });
 
 describe("Exame Completo de Matemática A · classificação e registo",()=>{
-  const rows=mathFullExamRows();
-  const perfect=Object.fromEntries(rows.map(row=>[row.id,row.response?{steps:Object.fromEntries(W[row.id][0][0]?Object.entries(W[row.id][0][0]):[])}:row.a]));
-  it("respostas certas em tudo dão 200 pontos",()=>{
-    expect(gradeMathFullExam(rows,perfect).score.total).toBe(200);
+  const rows=mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,"integrais");
+  const allRows=THEMES.flatMap(theme=>mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,theme));
+  const perfect=Object.fromEntries(allRows.map(row=>[row.id,row.response?{steps:Object.fromEntries(W[row.id][0][0]?Object.entries(W[row.id][0][0]):[])}:row.a]));
+  it("respostas certas em tudo dão 200 pontos, seja qual for o tema opcional",()=>{
+    for(const theme of THEMES)expect(gradeMathFullExam(mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,theme),perfect).score.total,theme).toBe(200);
+  });
+  it("só conta a versão do tema escolhido",()=>{
+    const onlyMatrices={...perfect};delete onlyMatrices["MFE1-12MAT-TRANSFORMACOES"];
+    expect(gradeMathFullExam(mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,"matrizes"),onlyMatrices).score.total).toBe(185);
+    expect(gradeMathFullExam(mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,"inferencia"),onlyMatrices).score.total).toBe(200);
+  });
+  it("sem tema escolhido, o item do tema opcional não dá evidência de Domínio",()=>{
+    const state={xp:0,scores:emptyScores(),examHistory:[]};
+    const unchosen=mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,null);
+    const answers=Object.fromEntries(unchosen.filter(row=>!row.optionalThemeGroup).map(row=>[row.id,perfect[row.id]]));
+    const next=applyMathFullExam(state,{rows:unchosen,answers,startedAt:1,finishedAt:2,sessionId:"sem-tema"});
+    expect(next.lastFullExam.optionalTheme).toBeNull();
+    expect(next.lastFullExam.earnedPoints).toBe(185);
+    expect(next.scores["12-ie"].evidence).toHaveLength(0);
+    const chosen=applyMathFullExam(state,{rows:mathFullExamRows(MATH_FULL_EXAM_BLUEPRINT,"inferencia"),answers:perfect,startedAt:1,finishedAt:2,sessionId:"com-tema",optionalTheme:"inferencia"});
+    expect(chosen.lastFullExam.optionalTheme).toBe("inferencia");
+    expect(chosen.scores["12-ie"].evidence.length).toBeGreaterThan(0);
+    expect(chosen.scores["12-int"].evidence).toHaveLength(0);
   });
   it("só contam os 4 melhores opcionais",()=>{
     const fake=rows.map(item=>({item,points:item.examSection==="optional"?(item.id.endsWith("038")?0:10):0}));
@@ -137,7 +252,7 @@ describe("Exame Completo de Matemática A · classificação e registo",()=>{
   it("regista no histórico sem substituir o último Mini-exame e dá XP de esforço",()=>{
     const lastExam={id:"mini-1",type:"mini"};
     const state={xp:10,scores:emptyScores(),lastExam,examHistory:[lastExam]};
-    const next=applyMathFullExam(state,{rows,answers:perfect,startedAt:1000,finishedAt:61000,sessionId:"math-full-1000"});
+    const next=applyMathFullExam(state,{rows,answers:perfect,startedAt:1000,finishedAt:61000,sessionId:"math-full-1000",optionalTheme:"integrais"});
     expect(next.lastExam).toBe(lastExam);
     expect(next.lastFullExam.type).toBe("full");
     expect(next.lastFullExam.earnedPoints).toBe(200);

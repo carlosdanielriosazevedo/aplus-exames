@@ -13,8 +13,7 @@ Com o código anterior, os testes de FQ A falham em 13 de 14 casos e os de Matem
 | Estado | Pontos |
 | --- | --- |
 | Confirmado e corrigido | 1–36, 38, 39 |
-| Confirmado na fonte oficial e corrigido | 37 (2026-12-06) |
-| Confirmado na fonte oficial, por corrigir | 40: muda a estrutura dos dois modelos de Matemática A |
+| Confirmado na fonte oficial e corrigido | 37 e 40 (2026-12-06) |
 
 **Critério de aceitação:** FQ A teve 4 problemas graves confirmados (12, 14, 15 e 16). O limite em `segunda-revisao-ia.md` é 3, por isso repetiu-se a revisão do tema afetado. A causa estava no corretor partilhado, e não só nos 4 itens. Por isso, reviram-se as políticas de correção dos 18 itens por etapas de FQ A, 14 do banco e 4 do Modelo 2. O teste `physicsChemistryStepwiseBankReview.test.mjs` aplica as sondas do revisor a todos esses itens.
 
@@ -62,7 +61,7 @@ Com o código anterior, os testes de FQ A falham em 13 de 14 casos e os de Matem
 | 36 | O enunciado admite que a massa segue uma distribuição normal. |
 | 37 | **Confirmado (2026-12-06).** As AE do 12.º ano (revistas em 31/08/2026) e o formulário anexo à Informação-Prova 635 de 2027 usam o intervalo fechado, [x̄ − z σ/√n, x̄ + z σ/√n]. A resolução mostra os extremos e o intervalo [72,06; 77,94]. A correção avalia os extremos isoladamente. |
 | 38 | `optionalUnits:["g"]`: o corretor aceita os valores com a unidade em gramas. |
-| 40 | **Confirmado (2026-12-06), por corrigir.** A Informação-Prova 635 de 2027 diz: «a prova integra um conjunto de três itens, identificados com o mesmo número. Cada item avalia aprendizagens relativas a um dos temas: Introdução à inferência estatística; Primitivas imediatas e Integrais definidos e Matrizes. O aluno responde apenas a um destes três itens.» Os dois modelos têm um item obrigatório de integrais e itens opcionais de Inferência e de Matrizes. Um aluno de uma turma que estudou outro tema responde hoje a itens de temas que não estudou. A correção é o lote seguinte. |
+| 40 | **Confirmado e corrigido (2026-12-06).** A Informação-Prova 635 de 2027 diz: «a prova integra um conjunto de três itens, identificados com o mesmo número. Cada item avalia aprendizagens relativas a um dos temas: Introdução à inferência estatística; Primitivas imediatas e Integrais definidos e Matrizes. O aluno responde apenas a um destes três itens.» Os dois modelos tinham um item obrigatório de integrais e itens opcionais de Inferência e de Matrizes. Agora a questão 12 de cada modelo tem três versões, uma por tema (Modelo 1: `MFE1-12IE-PROPORCAO`, novo; `MFE1-12INT-AREA`; `MFE1-12MAT-TRANSFORMACOES`, novo. Modelo 2: `MFE2-12IE-INTERVALO`; `MFE2-12INT-PRIMITIVA`; `MFE2-12MAT-ESCALA`, novo). Vale 15 pontos e só conta a versão do tema escolhido. A escolha vem do perfil quando o aluno indicou um só tema opcional; caso contrário, escolhe no próprio item. Os 6 itens opcionais passaram a ser só de temas comuns: no Modelo 1, `EX-VN12PROB-PC-047` substitui `EX-VN12MAT-PRD-037`; no Modelo 2, `EX-VN10EST-BIV-038` e `EX-VN12FCD-AP-049` substituem `MFE2-12IE-INTERVALO` e `EX-VN12INT-PR-042`. Os itens novos têm oráculo independente em `mathFullExam.test.mjs` e `mathFullExamModel2.test.mjs`. |
 
 **Limitação conhecida (anterior a esta revisão):** os itens de resposta construída dos Exames Completos de Matemática A (Modelos 1 e 2) não estão no registo `content/reviews/ai/matematica-a.json`, que só cobre o banco. Os valores esperados são validados por testes determinísticos (`mathFullExam.test.mjs`, `mathFullExamModel2.test.mjs`), mas uma alteração a estes itens não invalida nenhuma revisão registada.
 
@@ -120,4 +119,4 @@ O acesso aos sites oficiais foi autorizado pelo product owner. O IAVE foi substi
 | Informação-Prova 639 (Português) de 2027 | 120 min + 30 min, 200 pontos, resposta extensa de 200 a 350 palavras. Coincide com o Modelo 2. |
 | Informação-Prova Geral de 2027 | Mantém-se o regime de 2020–2026: itens obrigatórios mais itens em que contam os de melhor pontuação. O número desses itens é «a divulgar oportunamente». A cotação máxima de um item é, no máximo, o dobro da mínima, exceto a produção escrita de Português. |
 
-**Por saber:** a Informação-Prova não diz se o item de tema opcional de Matemática A conta como obrigatório ou entra no grupo em que contam os melhores. Os critérios gerais de classificação só serão publicados antes da prova.
+**Por saber:** a Informação-Prova não diz se o item de tema opcional de Matemática A conta como obrigatório ou entra no grupo em que contam os melhores. Os critérios gerais de classificação só serão publicados antes da prova. **Hipótese adotada nos modelos (2026-12-06):** conta como obrigatório (15 pontos). Rever quando os critérios gerais forem publicados.

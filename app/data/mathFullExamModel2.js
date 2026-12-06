@@ -1,11 +1,12 @@
 // Exame Completo de Matemática A · Modelo 2 (conteúdo original APProva+).
 // Mesma estrutura do Modelo 1 (150 min + 30 min de tolerância, 200 pontos,
 // 12 itens obrigatórios e 6 opcionais em que contam os 4 melhores), com itens
-// e temas diferentes. Nenhum item, figura ou critério oficial do IAVE é
+// e temas diferentes. Desde 2026-12-06, o 12.º item obrigatório é o grupo do tema
+// opcional da Informação-Prova de 2027 (três itens alternativos, um por tema). Nenhum item, figura ou critério oficial do IAVE é
 // reproduzido ou adaptado. Os itens de construção são corrigidos por etapas,
 // de forma determinística (tests/unit/mathFullExam.test.mjs confirma cada
 // resposta com cálculo independente).
-import {buildMathFullExamBlueprint,mathFullExamStep as step} from "./mathFullExamModel1.js";
+import {buildMathFullExamBlueprint,mathFullExamStep as step,mathPointForms} from "./mathFullExamModel1.js";
 
 const base={contexts:["full_exam"],reviewStatus:"prototype",origin:"math_full_exam_v2",cognitive:"Raciocínio"};
 
@@ -173,19 +174,34 @@ export const MATH_FULL_EXAM_2_CONSTRUCTED=[
     points:10,
     sol:"Como a massa segue uma distribuição normal e σ é conhecido, o erro padrão é σ/√n=12/√64=12/8=1,5 g e a margem de erro é 1,96×1,5=2,94 g. Os extremos do intervalo de confiança a 95% para o valor médio da massa são 75−2,94=72,06 g e 75+2,94=77,94 g, ou seja, o intervalo de confiança é [72,06; 77,94].",
     hyp:"Pode dividir por n em vez de √n ou usar o desvio-padrão sem o dividir."
+  },
+  {
+    ...base,id:"MFE2-12MAT-ESCALA",themeId:"12-mat",subtopicId:"12-mat-transformacoes",optionalTheme:"matrizes",
+    microcompetencyId:"mc-12-mat-aplicacoes",focus:"Escala e translação com matrizes",difficulty:4,
+    q:"Num referencial o.n. xOy, considera o triângulo de vértices A(1, 2), B(3, 2) e C(1, 5). Cada ponto (x, y) é representado pela matriz coluna de elementos x e y. A matriz E, de 1.ª linha (2, 0) e 2.ª linha (0, 3), aplica uma mudança de escala; depois, soma-se a matriz coluna T, de elementos −1 e 4, que aplica uma translação. Cada vértice P é assim transformado em E×P+T, obtendo-se o triângulo A'B'C'. Determina as coordenadas de E×C, as coordenadas de C' e a área do triângulo A'B'C'.",
+    response:{type:"stepwise",steps:[
+      step("scale","1. Coordenadas de E×C","expression",5,{accepted:mathPointForms(2,15,["E×C","EC"]),expected:"E×C=(2, 15)",placeholder:"Ex.: (…, …)"}),
+      step("image","2. Coordenadas de C'","expression",5,{accepted:mathPointForms(1,19,["C'","E×C+T","EC+T"]),expected:"C'=(1, 19)",placeholder:"Ex.: (…, …)"}),
+      step("area","3. Área do triângulo A'B'C'","numeric",5,{value:18,tolerance:0,prefixes:["área","area","a"],optionalUnits:["u.a.","u.a"],expected:"Área=18",placeholder:"Ex.: Área=…"})
+    ]},
+    points:15,
+    sol:"E×C: 2×1+0×5=2 e 0×1+3×5=15, logo E×C=(2, 15) e C'=(2−1, 15+4)=(1, 19). Do mesmo modo, A'=(2−1, 6+4)=(1, 10) e B'=(6−1, 6+4)=(5, 10). O triângulo A'B'C' é retângulo em A', com catetos A'B'=5−1=4 e A'C'=19−10=9, logo a área é 4×9/2=18. Confirmação: o triângulo ABC tem área 2×3/2=3; a escala multiplica as áreas por 2×3=6 (o determinante de E) e a translação não as altera: 3×6=18.",
+    hyp:"Pode somar T antes de multiplicar por E, multiplicar linha por linha ou esquecer de dividir por 2 na área do triângulo."
   }
 ];
 
 // [id, pontos]. Os itens de escolha múltipla vêm do banco (contexto «exam», nível 4)
-// e são diferentes dos do Modelo 1.
+// e são diferentes dos do Modelo 1. O 12.º item obrigatório é o grupo do tema
+// opcional; os itens opcionais são todos de temas comuns.
 const mandatory=[
   ["EX-VN10GS-BAR-038",10],["MFE2-11TRIG-RAZOES",15],["EX-VN11PE-DIST-048",10],["MFE2-11SUC-PA",15],
   ["MFE2-12PROB-DADO",15],["EX-VN12PROB-PT-037",10],["MFE2-12CPLX-EQUACAO",15],["MFE2-12EXPL-SUBSTITUICAO",15],
-  ["EX-VN12EXPL-EXP-037",10],["MFE2-12FCONT-CONTINUIDADE",15],["MFE2-12FCD-MINIMO",15],["MFE2-12INT-PRIMITIVA",15]
+  ["EX-VN12EXPL-EXP-037",10],["MFE2-12FCONT-CONTINUIDADE",15],["MFE2-12FCD-MINIMO",15]
 ];
+const optionalTheme=[["MFE2-12IE-INTERVALO","inferencia"],["MFE2-12INT-PRIMITIVA","integrais"],["MFE2-12MAT-ESCALA","matrizes"]];
 const optional=[
   ["MFE2-10GA-CIRCUNFERENCIA",10],["EX-VN11CD-TM-045",10],["MFE2-11FUN-INEQUACAO",10],
-  ["EX-VN12CPLX-AG-037",10],["MFE2-12IE-INTERVALO",10],["EX-VN12INT-PR-042",10]
+  ["EX-VN12CPLX-AG-037",10],["EX-VN10EST-BIV-038",10],["EX-VN12FCD-AP-049",10]
 ];
 
 export const MATH_FULL_EXAM_2_ID="mat-635-sim-2";
@@ -194,5 +210,6 @@ export const MATH_FULL_EXAM_2_BLUEPRINT=buildMathFullExamBlueprint({
   label:"Exame Completo · Modelo 2",
   constructed:MATH_FULL_EXAM_2_CONSTRUCTED,
   mandatory,
+  optionalTheme,
   optional
 });
