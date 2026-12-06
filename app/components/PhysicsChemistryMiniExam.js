@@ -9,6 +9,7 @@ import {recordSubjectSession} from "../lib/subjectProgress";
 import {physicsChemistryMiniExamById} from "../data/physicsChemistryMiniExams";
 import {hasPhysicsChemistryExamDraft,clearPhysicsChemistryExamDraft,loadPhysicsChemistryExamDraft,savePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraft";
 import {markStoredDraftOrder,physicsChemistryDraftKey,storedDraftInCurrentOrder} from "../lib/optionOrderDrafts";
+import {clearExamElapsed,useExamClock} from "../lib/examClock";
 
 const SUBJECT_ID="physics-chemistry-a";
 
@@ -45,18 +46,13 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
   // Aviso de retoma: só quando havia rascunho ao abrir, e só até à primeira resposta.
   const [resumeNotice,setResumeNotice]=useState(()=>!!initialDraft);
   const [recoveryBlocked]=useState(()=>!initialDraft&&hasPhysicsChemistryExamDraft(exam.id));
-  const [now,setNow]=useState(Date.now);
   const recordedRef=useRef(false);
   const item=exam.items[index];
   const answeredCount=exam.items.filter(row=>filled(row,answers[row.id])).length;
-  const elapsed=Math.floor((now-startedAt)/1000);
+  // O relógio pausa quando o aluno sai (lib/examClock.js).
+  const elapsed=useExamClock("fqa:"+exam.id,startedAt,{lastActiveAt:initialDraft?.updatedAt,running:!review});
   const remaining=Math.max(0,exam.durationMinutes*60-elapsed);
 
-  useEffect(()=>{
-    if(review)return undefined;
-    const timer=window.setInterval(()=>setNow(Date.now()),1000);
-    return ()=>window.clearInterval(timer);
-  },[review]);
   useEffect(()=>{if(remaining===0&&!review)finish({force:true})},[remaining,review]);
   useEffect(()=>{
     if(recoveryBlocked)return;
@@ -87,6 +83,7 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
       }));
     }
     clearPhysicsChemistryExamDraft(exam.id);
+    clearExamElapsed("fqa:"+exam.id);
     go("exams");
   }
 

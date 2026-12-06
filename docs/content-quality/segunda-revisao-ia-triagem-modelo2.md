@@ -13,8 +13,8 @@ Com o código anterior, os testes de FQ A falham em 13 de 14 casos e os de Matem
 | Estado | Pontos |
 | --- | --- |
 | Confirmado e corrigido | 1–36, 38, 39 |
-| Corrigido sem verificar a fonte oficial | 37, que deixou de depender da notação |
-| Por verificar | 40, porque os sites do IAVE, da eduqa.pt e da DGE estão bloqueados no ambiente de trabalho |
+| Confirmado na fonte oficial e corrigido | 37 (2026-12-06) |
+| Confirmado na fonte oficial, por corrigir | 40: muda a estrutura dos dois modelos de Matemática A |
 
 **Critério de aceitação:** FQ A teve 4 problemas graves confirmados (12, 14, 15 e 16). O limite em `segunda-revisao-ia.md` é 3, por isso repetiu-se a revisão do tema afetado. A causa estava no corretor partilhado, e não só nos 4 itens. Por isso, reviram-se as políticas de correção dos 18 itens por etapas de FQ A, 14 do banco e 4 do Modelo 2. O teste `physicsChemistryStepwiseBankReview.test.mjs` aplica as sondas do revisor a todos esses itens.
 
@@ -60,9 +60,9 @@ Com o código anterior, os testes de FQ A falham em 13 de 14 casos e os de Matem
 | 34 | A fração ainda por simplificar é uma etapa incompleta (3 de 4 pontos). A orientação de sinais trocada é aceite. |
 | 35 | O corretor aceita parênteses nos extremos abertos. |
 | 36 | O enunciado admite que a massa segue uma distribuição normal. |
-| 37 | **Por verificar.** O revisor diz que as AE e o formulário de 2027 usam o intervalo fechado, mas não foi possível consultar as fontes. A resolução passa a indicar só os extremos, sem notação de intervalo, e a correção já avaliava os extremos isoladamente. |
+| 37 | **Confirmado (2026-12-06).** As AE do 12.º ano (revistas em 31/08/2026) e o formulário anexo à Informação-Prova 635 de 2027 usam o intervalo fechado, [x̄ − z σ/√n, x̄ + z σ/√n]. A resolução mostra os extremos e o intervalo [72,06; 77,94]. A correção avalia os extremos isoladamente. |
 | 38 | `optionalUnits:["g"]`: o corretor aceita os valores com a unidade em gramas. |
-| 40 | **Por verificar e por decidir.** Segundo o revisor, em 2027 Primitivas, Inferência e Matrizes são alternativas num único item. Se se confirmar, a estrutura dos dois modelos de Matemática A (e não só do Modelo 2) tem de mudar. É uma decisão de produto e não foi alterada. |
+| 40 | **Confirmado (2026-12-06), por corrigir.** A Informação-Prova 635 de 2027 diz: «a prova integra um conjunto de três itens, identificados com o mesmo número. Cada item avalia aprendizagens relativas a um dos temas: Introdução à inferência estatística; Primitivas imediatas e Integrais definidos e Matrizes. O aluno responde apenas a um destes três itens.» Os dois modelos têm um item obrigatório de integrais e itens opcionais de Inferência e de Matrizes. Um aluno de uma turma que estudou outro tema responde hoje a itens de temas que não estudou. A correção é o lote seguinte. |
 
 **Limitação conhecida (anterior a esta revisão):** os itens de resposta construída dos Exames Completos de Matemática A (Modelos 1 e 2) não estão no registo `content/reviews/ai/matematica-a.json`, que só cobre o banco. Os valores esperados são validados por testes determinísticos (`mathFullExam.test.mjs`, `mathFullExamModel2.test.mjs`), mas uma alteração a estes itens não invalida nenhuma revisão registada.
 
@@ -85,4 +85,30 @@ Ao verificar os textos-modelo, o corretor automático das respostas abertas de P
 | Exemplo completo, de boa qualidade | 1,6/13 | 16,7/44 |
 | Orientação genérica, que repete a linguagem da grelha | 13/13 | 37/44 |
 
-O corretor mede a proximidade à linguagem da grelha e da orientação, e não a qualidade da resposta. No exame, a nota das respostas abertas vem da autoavaliação do aluno, e não destes pontos. Mas os pontos automáticos geram o feedback «O que fizeste bem / O que faltou» e alimentam a evidência de competência e a memória de erros recorrentes. **Não foi corrigido nesta tarefa:** a correção exige redesenhar o corretor ou usar um serviço externo, o que é uma decisão do product owner.
+O corretor mede a proximidade à linguagem da grelha e da orientação, e não a qualidade da resposta. Os pontos automáticos geram o feedback «O que fizeste bem / O que faltou» e alimentam a evidência de competência e a memória de erros recorrentes.
+
+**Correção (2026-12-06):** este documento dizia que, no exame, a nota das respostas abertas vinha da autoavaliação do aluno. Não é bem assim. A grelha por critérios da revisão do exame é preenchida pelo corretor automático e fica bloqueada: o aluno não a pode alterar.
+
+**Medição nas respostas curtas (2026-12-06):** o problema não se limita às respostas longas.
+
+| Item | Resposta forte, escrita de raiz | Leitura errada | Texto de referência |
+| --- | --- | --- | --- |
+| G1-Q1 | 7,6/13 | 4,2/13 | 13/13 |
+| G1-Q4 | 5,7/13 | 2,6/13 | 13/13 |
+| G1-Q5 | 4,8/13 | 4,8/13 | 13/13 |
+
+**Decisão do product owner (2026-12-06):** desligar a correção automática das respostas abertas e deixar a grelha com a autoavaliação. Por estar implementado: todas as respostas abertas de Português (restritas e extensas), nas missões, nos treinos e nos exames.
+
+## Verificação nas fontes oficiais (2026-12-06)
+
+O acesso aos sites oficiais foi autorizado pelo product owner. O IAVE foi substituído pelo EduQA, I.P., que publicou as Informações-Prova de 2027 em novembro de 2026 (eduqa.pt). O site antigo do IAVE recusa a ligação.
+
+| Fonte | O que confirma |
+| --- | --- |
+| Informação-Prova 635 (Matemática A) de 2027 | 150 min + 30 min de tolerância e 200 pontos. Há um conjunto de três itens alternativos com o mesmo número (Inferência, Primitivas e Integrais, Matrizes), e o aluno responde a um só (ponto 40). O formulário usa intervalos de confiança fechados (ponto 37). |
+| Aprendizagens Essenciais de Matemática A do 12.º ano (DGE, revistas em 31/08/2026) | Os três temas opcionais são «em alternativa», e cada turma escolhe um. |
+| Informação-Prova 715 (FQ A) de 2027 | 120 min + 30 min e 200 pontos. A tabela de constantes usa g = 9,80 m s⁻². O Modelo 2 usava g=10 m s⁻² no item de queda livre, e passou a usar 9,80. |
+| Informação-Prova 639 (Português) de 2027 | 120 min + 30 min, 200 pontos, resposta extensa de 200 a 350 palavras. Coincide com o Modelo 2. |
+| Informação-Prova Geral de 2027 | Mantém-se o regime de 2020–2026: itens obrigatórios mais itens em que contam os de melhor pontuação. O número desses itens é «a divulgar oportunamente». A cotação máxima de um item é, no máximo, o dobro da mínima, exceto a produção escrita de Português. |
+
+**Por saber:** a Informação-Prova não diz se o item de tema opcional de Matemática A conta como obrigatório ou entra no grupo em que contam os melhores. Os critérios gerais de classificação só serão publicados antes da prova.

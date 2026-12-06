@@ -11,7 +11,9 @@ const statuses=result=>result.steps.map(step=>step.status);
 
 const ELEM={n:{work:"n=m/M",result:"0,500",unit:"mol"},N:{work:"N=n×NA",result:"3,01×10²³",unit:"moléculas"},NH:{work:"N(H)=2N",result:"6,02×10²³",unit:"átomos"}};
 const ENE={Q:{work:"Q=mcΔT",result:"4,18×10⁴",unit:"J"},E:{work:"E=P×Δt",result:"5,00×10⁴",unit:"J"},eta:{work:"η=Q/E×100",result:"83,6",unit:"%"}};
-const MEC={t:{work:"h=1/2gt^2",result:"2,00",unit:"s"},v:{work:"v=gt",result:"20,0",unit:"m/s"},Ec:{work:"Ec=1/2mv^2",result:"100",unit:"J"}};
+// Desde 2026-12-06, g=9,80 m s⁻² (tabela de constantes da prova 715 de 2027); o revisor
+// usou g=10 m s⁻² e 100 J. Os casos mantêm a mesma forma, com os valores novos.
+const MEC={t:{work:"h=1/2gt^2",result:"2,02",unit:"s"},v:{work:"v=gt",result:"19,8",unit:"m/s"},Ec:{work:"Ec=1/2mv^2",result:"98,0",unit:"J"}};
 const EQ={nh3:{work:"c=n/V",result:"0,400",unit:"mol dm-3"},n2:{work:"(1,00-0,400)/2,00",result:"0,300",unit:"mol dm-3"},h2:{work:"(3,00-1,20)/2,00",result:"0,900",unit:"mol dm-3"},Kc:{work:"Kc=[NH3]^2/([N2][H2]^3)",result:"0,732",unit:""}};
 
 describe("FQ A · Modelo 2 · enunciados corrigidos",()=>{
@@ -59,16 +61,16 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
     expect(result.provisionalPoints).toBe(12-5-1);
   });
 
-  it("#15 «Ec=Ep=0 no ponto de chegada» com 100 J deixa de receber 12/12",()=>{
-    const result=grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec=Ep=0 no ponto de chegada",result:"100",unit:"J"}});
+  it("#15 «Ec=Ep=0 no ponto de chegada» com o valor certo deixa de receber 12/12",()=>{
+    const result=grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec=Ep=0 no ponto de chegada",result:"98,0",unit:"J"}});
     expect(result.provisionalPoints).toBe(null);
     expect(result.requiresReview).toBe(true);
     // Uma cadeia que termina noutro valor é contraditória.
-    const contradiction=grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec = mgh = 0",result:"100",unit:"J"}});
+    const contradiction=grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec = mgh = 0",result:"98,0",unit:"J"}});
     expect(contradiction.steps[2].status).toBe("contradiction-review");
     // As formas corretas da conservação da energia continuam a valer a cotação toda.
-    for(const work of ["Ec,f = Epg,i = mgh","ΔEc = −ΔEpg","Ec = mgh = 0,500 × 10 × 20,0 = 100 J","Pela conservação da energia mecânica, Ec = mgh","Ec = mgh = 1,00x10^2 J","Ec = mgh = 1,00 × 10² J"]){
-      expect(grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work,result:"100",unit:"J"}}).provisionalPoints,work).toBe(12);
+    for(const work of ["Ec,f = Epg,i = mgh","ΔEc = −ΔEpg","Ec = mgh = 0,500 × 9,80 × 20,0 = 98,0 J","Pela conservação da energia mecânica, Ec = mgh","Ec = mgh = 9,80x10^1 J","Ec = mgh = 9,80 × 10¹ J"]){
+      expect(grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work,result:"98,0",unit:"J"}}).provisionalPoints,work).toBe(12);
     }
   });
 
@@ -95,7 +97,7 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
 
   it("#18 converte unidades equivalentes e penaliza unidades de outra grandeza",()=>{
     expect(grade("FQA-FE2-C-ENE-01",{...ENE,Q:{work:"Q=mcΔT",result:"41,8",unit:"kJ"}}).provisionalPoints).toBe(12);
-    expect(grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec=1/2mv^2",result:"0,100",unit:"kJ"}}).provisionalPoints).toBe(12);
+    expect(grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec=1/2mv^2",result:"0,0980",unit:"kJ"}}).provisionalPoints).toBe(12);
     expect(grade("FQA-FE2-C-EQ-01",{...EQ,nh3:{work:"c=n/V",result:"400",unit:"mol m⁻³"}}).provisionalPoints).toBe(14);
     const watts=grade("FQA-FE2-C-ENE-01",{...ENE,Q:{work:"Q=mcΔT",result:"41800",unit:"W"},E:{work:"E=PΔt",result:"50000",unit:"W"}});
     expect(watts.steps.slice(0,2).map(step=>step.status)).toEqual(["unit-error","unit-error"]);
@@ -118,7 +120,7 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
     const cases=[
       ["FQA-FE2-C-ELEM-01",{...ELEM,n:{work:"n",result:"0,500",unit:"mol"}}],
       ["FQA-FE2-C-ENE-01",{...ENE,Q:{work:"Q",result:"41800",unit:"J"}}],
-      ["FQA-FE2-C-MEC-01",{...MEC,t:{work:"t",result:"2,00",unit:"s"}}],
+      ["FQA-FE2-C-MEC-01",{...MEC,t:{work:"t",result:"2,02",unit:"s"}}],
       ["FQA-FE2-C-EQ-01",{...EQ,Kc:{work:"Kc",result:"0,732",unit:""}}]
     ];
     for(const [id,steps] of cases){

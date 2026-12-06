@@ -9,6 +9,7 @@ import {gradePhysicsChemistryResponse} from "../lib/physicsChemistryEngine";
 import {recordSubjectSession} from "../lib/subjectProgress";
 import {hasPhysicsChemistryExamDraft,clearPhysicsChemistryExamDraft,loadPhysicsChemistryExamDraft,savePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraft";
 import {markStoredDraftOrder,physicsChemistryDraftKey,storedDraftInCurrentOrder} from "../lib/optionOrderDrafts";
+import {clearExamElapsed,useExamClock} from "../lib/examClock";
 
 const SUBJECT_ID="physics-chemistry-a";
 
@@ -54,7 +55,6 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
   // Aviso de retoma: só quando havia rascunho ao abrir, e só até à primeira resposta.
   const [resumeNotice,setResumeNotice]=useState(()=>!!initialDraft);
   const [recoveryBlocked]=useState(()=>!initialDraft&&hasPhysicsChemistryExamDraft(examId));
-  const [now,setNow]=useState(Date.now);
   const recordedRef=useRef(false);
   const item=rows[current];
   const filled=rows.filter(row=>answered(row,answers[row.id])).length;
@@ -71,18 +71,13 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
   const hasProvisional=scored.some(row=>row.provisional);
   const baseSeconds=blueprint.durationMinutes*60;
   const toleranceSeconds=blueprint.toleranceMinutes*60;
-  const elapsedSeconds=Math.max(0,Math.floor((now-startedAt)/1000));
+  // O relógio pausa quando o aluno sai (lib/examClock.js).
+  const elapsedSeconds=useExamClock("fqa:"+examId,startedAt,{lastActiveAt:initialDraft?.updatedAt,running:!review});
   const inTolerance=elapsedSeconds>=baseSeconds&&elapsedSeconds<baseSeconds+toleranceSeconds;
   const timeExpired=elapsedSeconds>=baseSeconds+toleranceSeconds;
   const remainingSeconds=inTolerance
     ?Math.max(0,toleranceSeconds-(elapsedSeconds-baseSeconds))
     :Math.max(0,baseSeconds-elapsedSeconds);
-
-  useEffect(()=>{
-    if(review)return undefined;
-    const timer=window.setInterval(()=>setNow(Date.now()),1000);
-    return ()=>window.clearInterval(timer);
-  },[review]);
 
   useEffect(()=>{if(timeExpired&&!review)finish({force:true})},[timeExpired,review]);
   useEffect(()=>{
@@ -107,6 +102,7 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
       }));
     }
     clearPhysicsChemistryExamDraft(examId);
+    clearExamElapsed("fqa:"+examId);
     go("exams");
   }
 

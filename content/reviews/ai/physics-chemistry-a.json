@@ -13,7 +13,8 @@
  "notes": [
   "2026-12-05: revistos os 4 cálculos por etapas que só existem no Exame Completo · Modelo 2 (FQA-FE2-*): contas refeitas (n=m/M e N=nNA; Q=mcΔT, E=PΔt e rendimento; queda livre e Ec; estequiometria e Kc), unidades, algarismos significativos e português europeu. Sem correções.",
   "2026-12-05 (segunda revisão por IA, PR #548): a primeira passagem aos FQA-FE2-* não detetou erros na política de correção. Corrigido: «quantidade de matéria», contagens sem unidade obrigatória, dados com 3 algarismos significativos, rendimento pedido em percentagem e limitado a 0–100 %, relações de energia sem ambiguidade (Ec,f=Epg,i=mgh), expressão de Kc validada membro a membro, Kc só com concentrações demonstradas, propagação a partir de várias etapas e conversão de kJ e mol m⁻³. A política de correção embutida passa a fazer parte da impressão digital.",
-  "2026-12-05 (critério de aceitação da segunda revisão: 4 graves em FQ A, acima do limite de 3): revistas as políticas de correção dos 14 cálculos por etapas do banco (FQA-C-* e FQA-W3-C-*). Corrigido: «Ec=36» (só o resultado) sai das relações aceites em FQA-C-ENE-01; «proporcionalidade» e «regra de três» saem de FQA-W3-C-MAT-01; o rendimento de FQA-W3-C-EQ-01 fica limitado a 0–100 %; contagens sem unidade obrigatória; unidades aceites nas grandezas pedidas; relações comparadas membro a membro. A política de correção do banco, guardada em physicsChemistryStepwisePolicy.js, passa a entrar na impressão digital destes itens."
+  "2026-12-05 (critério de aceitação da segunda revisão: 4 graves em FQ A, acima do limite de 3): revistas as políticas de correção dos 14 cálculos por etapas do banco (FQA-C-* e FQA-W3-C-*). Corrigido: «Ec=36» (só o resultado) sai das relações aceites em FQA-C-ENE-01; «proporcionalidade» e «regra de três» saem de FQA-W3-C-MAT-01; o rendimento de FQA-W3-C-EQ-01 fica limitado a 0–100 %; contagens sem unidade obrigatória; unidades aceites nas grandezas pedidas; relações comparadas membro a membro. A política de correção do banco, guardada em physicsChemistryStepwisePolicy.js, passa a entrar na impressão digital destes itens.",
+  "2026-12-06: FQA-FE2-C-MEC-01 passa a usar g=9,80 m s⁻², o valor da tabela de constantes da Informação-Prova 715 de 2027 (EduQA), em vez de g=10 m s⁻². Contas refeitas: t=√(2h/g)=2,02 s, v=gt=√(2gh)=19,8 m s⁻¹ e Ec=½mv²=mgh=98,0 J. As relações aceites com valores numéricos e o fator de propagação de v passam a usar 9,80."
  ],
  "items": {
   "FQA-AQ-01": {
@@ -211,7 +212,7 @@
    "fingerprint": "ai1-e6171530"
   },
   "FQA-FE2-C-MEC-01": {
-   "fingerprint": "ai1-39362030"
+   "fingerprint": "ai1-85628272"
   },
   "FQA-MAT-01": {
    "fingerprint": "ai1-3fd2132c"
