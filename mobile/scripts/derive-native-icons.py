@@ -134,8 +134,17 @@ def ios_assets():
     return tall.size
 
 
+def store_icon():
+    """Ícone 512x512 da ficha da Google Play: o fullbleed aprovado reduzido (a loja aplica a máscara)."""
+    art = load(FULLBLEED)
+    target = ROOT / "mobile/store/google-play-icon-512.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    save_png(art.resize((512, 512), Image.LANCZOS).convert("RGBA"), target)  # a Play pede PNG de 32 bits
+
+
 if __name__ == "__main__":
     android_icons()
     android_splash()
+    store_icon()
     size = ios_assets()
     print(f"Ícones e abertura derivados (iOS splash {size[0]}x{size[1]}). Originais intactos.")

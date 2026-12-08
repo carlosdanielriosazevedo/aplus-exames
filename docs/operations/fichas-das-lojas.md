@@ -53,7 +53,7 @@ exames nacionais,secundário,matemática,português,física,química,estudo,12.�
 - Email de apoio público: **a definir pelo product owner** (fica visível nas lojas).
 
 ## Imagens (a preparar)
-- Ícone da Google Play 512×512: derivar de `icon_1024_fullbleed` aprovado (sem alterar o original).
+- Ícone da Google Play 512×512: `mobile/store/google-play-icon-512.png`, derivado do `icon_1024_fullbleed` aprovado por `mobile/scripts/derive-native-icons.py` (original intacto).
 - Gráfico de destaque da Google Play 1024×500: **precisa de aprovação do product owner** (marca).
 - Capturas de ecrã: telemóvel (Google Play: 2–8; App Store: 6,9" 1320×2868 ou 6,5"). Ecrãs
   sugeridos: diagnóstico, Missão diária, correção com «O que faltou», progresso, exame completo.
