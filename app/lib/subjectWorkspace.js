@@ -103,3 +103,16 @@ export function onboardingResumeScreen(state){
   if(settings.curriculumConfigured!==true)return "curriculumOnboard";
   return null;
 }
+
+// Depois de entrar ou criar conta, a app abre no menu inicial (decisão do product
+// owner, 2026-11-21). Exceção: uma conta sem disciplinas escolhidas e sem estudo
+// (criada pelo «Já tens conta? Entrar») vai primeiro escolher as disciplinas. O
+// menu vazio assumia Matemática A sem perguntar (teste na app Android, 2026-12-11).
+export function screenAfterSignIn(state){
+  const resume=onboardingResumeScreen(state);
+  if(resume)return resume;
+  const selected=Array.isArray(state?.selectedSubjectIds)?state.selectedSubjectIds.filter(Boolean):[];
+  const studied=hasLegacyMathActivity(state)
+    ||Object.values(state?.subjectProgress||{}).some(row=>row?.diagnosticDone||(row?.sessions||[]).length>0);
+  return selected.length||studied?"home":"subjectOnboard";
+}
