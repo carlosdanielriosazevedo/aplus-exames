@@ -23,6 +23,7 @@ import {CLOUD_ACCOUNT_HINT_KEY} from "../lib/cloudSessionHint";
 import {queueSignupConsent,flushPendingConsent} from "../lib/consentClient";
 import {activeStateAccount,archiveActiveAccount,switchDeviceToAccount,purgeAccountFromDevice,hasAcademicData,eraseAcademicDataFromDevice,discardAnonymousArchive,discardUnsavedDeviceProgress,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/accountDeviceStorage";
 import {settleDeviceForAccount} from "../lib/signInDevice";
+import {screenAfterSignIn} from "../lib/subjectWorkspace";
 import {detectUnsavedWork,logoutPlan,logoutPromptCopy} from "../lib/logoutPlan";
 import {enabledSocialProviders,markSocialSignInPending,SOCIAL_PENDING_KEY} from "../lib/socialSignIn";
 
@@ -256,9 +257,9 @@ export function AccountCloud({s,setS,go,gate=false}){
       }
       await refreshSession();
       rememberCloudSession(true);
-      // Depois de entrar ou criar conta, a app abre sempre no menu inicial
-      // (pedido do product owner, 2026-11-21).
-      go("home");
+      // Depois de entrar ou criar conta, a app abre no menu inicial (pedido do
+      // product owner, 2026-11-21); uma conta vazia escolhe primeiro as disciplinas.
+      go(screenAfterSignIn(s));
     }catch(error){
       if(mode==="signup"&&error?.code==="EMAIL_IN_USE"){
         // Decisão do product owner (2026-11-22): dizer claramente que já há conta.

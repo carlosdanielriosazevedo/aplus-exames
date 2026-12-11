@@ -5,7 +5,7 @@ import {decideSync} from "../../app/lib/cloudAutosync.js";
 import {validateCloudWrite} from "../../app/lib/server/cloud-state-validation.js";
 import {validateCloudSnapshot} from "../../app/lib/cloudSnapshotValidation.js";
 import {subjectSettingsForCloud,mergeSubjectSettings} from "../../app/lib/cloudSubjectSettings.js";
-import {onboardingResumeScreen} from "../../app/lib/subjectWorkspace.js";
+import {onboardingResumeScreen,screenAfterSignIn} from "../../app/lib/subjectWorkspace.js";
 
 // Auditoria de lançamento (2026-12-01): a configuração por disciplina e o ano escolar
 // já indicado viajam com a conta. Dados sintéticos; nenhum dado real de alunos.
@@ -126,5 +126,23 @@ describe("recarregar a meio da configuração",()=>{
     expect(onboardingResumeScreen({...base,onboardingSubjectIds:[],subjectOnboardingMode:null})).toBe(null);
     expect(onboardingResumeScreen({...base,subjectSettings:{portuguese:{profileConfigured:true,curriculumConfigured:true}}})).toBe(null);
     expect(onboardingResumeScreen({})).toBe(null);
+  });
+});
+
+// Teste na app Android (2026-12-11): conta criada pelo «Já tens conta? Entrar»,
+// sem disciplinas nem estudo, abria o menu com Matemática A sem perguntar.
+describe("ecrã depois de entrar ou criar conta",()=>{
+  it("conta vazia vai escolher as disciplinas",()=>{
+    expect(screenAfterSignIn({selectedSubjectIds:[],activeSubjectId:null})).toBe("subjectOnboard");
+    expect(screenAfterSignIn({})).toBe("subjectOnboard");
+  });
+  it("com disciplinas escolhidas ou estudo feito, abre o menu",()=>{
+    expect(screenAfterSignIn({selectedSubjectIds:["portuguese"],activeSubjectId:"portuguese"})).toBe("home");
+    expect(screenAfterSignIn({selectedSubjectIds:[],diagnosticDone:true})).toBe("home");
+    expect(screenAfterSignIn({selectedSubjectIds:[],subjectProgress:{portuguese:{sessions:[{id:"s1"}]}}})).toBe("home");
+  });
+  it("a meio da configuração, volta ao passo em que estava",()=>{
+    const state={subjectOnboardingMode:"initial",onboardingSubjectIds:["portuguese"],activeSubjectId:"portuguese",selectedSubjectIds:["portuguese"],subjectSettings:{}};
+    expect(screenAfterSignIn(state)).toBe("onboard");
   });
 });
