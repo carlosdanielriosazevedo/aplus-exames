@@ -22,4 +22,7 @@ describe("Progresso: caixas Preparação e Objetivo",()=>{
     expect(lastDeclaration(selector,"font-weight")).toBe("950");
     expect(lastDeclaration(selector,"letter-spacing")).toBe(".06em");
   });
+  it("o valor de cada área não se parte em duas linhas («10» / «0»)",()=>{
+    expect(lastDeclaration(".progressOverview>div>b","white-space")).toBe("nowrap");
+  });
 });

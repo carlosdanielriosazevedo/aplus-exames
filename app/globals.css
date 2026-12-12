@@ -2266,3 +2266,7 @@ body{overflow-x:clip}
 .progressHero>div>small,.progressHero>p>small{font-size:12px;font-weight:950;letter-spacing:.06em;color:#ffb02e}
 .progressHero>div>span,.progressHero>p>span{color:#dce7ef}
 .progressHero .bar{background:#ffffff26}
+/* Progresso: o valor de cada área não pode partir-se («10» / «0») em ecrãs estreitos
+   (capturas para a Google Play, 2026-12-12). Alinhado à direita, transborda para o espaço
+   entre colunas em vez de quebrar. */
+.progressOverview>div>b{white-space:nowrap;justify-self:end;text-align:right}
