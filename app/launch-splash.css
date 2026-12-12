@@ -103,3 +103,13 @@ html.nativeApp .approvaLaunch{
 html.nativeApp{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 html.nativeApp body{overscroll-behavior-y:none}
 html.nativeApp img,html.nativeApp button,html.nativeApp a{-webkit-touch-callout:none}
+
+/* Barra de estado nas apps (teste na app Android, 2026-12-11). A app desenha por
+   baixo da barra de estado e o sistema dá à página a altura dela em
+   env(safe-area-inset-top). Cada ecrã compensava-a com uma margem diferente, por
+   isso o topo saltava ao mudar de menu. Na app, a página desce essa altura uma
+   única vez e os ecrãs ficam exatamente como no browser (onde a altura é 0). */
+html.nativeApp{--approva-safe-top:0px}
+html.nativeApp body{padding-top:env(safe-area-inset-top,0px)}
+html.nativeApp .panel,html.nativeApp .dark,html.nativeApp .light{min-height:calc(100dvh - env(safe-area-inset-top,0px))}
+html.nativeApp .focusTop,html.nativeApp .sessionTop,html.nativeApp .friendsBetaRibbon{top:env(safe-area-inset-top,0px)}
