@@ -48,6 +48,26 @@ ficheiros bloqueados (AGENTS.md) e escreve cópias em `mobile/android` e `mobile
 - Precisa da integração «APProva ASC» (chave da API do App Store Connect) e do certificado de
   distribuição, configurados no Codemagic pelo product owner. Nenhum segredo no repositório.
 
+## Teste fechado da Google Play — testadores
+**Pedido do product owner (2026-12-12): lembrar-lhe isto sempre que se falar do teste
+fechado ou dos testadores, em qualquer conversa.**
+
+Sem o email na lista, o link de adesão diz «não disponível» e a pessoa não consegue instalar.
+Quando houver emails de testadores:
+1. Play Console → Testar e lançar → Testes → Testes fechados → **Alpha** → separador **Testadores**.
+2. **Criar lista de correio** → nome `Testadores beta` → colar os Gmails (separados por vírgulas) → Guardar.
+3. Marcar a lista e **Guardar**. Não precisa de nova revisão; tem efeito em minutos.
+4. Mandar aos testadores o **link de adesão na Web**, que só aparece depois de a Google aprovar o teste.
+
+Notas:
+- O email certo é o da conta Google que a pessoa usa na **Play Store do telemóvel Android**, não
+  o da conta na app. Pedir: «manda-me o Gmail que usas na Play Store do teu telemóvel Android».
+- Só entram pessoas que aceitaram ser testadoras. Nunca usar emails de contas da app (privacidade,
+  muitos são menores).
+- Para pedir acesso à produção: pelo menos **12 testadores inscritos durante 14 dias seguidos**.
+  Os 14 dias só contam depois de o teste estar aprovado e com os testadores inscritos.
+- A lista «Equipa APProva+» (emails do product owner) fica sempre marcada.
+
 ## Limitações conhecidas (2026-12-06)
 - Sem rede, a app mostra o ecrã «Sem ligação» (não há modo offline de estudo).
 - Login Google e Entrar com a Apple ainda não existem na app (só email). Ver o plano no relatório.
