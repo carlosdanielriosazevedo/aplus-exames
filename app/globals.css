@@ -2258,3 +2258,11 @@ body{overflow-x:clip}
    avisos, cinzenta nas notas). Dentro de ⓘ (.progressHelp) mantêm-se como estão. */
 .notice:not(.progressHelp .notice):not(.fqaConstructedIntro){background:transparent!important;border:0!important;border-left:3px solid #c6cfda!important;border-radius:0!important;padding:4px 0 4px 14px!important;box-shadow:none!important}
 .notice.warning:not(.progressHelp .notice){border-left-color:var(--app-orange)!important}
+/* Progresso: as caixas Preparação e Objetivo usam o cartão escuro do Treinar e o mesmo
+   rótulo nas duas (pedido do product owner, 2026-12-12; referência: «Objetivo»). Rótulo
+   na cor dos rótulos dos cartões escuros do Aprender. Não são botões: sem seta nem hover. */
+.progressHero>div,.progressHero>p{background:var(--app-card-dark);border-color:var(--app-card-dark);color:#fff}
+.progressHero>div>b,.progressHero>p>b{color:#fff}
+.progressHero>div>small,.progressHero>p>small{font-size:12px;font-weight:950;letter-spacing:.06em;color:#ffb02e}
+.progressHero>div>span,.progressHero>p>span{color:#dce7ef}
+.progressHero .bar{background:#ffffff26}
