@@ -114,6 +114,7 @@ Objetivo do product owner (2026-12-06): publicadas nas duas lojas até 7 de jane
 - Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
 - Detalhes: `docs/operations/apps-nativas.md`.
 - **Teste fechado da Google Play (pedido do product owner, 2026-12-12):** sempre que se falar do teste fechado ou dos testadores, lembrar-lhe os passos para adicionar os emails dos testadores (secção «Teste fechado da Google Play — testadores» em `docs/operations/apps-nativas.md`). Sem o email na lista, o testador não consegue instalar.
+- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. É uma proposta: não começar nenhuma fase sem ordem explícita do product owner. O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
 
 ## Repository / deployment
 Repository: carlosdanielriosazevedo/aplus-exames

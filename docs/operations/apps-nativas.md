@@ -70,6 +70,7 @@ Notas:
 
 ## Limitações conhecidas (2026-12-06)
 - Sem rede, a app mostra o ecrã «Sem ligação» (não há modo offline de estudo).
+- A app carrega o site com `server.url`, que a documentação do Capacitor diz não se destinar a produção. Plano para empacotar a app e estudar sem rede: `plano-app-de-topo.md` (proposta, à espera de aprovação).
 - Login Google e Entrar com a Apple ainda não existem na app (só email). Ver o plano no relatório.
 - Compras (RevenueCat) ainda não estão na app.
 - O Android 8–11 mostra a imagem de abertura esticada ao ecrã (imagem de fundo do tema).
