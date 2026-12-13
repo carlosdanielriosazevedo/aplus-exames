@@ -1,4 +1,5 @@
 import {effortXp} from "./competition.js";
+import {DEFAULT_DAILY_GOAL_XP} from "./engagement.js";
 
 // XP por disciplina (decisão do product owner, 2026-12-13): o XP de disciplinas diferentes
 // nunca se soma nem se mostra somado. Cada disciplina tem o seu XP acumulado em
@@ -28,8 +29,17 @@ export function subjectXp(state,subjectId){
   return xpCount(state?.xpBySubject?.[subjectId]);
 }
 
-// XP por esforço de uma sessão de Português ou FQ A: perguntas respondidas e sessões
-// concluídas, nunca acertos.
+// XP da Missão principal do dia (decisão do product owner, 2026-12-13): 25 XP por pergunta
+// respondida, e nunca menos do que o objetivo diário. Assim a Missão chega sempre para o
+// objetivo; o XP de outras atividades é XP extra. Sem respostas, não há XP.
+export function missionEffortXp(answered){
+  const n=Math.max(0,Math.floor(Number(answered)||0));
+  return n>0?Math.max(DEFAULT_DAILY_GOAL_XP,n*25):0;
+}
+
+// XP por esforço de uma sessão de Português ou FQ A, pela regra de cada época: perguntas
+// respondidas e sessões concluídas, nunca acertos. Serve também para reconstruir o XP de
+// sessões antigas, que não tinham o mínimo da Missão.
 export function subjectSessionXp(kind,results=[],total=results.length){
   const answered=(Array.isArray(results)?results:[]).filter(result=>result&&result.status!=="unanswered").length;
   if(kind==="mission")return answered*25;

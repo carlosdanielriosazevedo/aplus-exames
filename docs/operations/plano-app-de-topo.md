@@ -89,8 +89,9 @@ testes. As partes difíceis reais são outras:
   - *Competição por disciplina:* o XP competitivo de disciplinas diferentes não se soma; cada disciplina tem a sua
     liga e a sua divisão (`docs/RANKINGS_DIVISOES.md`).
   - *XP por disciplina, nunca somado:* também o XP acumulado e o XP do dia são por disciplina. A Conta mostra o XP
-    da disciplina ativa, a área dos pais o XP de cada disciplina, e o objetivo diário de 60 XP conta numa só
-    disciplina. A sequência continua a ser uma só.
+    de cada disciplina escolhida, a área dos pais o XP de cada disciplina. A sequência continua a ser uma só.
+  - *Objetivo diário = a Missão de cada disciplina:* a Missão dá sempre pelo menos 60 XP; o XP de treinos e exames
+    é XP extra e não cumpre o objetivo.
 
 ### Fase 1 — Base sem rede e rapidez (~1 semana). Serve o site e a app atual; nada se perde na Fase 2.
 1. **Dividir o conteúdo por disciplina:** carregar só a disciplina aberta. Medir o antes e o depois com
@@ -196,8 +197,10 @@ testes. As partes difíceis reais são outras:
   2026-12-13, depois desse limiar, o valor é a estimativa prudente (certas+2)/(respostas+4).
 - **D3. Lembretes:** pedir autorização depois da primeira Missão concluída; hora escolhida pelo aluno, com 19:00 sugerido;
   1 por dia, só se a Missão não estiver feita.
-  *Por decidir antes da Fase 3:* desde 2026-12-13 há uma Missão por disciplina. O lembrete precisa de uma regra
-  nova (p. ex. só se nenhuma Missão do dia estiver feita, ou se faltar a de alguma disciplina escolhida).
+  *Regra decidida em 2026-12-13 (há uma Missão por disciplina):* o lembrete avisa das Missões por fazer nesse dia nas
+  disciplinas que o aluno escolheu, numa só notificação com as disciplinas em falta; não aparece se estiverem todas
+  feitas. Limite técnico: o lembrete fica agendado no telemóvel, por isso uma Missão feita noutro dispositivo (site)
+  não o cancela até a app voltar a abrir.
 - **D4. Som e vibração:** som desligado por defeito, vibração ligada.
 - **D5. Animações do Apronso:** ainda sem decisão sobre quem as desenha. Nada avança nesta parte sem ordem.
 - **D6. Tempo de abertura:** sim, medido de forma anónima (só duração e plataforma, sem identificadores).

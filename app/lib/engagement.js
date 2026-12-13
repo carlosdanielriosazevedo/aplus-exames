@@ -70,13 +70,17 @@ export function dayXpForSubject(day,subjectId){
   return Math.max(0,Number(day?.xpBySubject?.[subjectId])||0);
 }
 
-// Objetivo diário: uma Missão, Mini-exame ou Diagnóstico em qualquer disciplina, ou
-// o objetivo de XP atingido numa só disciplina. Nunca somando disciplinas.
-function completedDailyGoal(day,goalXp){
-  return (day?.activities?.mission||0)>0
-    ||(day?.activities?.mini_exam||0)>0
-    ||(day?.activities?.diagnostic||0)>0
-    ||Object.values(day?.xpBySubject||{}).some(xp=>(Number(xp)||0)>=goalXp);
+// Objetivo diário (decisão do product owner, 2026-12-13): cumpre-se com a Missão principal
+// de cada disciplina, que dá sempre pelo menos DEFAULT_DAILY_GOAL_XP (missionEffortXp em
+// subjectXp.js). O XP de Treino Livre, Mini-exames e Exames é XP extra: não cumpre o
+// objetivo. O Diagnóstico conta para a sequência, não para o objetivo.
+// Ao nível do dia (estatística goalDays), o dia cumpre-se com a Missão de qualquer disciplina.
+function completedDailyGoal(day){
+  return (day?.activities?.mission||0)>0;
+}
+
+export function dayMissionDoneForSubject(day,subjectId){
+  return (Number(day?.missionsBySubject?.[subjectId])||0)>0;
 }
 
 export function recordStudyActivity(state,event={}){
@@ -110,17 +114,20 @@ export function recordStudyActivity(state,event={}){
   };
   const xpBySubject={...(previousDay.xpBySubject||{})};
   if(subjectId)xpBySubject[subjectId]=dayXpForSubject(previousDay,subjectId)+xpEarned;
+  const missionsBySubject={...(previousDay.missionsBySubject||{})};
+  if(subjectId&&kind==="mission")missionsBySubject[subjectId]=(Number(missionsBySubject[subjectId])||0)+1;
   // day.xp (total do dia) é um campo antigo: deixa de ser atualizado e não é mostrado.
   const nextDay={
     ...previousDay,
     xpBySubject,
+    missionsBySubject,
     activities,
     activityIds:[...(previousDay.activityIds||[]),key].slice(-50),
     firstAt:Math.min(previousDay.firstAt||at,at),
     lastAt:Math.max(previousDay.lastAt||at,at)
   };
   // Monótono no dia: um dia já cumprido (também pela regra antiga) continua cumprido.
-  nextDay.goalComplete=previousDay.goalComplete===true||completedDailyGoal(nextDay,engagement.dailyGoalXp);
+  nextDay.goalComplete=previousDay.goalComplete===true||completedDailyGoal(nextDay);
 
   const alreadyActive=engagement.lastActiveDay===day;
   let streak=engagement.streak||0;
@@ -197,23 +204,19 @@ export function engagementSummary(state,now=Date.now(),subjectId=null){
   const streak=effectiveStreak(state,now);
   const goalXp=e.dailyGoalXp||DEFAULT_DAILY_GOAL_XP;
   const xpToday=dayXpForSubject(today,xpSubjectId);
-  const xpRemaining=Math.max(0,goalXp-xpToday);
-  const missionDone=(today.activities?.mission||0)>0;
-  const examDone=(today.activities?.mini_exam||0)>0;
-  const diagnosticDone=(today.activities?.diagnostic||0)>0;
+  // O objetivo diário é de cada disciplina: a Missão dessa disciplina hoje.
+  const missionDone=dayMissionDoneForSubject(today,xpSubjectId)||subjectMissionCompletedToday(state,xpSubjectId,now);
   const activeToday=(Object.values(today.activities||{}).reduce((a,b)=>a+b,0)>0);
-  const dailyGoalComplete=today.goalComplete===true||completedDailyGoal(today,goalXp);
+  const dailyGoalComplete=missionDone;
 
   let nudge;
   if(dailyGoalComplete){
-    nudge={state:"complete",title:"Objetivo de hoje concluído",detail:"A sequência está protegida por hoje."};
+    nudge={state:"complete",title:"Objetivo de hoje concluído",detail:"A Missão de hoje está feita. O que fizeres a mais dá XP extra."};
   }else if(activeToday){
     nudge={
       state:"progress",
       title:"Já estudaste hoje",
-      detail:missionDone||examDone||diagnosticDone
-        ?"A atividade principal de hoje já está concluída."
-        :`Faltam ${xpRemaining} XP nesta disciplina ou uma Missão para completares o objetivo diário.`
+      detail:"A sequência está protegida. O objetivo diário completa-se com a Missão de hoje."
     };
   }else if(streak>0){
     nudge={
@@ -251,7 +254,6 @@ export function engagementSummary(state,now=Date.now(),subjectId=null){
     dailyGoalXp:goalXp,
     xpSubjectId,
     xpToday,
-    xpRemaining,
     dailyGoalComplete,
     activeToday,
     missionDone,

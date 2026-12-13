@@ -2,6 +2,7 @@ import {beginSubjectSession,recordSubjectSession,quarantineUnrecoverableSubjectS
 import {describe,expect,it} from "vitest";
 import {betaEvent,sessionStart} from "../../app/lib/beta.js";
 import {createDiagnosticDraft,validateDiagnosticDraft} from "../../app/lib/diagnosticRecovery.js";
+import {missionEffortXp} from "../../app/lib/subjectXp.js";
 
 describe("study session identity",()=>{
   it("returns a safe no-telemetry event object when pilot consent is absent",()=>{
@@ -119,7 +120,9 @@ describe("subject completion idempotency",()=>{
       expect(repeated).toBe(first);
       expect(first.subjectProgress[subjectId].missionHistory).toHaveLength(1);
       expect(first.subjectProgress[subjectId].competence.general.attempts).toBe(1);
-      expect(first.xp).toBe(25);
+      // A Missão dá sempre pelo menos o objetivo diário (2026-12-13); a repetição não dá mais nada.
+      expect(first.xp).toBe(missionEffortXp(1));
+      expect(repeated.xp).toBe(first.xp);
     });
   }
   for(const subjectId of ["portuguese","physics-chemistry-a"]){

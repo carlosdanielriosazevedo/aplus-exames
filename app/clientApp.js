@@ -90,7 +90,7 @@ import {
   isFriendsBeta,friendsBetaReport,testerSegmentInfo,currentTesterSegment,
   isTargetStudentTester,friendsFeedbackSummary
 } from "./lib/friendsBeta";
-import {addSubjectXp,migrateSubjectXp} from "./lib/subjectXp";
+import {addSubjectXp,migrateSubjectXp,missionEffortXp} from "./lib/subjectXp";
 import {
   emptyEngagement,recordStudyActivity,engagementSummary,migrateEngagement,
   subjectMissionCompletedToday,todayMissionRecord
@@ -742,18 +742,18 @@ function FriendsBetaInfo({s,go}){
 }
 
 
-// XP sempre de uma só disciplina (decisão de 2026-12-13): estes cartões vivem nos fluxos de Matemática A.
+// Objetivo diário de cada disciplina = a Missão dessa disciplina (decisão de 2026-12-13);
+// o XP de outras atividades é XP extra. Estes cartões vivem nos fluxos de Matemática A.
 function DailyEngagementCard({s}){
   const e=engagementSummary(s,Date.now(),"math-a");
-  const pct=Math.min(100,Math.round((e.xpToday/Math.max(1,e.dailyGoalXp))*100));
   return <section className={"dailyEngagement "+e.nudge.state}>
     <div className="dailyEngagementHead">
       <div><small>RITMO DIÁRIO</small><h3>{e.nudge.title}</h3><p>{e.nudge.detail}</p></div>
       <div className="streakOrb"><b>🔥 {e.streak}</b><span>{e.streak===1?"dia":"dias"}</span></div>
     </div>
-    <div className="dailyGoalLine"><div><span>Objetivo diário</span><b>{e.dailyGoalComplete?"Concluído":`${e.xpToday}/${e.dailyGoalXp} XP`}</b></div>
-      <div className="dailyGoalBar"><i style={{width:(e.dailyGoalComplete?100:pct)+"%"}}/></div>
-      <small>Uma Missão, Mini-exame ou Diagnóstico completa o objetivo; em Treino Livre podes completá-lo com {e.dailyGoalXp} XP numa só disciplina.</small>
+    <div className="dailyGoalLine"><div><span>Objetivo diário</span><b>{e.dailyGoalComplete?"Concluído":"Falta a Missão de hoje"}</b></div>
+      <div className="dailyGoalBar"><i style={{width:(e.dailyGoalComplete?100:0)+"%"}}/></div>
+      <small>A Missão de hoje completa o objetivo e dá pelo menos {e.dailyGoalXp} XP. Treino Livre, Mini-exames e Exames dão XP extra.</small>
     </div>
     <div className="weekRhythm">{e.last7.map(d=>{
       const label=new Date(`${d.key}T12:00:00`).toLocaleDateString("pt-PT",{weekday:"short"}).replace(".","");
@@ -769,8 +769,8 @@ function DailyCompletionNote({s}){
   return <div className={"dailyCompletionNote "+(e.dailyGoalComplete?"done":"partial")}>
     <b>{e.dailyGoalComplete?"🔥 Objetivo diário concluído":`🔥 Sequência de ${e.streak} ${e.streak===1?"dia":"dias"} protegida`}</b>
     <span>{e.dailyGoalComplete
-      ?"Hoje já fizeste o essencial. Podes continuar a treinar, mas a sequência de hoje já está garantida."
-      :`Já conta como dia de estudo. Se quiseres completar também o objetivo diário, faltam ${e.xpRemaining} XP em Matemática A ou uma Missão.`}</span>
+      ?"A Missão de hoje está feita. O que fizeres a mais dá XP extra, e a sequência de hoje já está garantida."
+      :"Já conta como dia de estudo, e este XP é extra. O objetivo diário de Matemática A completa-se com a Missão de hoje."}</span>
   </div>;
 }
 
@@ -1493,10 +1493,14 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
       }
     };
     const activityAt=Date.now();
-    let finished=recordStudyActivity(baseFinished,{
+    // A Missão dá sempre pelo menos o objetivo diário (decisão de 2026-12-13). Cada
+    // interação já creditou 25 XP; aqui só se completa o que faltar até esse mínimo.
+    const missionXp=missionEffortXp(newTotal);
+    const missionTopUp=Math.max(0,missionXp-newTotal*25);
+    let finished=recordStudyActivity(missionTopUp>0?addSubjectXp(baseFinished,"math-a",missionTopUp):baseFinished,{
       kind:"mission",
       subjectId:"math-a",
-      xpEarned:newTotal*25,
+      xpEarned:missionXp,
       sessionId:sessionId||historyItem.completionId,
       at:activityAt
     });

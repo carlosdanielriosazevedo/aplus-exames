@@ -2194,7 +2194,7 @@ html body .subjectCard.available:hover,html body .parentEntryChoices button:hove
 .socialClickConsent{display:block;margin:8px 2px 0;color:var(--app-muted,#687489);font-size:12px;line-height:1.4}
 .socialClickConsent a{color:inherit;text-decoration:underline}
 
-/* Conta: XP, Preparação e Áreas com evidência num só cartão, lado a lado. */
+/* Conta: XP de cada disciplina escolhida num só cartão, lado a lado (as colunas vêm do componente). */
 html body .cloudProgressCard.cloudSummaryRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#f7f8fb;border-radius:14px;padding:14px 4px;margin:12px 0}
 html body .cloudProgressCard.cloudSummaryRow>div{background:transparent;border-radius:0;padding:2px 8px;text-align:center;grid-column:auto}
 html body .cloudProgressCard.cloudSummaryRow>div+div{border-left:1px solid #e3e7ee}

@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {describe,expect,it} from "vitest";
-import {addSubjectXp,subjectXp,migrateSubjectXp,deriveLegacyXpBySubject,mergeXpBySubject,subjectSessionXp} from "../../app/lib/subjectXp.js";
+import {addSubjectXp,subjectXp,migrateSubjectXp,deriveLegacyXpBySubject,mergeXpBySubject,subjectSessionXp,missionEffortXp} from "../../app/lib/subjectXp.js";
+import {DEFAULT_DAILY_GOAL_XP,engagementSummary} from "../../app/lib/engagement.js";
 import {beginSubjectSession,recordSubjectSession} from "../../app/lib/subjectProgress.js";
 import {safeCloudMerge} from "../../app/lib/cloudStateMerge.js";
 import {studentStateForCloud} from "../../app/lib/cloud.js";
@@ -23,20 +24,24 @@ describe("XP por disciplina",()=>{
     s=completeSession(s,"portuguese","pt-1");
     s=completeSession(s,"physics-chemistry-a","fq-1");
     expect(subjectXp(s,"math-a")).toBe(25);
-    expect(subjectXp(s,"portuguese")).toBe(50);
-    expect(subjectXp(s,"physics-chemistry-a")).toBe(50);
+    // Missões de 2 perguntas: 50 XP, elevados ao mínimo do objetivo diário (60).
+    expect(subjectXp(s,"portuguese")).toBe(60);
+    expect(subjectXp(s,"physics-chemistry-a")).toBe(60);
   });
 
   it("a sessão de PT/FQ regista o XP do dia na própria disciplina",()=>{
     const s=completeSession({xp:0,xpBySubject:{},subjectProgress:{},subjectProgressModelVersion:4},"portuguese","pt-day");
     const day=Object.values(s.engagement.days)[0];
-    expect(day.xpBySubject).toEqual({portuguese:50});
+    expect(day.xpBySubject).toEqual({portuguese:60});
+    expect(day.missionsBySubject).toEqual({portuguese:1});
     expect(day.xp).toBeUndefined();
   });
 
   it("estados antigos: PT e FQ recuperam o XP pelas sessões, Matemática fica com o resto",()=>{
-    const legacy=completeSession(completeSession({xp:0,subjectProgress:{},subjectProgressModelVersion:4},"portuguese","pt-old"),"physics-chemistry-a","fq-old");
-    const old={...legacy,xpBySubject:undefined,xp:legacy.xp+75,missionHistory:[{at:1,themeId:"10-func"}]};
+    // Sessões gravadas antes do mínimo da Missão: 25 XP por pergunta respondida.
+    const session=id=>({sessionId:id,kind:"mission",itemIds:["Q1","Q2"],results:answered,academicEvidence:true});
+    const old={xp:175,missionHistory:[{at:1,themeId:"10-func"}],subjectProgress:{
+      portuguese:{sessions:[session("pt-old")]},"physics-chemistry-a":{sessions:[session("fq-old")]}}};
     expect(deriveLegacyXpBySubject(old)).toEqual({portuguese:50,"physics-chemistry-a":50,"math-a":75});
     expect(migrateSubjectXp(old).xpBySubject).toEqual({portuguese:50,"physics-chemistry-a":50,"math-a":75});
   });
@@ -84,12 +89,46 @@ describe("XP por disciplina",()=>{
   });
 });
 
+// Decisão do product owner (2026-12-13): a Missão dá XP suficiente para o objetivo diário;
+// o XP das outras atividades é XP extra.
+describe("objetivo diário = Missão",()=>{
+  it("a Missão principal dá sempre pelo menos o objetivo diário",()=>{
+    expect(missionEffortXp(0)).toBe(0);
+    expect(missionEffortXp(1)).toBe(DEFAULT_DAILY_GOAL_XP);
+    expect(missionEffortXp(2)).toBe(DEFAULT_DAILY_GOAL_XP);
+    expect(missionEffortXp(5)).toBe(125);
+    const one=[{status:"final",final:true,correct:false}];
+    const started=beginSubjectSession({xp:0,subjectProgress:{},subjectProgressModelVersion:4},{subjectId:"portuguese",kind:"mission",label:"M",sessionId:"m1",items:[items[0]],startedAt:1});
+    const done=recordSubjectSession(started,{subjectId:"portuguese",kind:"mission",label:"M",items:[items[0]],results:one,sessionId:"m1",completedAt:Date.UTC(2026,11,13,12)});
+    expect(subjectXp(done,"portuguese")).toBe(DEFAULT_DAILY_GOAL_XP);
+  });
+
+  it("a Missão cumpre o objetivo da sua disciplina; o treino é XP extra",()=>{
+    const at=Date.UTC(2026,11,13,12);
+    let s=completeSession({xp:0,subjectProgress:{},subjectProgressModelVersion:4},"portuguese","pt-train","training",at);
+    expect(engagementSummary(s,at+1000,"portuguese").dailyGoalComplete).toBe(false);
+    s=completeSession(s,"portuguese","pt-mission","mission",at+2000);
+    expect(engagementSummary(s,at+3000,"portuguese").dailyGoalComplete).toBe(true);
+    expect(engagementSummary(s,at+3000,"physics-chemistry-a").dailyGoalComplete).toBe(false);
+  });
+
+  it("uma segunda Missão no mesmo dia e disciplina conta como treino, sem o mínimo da Missão",()=>{
+    const at=Date.UTC(2026,11,13,12);
+    let s=completeSession({xp:0,subjectProgress:{},subjectProgressModelVersion:4},"portuguese","pt-1","mission",at);
+    const first=subjectXp(s,"portuguese");
+    s=completeSession(s,"portuguese","pt-2","mission",at+5000);
+    expect(subjectXp(s,"portuguese")-first).toBe(subjectSessionXp("training",answered,2));
+  });
+});
+
 describe("nenhum ecrã mostra XP somado entre disciplinas",()=>{
-  it("a Conta mostra o XP da disciplina ativa, não o total",()=>{
+  it("a Conta mostra o XP de cada disciplina escolhida, sem total nem índice só de Matemática",()=>{
     const source=read("app/components/AccountCloud.js");
     expect(source).not.toMatch(/\{s\.xp\}/u);
     expect(source).not.toMatch(/Number\(state\.xp\)/u);
-    expect(source).toMatch(/XP em \{subjectLabel\(/u);
+    expect(source).toMatch(/accountSummarySubjects\(s\)\.map\(id=><div key=\{id\}><b>\{subjectXp\(s,id\)\}<\/b><span>XP em \{subjectLabel\(id\)\}/u);
+    // A preparação de cada disciplina vive no Progresso; na Conta era sempre a de Matemática A.
+    expect(source).not.toMatch(/prepIndex|measuredThemes/u);
   });
 
   it("a área dos pais mostra o XP de cada disciplina e não um total",()=>{

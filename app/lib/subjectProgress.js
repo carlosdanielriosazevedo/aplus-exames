@@ -2,7 +2,7 @@ import {canonicalSubjectId} from "./subjectWorkspace.js";
 import {OPTION_ORDER_VERSION,legacyOptionIndex} from "./optionOrder.js";
 import {localDayKey,subjectMissionCompletedToday,recordStudyActivity} from "./engagement.js";
 import {recordCompetitiveActivity} from "./competition.js";
-import {addSubjectXp,subjectSessionXp} from "./subjectXp.js";
+import {addSubjectXp,subjectSessionXp,missionEffortXp} from "./subjectXp.js";
 
 const MODEL_VERSION=4;
 const MAX_SESSIONS=100;
@@ -347,8 +347,9 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
   const session={sessionId:completionId,kind,label,domain,itemIds:items.map(item=>item.id),results:results.map(compactResult),completedAt,academicEvidence:recordsAcademicEvidence};
   let completed=putProgress(state,subjectId,{...progress,evidenceExposures:pruneExposures(exposures),completedSessionIds:[...new Set([...(progress.completedSessionIds||[]),...progress.sessions.map(row=>row.sessionId).filter(Boolean),...(completionId?[completionId]:[])])],diagnosticDone:progress.diagnosticDone||kind==="diagnostic",diagnosticCompletedAt:kind==="diagnostic"?completedAt:progress.diagnosticCompletedAt,sessions:[...progress.sessions,session].slice(-MAX_SESSIONS),missionHistory:kind==="mission"?[...progress.missionHistory,session].slice(-MAX_SESSIONS):progress.missionHistory,competence,...(domainEvidence?{domainEvidence}:{}),errorPatterns,errorMemoryVersion:1,lastPosition:null,lastActivityAt:completedAt});
   const activityKind=repeatedMissionToday?"training":kind;
-  const xpEarned=subjectSessionXp(activityKind,results,items.length);
   const answered=results.filter(result=>result&&result.status!=="unanswered").length;
+  // A Missão principal dá sempre pelo menos o objetivo diário (decisão de 2026-12-13).
+  const xpEarned=activityKind==="mission"?missionEffortXp(answered):subjectSessionXp(activityKind,results,items.length);
   // XP da disciplina, nunca somado ao de outra (decisão de 2026-12-13).
   completed=addSubjectXp(completed,subjectId,xpEarned);
   completed=recordStudyActivity(completed,{kind:activityKind,subjectId,xpEarned,sessionId:completionId,activityId:completionId||undefined,at:completedAt});

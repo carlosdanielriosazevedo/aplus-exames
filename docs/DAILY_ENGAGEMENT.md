@@ -28,13 +28,16 @@ A ideia é premiar **consistência**, não desempenho.
 
 ## Objetivo diário
 
-Valor base: **60 XP**.
+Decisão do product owner (2026-12-13): **o objetivo diário de cada disciplina é a
+Missão dessa disciplina.**
 
-O objetivo diário fica concluído quando o aluno:
-- termina uma Missão;
-- termina um Mini-exame;
-- conclui o Diagnóstico inicial;
-- ou acumula 60 XP através de Treino Livre.
+- A Missão principal dá sempre XP suficiente para o objetivo: 25 XP por pergunta
+  respondida e nunca menos de **60 XP** (`missionEffortXp` em `app/lib/subjectXp.js`).
+- O XP de Treino Livre, Mini-exames e Exames Completos é **XP extra**: conta no XP da
+  disciplina, mas não cumpre o objetivo.
+- O Diagnóstico conta como dia de estudo (sequência), mas não cumpre o objetivo.
+- A Missão de uma disciplina cumpre o objetivo dessa disciplina, não o das outras.
+- O XP nunca se soma entre disciplinas.
 
 Isto evita obrigar o aluno a continuar a responder só para “farmar XP” quando a
 Missão adaptativa já terminou por ter evidência suficiente.
@@ -43,8 +46,8 @@ Missão adaptativa já terminou por ter evidência suficiente.
 
 Uma sessão de Treino, mesmo com 0 respostas certas:
 - conta como dia ativo para o streak;
-- não completa automaticamente o objetivo diário;
-- só contribui para a barra diária através do XP efetivamente ganho.
+- não completa o objetivo diário;
+- dá XP extra da disciplina.
 
 Assim o streak recompensa o hábito, mas o objetivo diário continua a incentivar uma
 atividade minimamente substancial.
@@ -63,7 +66,7 @@ A Home mostra:
 
 Depois de Diagnóstico, Missão, Treino ou Mini-exame aparece uma nota curta:
 - objetivo diário concluído; ou
-- sequência protegida e quanto falta para o objetivo.
+- sequência protegida, XP extra e o lembrete de que o objetivo se completa com a Missão de hoje.
 
 ## Idempotência
 
