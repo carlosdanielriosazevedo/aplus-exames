@@ -3,27 +3,31 @@ import {describe,expect,it} from "vitest";
 
 const source=readFileSync(new URL("../../app/components/RankingScreen.js",import.meta.url),"utf8");
 
-describe("ranking por disciplina",()=>{
-  it("expõe Todas e as disciplinas disponíveis pela ordem pedagógica definida",()=>{
-    expect(source).toMatch(/Filtrar ranking por disciplina/u);
-    expect(source).toMatch(/<select id="rankingSubjectFilter"/u);
-    expect(source).toMatch(/<option value="all">Todas as disciplinas<\/option>/u);
-    expect(source).toMatch(/<option key=\{id\} value=\{id\}>\{subject.name\}<\/option>/u);
+// Uma competição por disciplina (decisão do product owner, 2026-12-13): o XP de
+// disciplinas diferentes não se soma; cada disciplina tem a sua liga e a sua divisão.
+describe("ranking: uma competição por disciplina",()=>{
+  it("não tem a opção «Todas» nem textos sobre um XP total",()=>{
+    expect(source).not.toMatch(/value="all"/u);
+    expect(source).not.toMatch(/Todas as disciplinas/u);
+    expect(source).not.toMatch(/XP total/u);
+    expect(source).not.toMatch(/globalSummary/u);
+  });
+
+  it("escolhe entre as disciplinas do aluno, pela ordem pedagógica, a começar pela ativa",()=>{
     expect(source).toMatch(/const RANKING_SUBJECT_IDS=\["math-a","portuguese","physics-chemistry-a"\]/u);
-    expect(source).toMatch(/RANKING_SUBJECT_IDS\.map/u);
+    expect(source).toMatch(/function rankingSubjectsFor\(s\)/u);
+    expect(source).toMatch(/useState\(rankingSubjects\.includes\(s\.activeSubjectId\)\?s\.activeSubjectId:rankingSubjects\[0\]\)/u);
+    expect(source).toMatch(/rankingSubjects\.length>1&&<section aria-label="Escolher a competição da disciplina">/u);
+    expect(source).toMatch(/<select id="rankingSubjectFilter" className="rankingSubjectSelect" value=\{subjectId\} onChange=\{event=>setSubjectId\(event\.target\.value\)\}>/u);
+    expect(source).toMatch(/O XP de uma disciplina não se soma ao das outras/u);
   });
 
-  it("seleciona a disciplina inteira sem depender de uma barra horizontal",()=>{
-    expect(source).toMatch(/value=\{subjectFilter\} onChange=\{event=>setSubjectFilter\(event.target.value\)\}/u);
-    expect(source).toMatch(/\{subject.name\}<\/option>/u);
-    expect(source).not.toMatch(/className="rankingTabs">\s*<button className=\{subjectFilter/u);
-  });
-
-  it("passa a disciplina ao leaderboard sem alterar a projeção global",()=>{
+  it("divisão, projeção, liga e último ganho são todos da disciplina escolhida",()=>{
+    expect(source).toMatch(/const summary=competitionSummary\(s,Date\.now\(\),\{subjectId\}\)/u);
+    expect(source).toMatch(/const projection=leagueProjection\(s,Date\.now\(\),subjectId\)/u);
     expect(source).toMatch(/demoLeaderboard\(s,\{scope,subjectId\}\)/u);
-    expect(source).toMatch(/const projection=leagueProjection\(s\)/u);
-    expect(source).toMatch(/const divisionMode=scope==="league"&&!subjectId/u);
-    expect(source).toMatch(/A tua divisão continua a ser decidida pelo XP total em “Todas”/u);
+    expect(source).toMatch(/latestCompetitiveActivity\(s,Date\.now\(\),subjectId\)/u);
+    expect(source).toMatch(/const divisionMode=scope==="league";/u);
   });
 
   it("torna explícita a regra do Exame Completo",()=>{
@@ -33,16 +37,9 @@ describe("ranking por disciplina",()=>{
     expect(source).toMatch(/Uma recompensa por disciplina\/dia/u);
   });
 
-  it("mantém o bónus do primeiro Diagnóstico apenas no ranking global",()=>{
-    expect(source).toMatch(/!subjectId&&<div><b>🧭 \+30<\/b><span>1.º Diagnóstico<\/span>/u);
-    expect(source).toMatch(/Bónus inicial global/u);
-    expect(source).toMatch(/pertence apenas ao ranking “Todas”/u);
-  });
-
-  it("adapta as regras de XP ao filtro ativo",()=>{
-    expect(source).toMatch(/XP COMPETITIVO · \$\{subjectLabel\.toUpperCase\(\)\}/u);
-    expect(source).toMatch(/O que conta em \$\{subjectLabel\}/u);
-    expect(source).toMatch(/O XP fica associado à disciplina dessa Missão/u);
+  it("a Missão e o 1.º Diagnóstico contam em cada disciplina",()=>{
+    expect(source).toMatch(/A primeira Missão do dia desta disciplina\./u);
+    expect(source).toMatch(/Bónus inicial: conta uma vez nesta disciplina\./u);
   });
 
   it("não apresenta uma atividade de zero XP como último ganho",()=>{
@@ -51,8 +48,25 @@ describe("ranking por disciplina",()=>{
     expect(source).not.toMatch(/latest&&<div className="lastRankXp"/u);
   });
 
-  it("mantém ligas pequenas e promoção dependente do total",()=>{
+  it("mantém ligas pequenas, uma por disciplina",()=>{
     expect(source).toMatch(/até 20 alunos/u);
-    expect(source).toMatch(/divisão usa sempre o XP total/u);
+    expect(source).toMatch(/Cada disciplina tem a sua liga/u);
+  });
+});
+
+describe("🏆 do cabeçalho: XP desta semana na disciplina ativa",()=>{
+  const chrome=readFileSync(new URL("../../app/components/chrome.js",import.meta.url),"utf8");
+  const css=["globals.css","apronso-parity.css"].map(file=>readFileSync(new URL(`../../app/${file}`,import.meta.url),"utf8")).join("\n");
+
+  it("mostra o XP competitivo da disciplina ativa, não o XP total da conta",()=>{
+    expect(chrome).toMatch(/weekXp=weeklyCompetitiveXp\(s,Date\.now\(\),subject\.id\)/u);
+    expect(chrome).toMatch(/className="studentTopXp" onClick=\{\(\)=>go\("ranking"\)\} aria-label=\{`\$\{weekXp\} XP esta semana em \$\{subject\.shortName\|\|subject\.name\}`\}>🏆 <b>\{weekXp\}<\/b>/u);
+    expect(chrome).not.toMatch(/🏆 <b>\{s\.xp\}<\/b>/u);
+  });
+
+  it("o CSS usa a classe do botão, não o texto do aria-label",()=>{
+    // Um seletor pelo fim do aria-label escondeu o botão quando o rótulo mudou.
+    expect(css).not.toMatch(/aria-label\$=" XP"/u);
+    expect(css).toMatch(/\.studentTopActions>button\.studentTopXp\{display:inline-flex;width:auto\}/u);
   });
 });

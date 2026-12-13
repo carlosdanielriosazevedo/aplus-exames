@@ -1,6 +1,6 @@
 import {describe,expect,it} from "vitest";
 import {readFileSync} from "node:fs";
-import {MIN_AREA_EVIDENCE,areaEvidencePercent,collectingEvidenceLabel,evidenceCollected,hasEnoughEvidence,overallEvidencePercent,wholeEvidence} from "../../app/lib/progressEvidence.js";
+import {MIN_AREA_EVIDENCE,PRUDENT_PRIOR_POSITIVE,PRUDENT_PRIOR_SIGNALS,areaEvidencePercent,collectingEvidenceLabel,evidenceCollected,hasEnoughEvidence,overallEvidencePercent,wholeEvidence} from "../../app/lib/progressEvidence.js";
 import {beginSubjectSession,evidenceWeight,rebuildDomainEvidence,recordSubjectSession,subjectDomainEvidence,subjectProgressFor,migrateSubjectProgress} from "../../app/lib/subjectProgress.js";
 import {safeCloudMerge} from "../../app/lib/cloudStateMerge.js";
 import {validateCloudSnapshot} from "../../app/lib/cloudSnapshotValidation.js";
@@ -15,8 +15,9 @@ describe("regra dos 5 respostas por área",()=>{
   it("2 respostas certas já não dão 100: a área fica a recolher dados",()=>{
     expect(areaEvidencePercent({positive:2,signals:2})).toBeNull();
     expect(areaEvidencePercent({positive:4,signals:4})).toBeNull();
-    expect(areaEvidencePercent({positive:5,signals:5})).toBe(100);
-    expect(areaEvidencePercent({positive:3,signals:5})).toBe(60);
+    // Estimativa prudente (Opção A, 2026-12-13): (certas+2)/(respostas+4).
+    expect(areaEvidencePercent({positive:5,signals:5})).toBe(78);
+    expect(areaEvidencePercent({positive:3,signals:5})).toBe(56);
   });
 
   it("repetir a mesma pergunta não chega ao limiar (pesos 1, 1/2, 1/4…)",()=>{
@@ -27,19 +28,61 @@ describe("regra dos 5 respostas por área",()=>{
     expect(hasEnoughEvidence(5)).toBe(true);
   });
 
-  it("em FQ A as respostas abertas contam como respostas, mesmo com vários sinais",()=>{
-    // 2 respostas abertas com 4 critérios cada: 8 sinais, mas só 2 respostas.
-    expect(areaEvidencePercent({positive:6,signals:8,answers:2})).toBeNull();
-    expect(areaEvidencePercent({positive:6,signals:8,answers:5})).toBe(75);
+  it("o limiar conta respostas; a pontuação pode ser fracionária (problemas por etapas)",()=>{
+    // 4 respostas com 3,5 pontos: ainda a recolher dados.
+    expect(areaEvidencePercent({positive:3.5,signals:4,answers:4})).toBeNull();
+    expect(areaEvidencePercent({positive:3.5,signals:5,answers:5})).toBe(61);
   });
 
   it("o índice global só usa as áreas que já passaram o limiar",()=>{
     expect(overallEvidencePercent([{positive:2,signals:2},{positive:3,signals:3}])).toBeNull();
     // Leitura: 5/5; Gramática: 0/2 (ainda a recolher dados) não entra.
-    expect(overallEvidencePercent([{positive:5,signals:5},{positive:0,signals:2}])).toBe(100);
-    expect(overallEvidencePercent([{positive:5,signals:5},{positive:1,signals:5}])).toBe(60);
+    expect(overallEvidencePercent([{positive:5,signals:5},{positive:0,signals:2}])).toBe(78);
+    expect(overallEvidencePercent([{positive:5,signals:5},{positive:1,signals:5}])).toBe(56);
     expect(overallEvidencePercent([])).toBeNull();
   });
+});
+
+// Decisão do product owner (2026-12-13, «Opção A»): estimativa prudente.
+describe("estimativa prudente",()=>{
+  it("parte de 2 certas em 4 respostas imaginárias",()=>{
+    expect(PRUDENT_PRIOR_POSITIVE).toBe(2);
+    expect(PRUDENT_PRIOR_SIGNALS).toBe(4);
+  });
+
+  it("com poucas respostas nunca mostra 100 nem 0",()=>{
+    expect(areaEvidencePercent({positive:5,signals:5})).toBeLessThan(100);
+    expect(areaEvidencePercent({positive:0,signals:5})).toBe(22);
+    expect(areaEvidencePercent({positive:0,signals:5})).toBeGreaterThan(0);
+  });
+
+  it("com mais respostas aproxima-se da proporção real",()=>{
+    const all=[5,10,20,50].map(n=>areaEvidencePercent({positive:n,signals:n}));
+    expect(all).toEqual([78,86,92,96]);
+    expect(areaEvidencePercent({positive:35,signals:50})).toBe(69);
+  });
+
+  it("nunca passa de 100, mesmo com dados inconsistentes",()=>{
+    expect(areaEvidencePercent({positive:9,signals:5})).toBe(78);
+  });
+
+  it("o índice global fica sempre entre a área mais baixa e a mais alta",()=>{
+    // Duas áreas com 5/5 mostram 78 cada: o índice também é 78 (juntar tudo daria 86).
+    expect(overallEvidencePercent([{positive:5,signals:5},{positive:5,signals:5}])).toBe(78);
+    const areas=[{positive:5,signals:5},{positive:2,signals:10},{positive:7,signals:8}];
+    const values=areas.map(area=>areaEvidencePercent(area));
+    const overall=overallEvidencePercent(areas);
+    expect(overall).toBeGreaterThanOrEqual(Math.min(...values));
+    expect(overall).toBeLessThanOrEqual(Math.max(...values));
+  });
+
+  it("as áreas com mais respostas pesam mais no índice",()=>{
+    // 20/20 e 0/5: (20·22/24 + 5·2/9)/25 = 78.
+    expect(overallEvidencePercent([{positive:20,signals:20},{positive:0,signals:5}])).toBe(78);
+  });
+});
+
+describe("regra dos 5 respostas: o que o aluno vê",()=>{
 
   it("o aluno vê quanto falta, sem frações",()=>{
     expect(evidenceCollected(0)).toBe(0);
@@ -157,6 +200,12 @@ describe("ecrãs de Progresso de Português e FQ A",()=>{
       expect(source).not.toMatch(/attempts\?Math\.round\(/u);
       expect(source).not.toMatch(/deterministicAttempts\?Math\.round\(/u);
     });
+    it(`${file}: explica a estimativa prudente`,()=>{
+      const source=read(file);
+      expect(source).toMatch(/PARTIAL_OVERALL_COPY/u);
+      expect(source).toMatch(/PRUDENT_ESTIMATE_COPY/u);
+      expect(source).not.toMatch(/:"Índice parcial"\}/u);
+    });
   }
   it("FQ A usa a evidência por domínio, não as linhas de competência",()=>{
     const source=read("PhysicsChemistrySubject.js");
@@ -167,6 +216,19 @@ describe("ecrãs de Progresso de Português e FQ A",()=>{
     const source=read("PhysicsChemistrySubject.js");
     expect(source).toMatch(/const overall=overallEvidencePercent\(rows\.map\(row=>\(\{positive:row\.correct,signals:row\.attempts\}\)\)\)/u);
     expect(source).not.toMatch(/overallEvidencePercent\(dimensions/u);
+  });
+  it("FQ A: os cartões de competências não usam a autoavaliação (decisão de 2026-12-13)",()=>{
+    const source=read("PhysicsChemistrySubject.js");
+    expect(source).toMatch(/const objective=deterministic\+structuredScored;/u);
+    expect(source).toMatch(/const positive=correct\+structuredEarned;/u);
+    expect(source).toMatch(/percent:areaEvidencePercent\(\{positive,signals:objective,answers:objective\}\)/u);
+    // Os critérios assinalados nas respostas abertas não entram no numerador nem no denominador.
+    expect(source).not.toMatch(/structuredEarned\+observed/u);
+    expect(source).not.toMatch(/structuredScored\+observed/u);
+    expect(source).not.toMatch(/Combina respostas objetivas com evidência que tu próprio assinalaste/u);
+    // Continuam visíveis, à parte.
+    expect(source).toMatch(/Respostas abertas · não entram na percentagem/u);
+    expect(source).toMatch(/critérios que assinalaste como cumpridos/u);
   });
   it("o índice global não aparece quando nenhuma área tem 5 respostas, mesmo com 5 no total",()=>{
     // 5 respostas espalhadas por 5 áreas: cada linha está a recolher dados, logo o índice também.

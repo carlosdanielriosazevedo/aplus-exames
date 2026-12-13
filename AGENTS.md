@@ -97,6 +97,9 @@ Plano em `docs/operations/plano-app-de-topo.md`.
 ## Decisões do product owner — 2026-12-13
 - **Uma Missão principal por disciplina por dia.** Substitui «uma Missão principal por dia» em toda a app. A Missão de uma disciplina não fecha a de outra; conta como evidência e dá o XP de Missão (e o XP competitivo, que é por disciplina). Uma segunda Missão na mesma disciplina, no mesmo dia, conta como treino. Regra em `subjectMissionCompletedToday` (`app/lib/engagement.js`). A sequência continua a subir no máximo uma vez por dia.
 - **Índice global de FQ A pelas áreas.** O número grande do Progresso de FQ A usa as mesmas áreas (domínios) que o aluno vê nas linhas, com a regra dos 5 (D2). As competências continuam no detalhe.
+- **Estimativa prudente em Português e FQ A («Opção A»).** Depois das 5 respostas (D2), cada área mostra (certas+2)/(respostas+4), não a proporção simples: 5 certas em 5 dão 78, não 100. O índice global é a média das áreas que já passaram o limiar, pesada pelo número de respostas, e fica sempre entre a área mais baixa e a mais alta. Matemática A não muda. Regra em `app/lib/progressEvidence.js`.
+- **Cartões de competências de FQ A sem autoavaliação.** A percentagem de cada cartão usa só respostas objetivas e problemas por etapas (verificação numérica). Os critérios que o aluno assinalou nas respostas abertas aparecem à parte, como contagem, e não entram na percentagem.
+- **Uma competição de XP por disciplina.** O XP competitivo de disciplinas diferentes não se soma: cada disciplina tem a sua liga, o seu grupo e a sua divisão, e não existe total nem divisão global. O 🏆 do cabeçalho mostra o XP desta semana da disciplina ativa. O bónus do primeiro diagnóstico conta uma vez por disciplina. Regras em `app/lib/competition.js` e `docs/RANKINGS_DIVISOES.md`. Antes de ligar o ranking real, as tabelas `ranking_*` têm de ganhar `subject_id`.
 
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.

@@ -13,7 +13,7 @@ import {
   DAILY_MISSION_MIN_SECONDS,DAILY_MISSION_MAX_SECONDS
 } from "../app/lib/engine.js";
 import {emptyEngagement,recordStudyActivity,localDayKey} from "../app/lib/engagement.js";
-import {recordCompetitiveActivity,normalizeCompetition} from "../app/lib/competition.js";
+import {recordCompetitiveActivity,normalizeCompetition,weeklyCompetitiveXp} from "../app/lib/competition.js";
 import {saveSessionDraft,loadSessionDraft,clearSessionDraft,draftScreen} from "../app/lib/sessionDraft.js";
 
 const at=(y,m,d,h=12)=>new Date(y,m-1,d,h,0,0,0).getTime();
@@ -189,6 +189,6 @@ assert.equal(activityDay.xp,75);assert.equal(activityDay.activities.mission,1);a
 activityState=recordCompetitiveActivity(activityState,{kind:"mission",sessionId:"mission-idempotent",total:3,at:activityAt});
 activityState=recordCompetitiveActivity(activityState,{kind:"mission",sessionId:"mission-idempotent",total:3,at:activityAt});
 const competition=normalizeCompetition(activityState),week=Object.values(competition.weeks)[0];
-assert.equal(week.activities.filter(x=>x.kind==="mission").length,1);assert.equal(week.xp,50);
+assert.equal(week.activities.filter(x=>x.kind==="mission").length,1);assert.equal(weeklyCompetitiveXp(activityState,activityAt,"math-a"),50);
 
 console.log("✓ daily mission: assignment, minimum 7 interactions, 3–5 minute budget, detour, recovery and idempotency validated");

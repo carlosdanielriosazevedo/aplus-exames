@@ -15,8 +15,10 @@ const DEFAULT_SUBJECT_ID="math-a";
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
 
 export function Ranking({s,setS,go}){
-  const summary=competitionSummary(s);
-  const projection=leagueProjection(s);
+  // Cópia antiga (a app usa RankingScreen): também por disciplina, sem somar disciplinas.
+  const subjectId=s.activeSubjectId||DEFAULT_SUBJECT_ID;
+  const summary=competitionSummary(s,Date.now(),{subjectId});
+  const projection=leagueProjection(s,Date.now(),subjectId);
   const profile=summary.profile||{};
   const [scope,setScope]=useState("league");
   const [nickname,setNickname]=useState(profile.nickname||"");
@@ -32,10 +34,10 @@ export function Ranking({s,setS,go}){
   const [districtOptIn,setDistrictOptIn]=useState(!!profile.districtOptIn);
   const [schoolOptIn,setSchoolOptIn]=useState(!!profile.schoolOptIn);
   const availability=scopeAvailability(s,scope);
-  const allRows=availability.available?demoLeaderboard(s,{scope}):[];
+  const allRows=availability.available?demoLeaderboard(s,{scope,subjectId}):[];
   const rows=scope==="league"?allRows:leaderboardAroundUser(allRows,3);
   const self=allRows.find(x=>x.self);
-  const latest=latestCompetitiveActivity(s);
+  const latest=latestCompetitiveActivity(s,Date.now(),subjectId);
 
   const scopeLabel={
     league:`Divisão ${summary.division.label}`,

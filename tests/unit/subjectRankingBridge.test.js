@@ -20,7 +20,7 @@ describe("subject progress → ranking competitivo",()=>{
     const state=recordSubjectSession(base(),{
       subjectId:"portuguese",kind:"training",label:"Treino Livre",items,results:items.map(()=>answered),sessionId:"pt-training",completedAt:at(16)
     });
-    expect(weeklyCompetitiveXp(state,at(16))).toBe(32);
+    expect(weeklyCompetitiveXp(state,at(16))).toBe(0);
     expect(weeklyCompetitiveXp(state,at(16),"portuguese")).toBe(32);
     expect(weeklyCompetitiveXp(state,at(16),"math-a")).toBe(0);
   });
@@ -30,7 +30,6 @@ describe("subject progress → ranking competitivo",()=>{
       subjectId:"physics-chemistry-a",kind:"full_exam",label:"Exame Completo · 715",items,
       results:[answered,answered,unanswered,unanswered],sessionId:"fqa-full-half",completedAt:at(16)
     });
-    expect(weeklyCompetitiveXp(state,at(16))).toBe(60);
     expect(weeklyCompetitiveXp(state,at(16),"physics-chemistry-a")).toBe(60);
   });
 

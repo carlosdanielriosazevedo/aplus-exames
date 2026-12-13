@@ -34,7 +34,9 @@ function legacyPhysicsChemistryState(){
     competence:{
       "fqa-concepts":{domainId:"f10-energy",label:"Conhecimento científico",attempts:4,correct:4,deterministicAttempts:4},
       "fqa-problems":{domainId:"f10-energy",label:"Resolução de problemas",attempts:2,correct:2,deterministicAttempts:2},
-      "fqa-data":{domainId:"q10-elements",label:"Interpretação de dados",attempts:1,correct:0,deterministicAttempts:1}
+      "fqa-data":{domainId:"q10-elements",label:"Interpretação de dados",attempts:1,correct:0,deterministicAttempts:1},
+      // Respostas abertas com critérios assinalados pelo aluno: não entram na percentagem.
+      "fqa-communication":{domainId:"q10-elements",label:"Comunicação científica",attempts:6,correct:0,deterministicAttempts:0,rubricReviews:6,rubricObserved:18,rubricNeedsReview:2}
     }
   });
 }
@@ -53,10 +55,23 @@ test("FQ A · cada área tem a sua evidência e só mostra índice com 5 respost
   // Antes: Energia aparecia com 100 (6 respostas de outras áreas atribuídas a Energia).
   await expect(rows.filter({hasText:"Energia"})).toContainText("A recolher dados");
   await expect(rows.filter({hasText:"Energia"})).toContainText("2 de 5 respostas");
-  await expect(rows.filter({hasText:"Elementos Químicos"}).locator("b")).toHaveText("80");
+  // Estimativa prudente (2026-12-13): 4 certas em 5 → (4+2)/(5+4) = 67, não 80.
+  await expect(rows.filter({hasText:"Elementos Químicos"}).locator("b")).toHaveText("67");
   await expect(rows.filter({hasText:"Mecânica"})).toContainText("0 de 5 respostas");
   // Índice: só as áreas com 5 respostas (Elementos Químicos: 4 certas em 5).
-  await expect(page.locator(".progressHero>div>b")).toContainText("80");
+  await expect(page.locator(".progressHero>div>b")).toContainText("67");
+  await expect(page.locator(".progressHero>div>span")).toHaveText("Índice parcial · fica mais exato com mais respostas");
+  // Cartões de competências (2026-12-13): só respostas objetivas e problemas por etapas.
+  await page.locator(".progressDetails>summary").click();
+  const cards=page.locator(".fqaCompetencyGrid article");
+  // Conhecimento científico = conceitos (4/4) + dados (0/1): (4+2)/(5+4) = 67.
+  await expect(cards.filter({hasText:"Conhecimento científico"}).locator("strong")).toHaveText("67%");
+  // Comunicação: 18 critérios assinalados, nenhuma resposta objetiva → sem percentagem.
+  const communication=cards.filter({hasText:"Comunicação científica"});
+  await expect(communication.locator("strong")).toHaveText("—");
+  await expect(communication).toContainText("A recolher dados · 0 de 5 respostas");
+  await expect(communication.locator(".fqaSelfAssessed")).toContainText("18 critérios que assinalaste como cumpridos · 2 a rever");
+  await expect(cards.filter({hasText:"Conhecimento científico"}).locator(".fqaSelfAssessed")).toHaveCount(0);
   await page.screenshot({path:"test-results/progress-fqa-360.png",fullPage:true});
 });
 

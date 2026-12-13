@@ -69,12 +69,12 @@ assert.equal(subjectMissionCompletedToday(state,"portuguese",missionAt),true,"Um
 assert.equal(subjectMissionCompletedToday(state,"math-a",missionAt),false,"Uma Missão de Português não pode fechar a Missão de Matemática A.");
 assert.equal(subjectMissionCompletedToday(state,"physics-chemistry-a",missionAt),false,"Uma Missão de Português não pode fechar a Missão de FQ A.");
 assert.equal(engagementSummary(state,missionAt).streak,1,"Uma sessão de Português deve proteger a sequência diária.");
-assert.equal(weeklyCompetitiveXp(state,missionAt),50,"A primeira Missão diária de Português deve atribuir 50 XP competitivo.");
+assert.equal(weeklyCompetitiveXp(state,missionAt,"portuguese"),50,"A primeira Missão diária de Português deve atribuir 50 XP competitivo.");
 assert.equal(state.xp,xpBeforeMission+175,"O XP pessoal da Missão deve refletir as sete interações, não o número de respostas certas.");
 
 const secondMissionItems=missionItems.map(item=>({...item,id:`${item.id}-second`}));
 state=recordSubjectSession(state,{subjectId:"portuguese",kind:"mission",label:"Missão adicional",items:secondMissionItems,results:missionResults,sessionId:"pt-mission-session-2",completedAt:missionAt+1000});
-assert.equal(weeklyCompetitiveXp(state,missionAt),90,"Uma segunda conclusão no mesmo dia deve ser tratada como treino, não como outra Missão principal.");
+assert.equal(weeklyCompetitiveXp(state,missionAt,"portuguese"),90,"Uma segunda conclusão no mesmo dia deve ser tratada como treino, não como outra Missão principal.");
 assert.equal(engagementSummary(state,missionAt).today.activities.mission,1,"Só pode existir uma atividade principal de Missão por dia.");
 assert.equal(engagementSummary(state,missionAt).today.activities.training,1,"A atividade adicional deve continuar a contar como estudo livre.");
 assert.equal(subjectProgressFor(state,"portuguese").sessions.at(-1).academicEvidence,false,"A segunda Missão de Português regista que não contou como evidência.");

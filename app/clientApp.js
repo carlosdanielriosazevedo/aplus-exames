@@ -771,8 +771,9 @@ function DailyCompletionNote({s}){
 }
 
 
+// Usada nos ecrãs de resultado de Matemática A: mostra o XP competitivo dessa disciplina.
 function CompetitionXpNote({s}){
-  const row=latestCompetitiveActivity(s);
+  const row=latestCompetitiveActivity(s,Date.now(),"math-a");
   if(!row)return null;
   return <div className="competitionXpNote">
     <div><small>🏆 XP COMPETITIVO · ESTA SEMANA</small><b>+{row.rankedXp} XP</b></div>
@@ -948,7 +949,7 @@ function finalizeDiagnosticState(nextState,draft){
   let completed={...nextState,diagnosticDone:true,betaSessions:sessions,
     betaEvents:eventExists?(nextState.betaEvents||[]):[...(nextState.betaEvents||[]),betaEvent("diagnostic_finished",{answers:nextState.diagnosticAnswers,sessionId:draft.sessionId})]};
   completed=recordStudyActivity(completed,{kind:"diagnostic",xpEarned:0,sessionId:draft.sessionId,at});
-  completed=recordCompetitiveActivity(completed,{kind:"diagnostic",sessionId:draft.sessionId,at});
+  completed=recordCompetitiveActivity(completed,{kind:"diagnostic",subjectId:"math-a",sessionId:draft.sessionId,at});
   completed=refreshLearningHypotheses(completed,at);
   completed=recordMilestone(completed,"diagnostic_completed",{answers:nextState.diagnosticAnswers,sessionId:draft.sessionId},{at});
   return {ok:true,state:completed};
@@ -1496,6 +1497,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     });
     finished=recordCompetitiveActivity(finished,{
       kind:"mission",
+      subjectId:"math-a",
       total:newTotal,
       focusKey:plan.microcompetencyId||microcompetencyId(targetId,plan.focus)||`${targetId}:${plan.focus||""}`,
       sessionId:sessionId||historyItem.completionId,
@@ -1860,6 +1862,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
         });
         completed=recordCompetitiveActivity(completed,{
           kind:"training",
+          subjectId:"math-a",
           total:questions.length,
           focusKey:microcompetencyId(cfg.themeId,cfg.focus)||`${cfg.themeId}:${cfg.focus||""}`,
           sessionId:sessionId||null,
@@ -2178,6 +2181,7 @@ function MiniExamReview({session,setSession,s,setS,go}){
     });
     updated=recordCompetitiveActivity(updated,{
       kind:"mini_exam",
+      subjectId:"math-a",
       total:session.questions.length,
       sessionId:session.sessionId||updated.lastExam?.completionId||null,
       at:activityAt

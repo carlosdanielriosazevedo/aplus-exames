@@ -1,6 +1,8 @@
 import {test,expect} from "@playwright/test";
 import {mkdirSync} from "node:fs";
 import {emptyScores,trainingQuestions} from "../../app/lib/engine.js";
+import {emptyCompetition,weekKey} from "../../app/lib/competition.js";
+import {localDayKey} from "../../app/lib/engagement.js";
 mkdirSync("/tmp/audit-visual",{recursive:true});
 function configuredState(subjectId){
  const now=Date.now();
@@ -13,6 +15,9 @@ function configuredState(subjectId){
   subjectProgress:subjectId==="math-a"?{}:{[subjectId]:{subjectId,version:4,diagnosticDone:true,diagnosticCompletedAt:now,sessions:[],missionHistory:[],competence:{},errorPatterns:{},errorMemoryVersion:1,lastPosition:null,lastActivityAt:now}},
   subjectProgressModelVersion:4,pedagogicalIdVersion:1,betaMode:"internal",
   profile:{schoolYear:"11.º",recentGrade:"",syllabus:"most",examTiming:"thisYear",optionalTopics:[],taughtSubtopicIds:[]},
+  // O 🏆 do cabeçalho mostra o XP competitivo desta semana na disciplina ativa
+  // (uma competição por disciplina, 2026-12-13). Valor grande para medir o pior caso.
+  competition:{...emptyCompetition(),weeks:{[weekKey(now)]:{activities:[{key:"header-width",kind:"training",subjectId,rankedXp:123456,at:now,day:localDayKey(now)}]}}},
   _stateVersion:31,_savedAt:now
  };
 }
@@ -32,12 +37,11 @@ for(const subjectId of ["math-a","portuguese","physics-chemistry-a"]){
       await page.getByRole("button",{name:tab,exact:true}).last().click();
       await expect(page.locator(".studentTop")).toBeVisible({timeout:30_000});
       await expect(page.getByRole("button",{name:tab,exact:true}).last()).toHaveAttribute("aria-current","page");
-      await expect(page.getByRole("button",{name:"123456 XP",exact:true})).toBeVisible();
+      await expect(page.getByRole("button",{name:/^123456 XP esta semana em /u})).toBeVisible();
       if(tab==="Ranking"){
         await expect(page.locator(".divisionBadge b")).toHaveCSS("white-space","nowrap");
-        const filter=page.getByLabel("Escolher disciplina",{exact:true});
-        await expect(filter.locator("option")).toHaveText(["Todas as disciplinas","Matemática A","Português","Física e Química A"]);
-        for(const value of ["math-a","portuguese","physics-chemistry-a","all"]){await filter.selectOption(value);await expect(filter).toHaveValue(value)}
+        // Só uma disciplina escolhida: não há seletor de competição.
+        await expect(page.getByLabel("Escolher disciplina",{exact:true})).toHaveCount(0);
       }
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:`/tmp/audit-visual/${subjectId}-${width}-${tab}.png`});
@@ -45,12 +49,12 @@ for(const subjectId of ["math-a","portuguese","physics-chemistry-a"]){
       const layout=await page.evaluate(()=>{
         const logo=document.querySelector(".studentTop .logo").getBoundingClientRect();
         const actions=document.querySelector(".studentTopActions").getBoundingClientRect();
-        const xp=document.querySelector('.studentTopActions button[aria-label="123456 XP"] b');
+        const xp=document.querySelector('.studentTopActions button[aria-label^="123456 XP esta semana"] b');
         const range=document.createRange();range.selectNodeContents(xp);
         return {logoRight:logo.right,actionsLeft:actions.left,xpLines:range.getClientRects().length,scrollWidth:document.documentElement.scrollWidth};
       });
       const counters=await page.evaluate(()=>{
-        const button=document.querySelector('.studentTop button[aria-label$=" XP"]');
+        const button=document.querySelector('.studentTop button[aria-label*=" XP esta semana"]');
         const range=document.createRange();range.selectNodeContents(button.querySelector('b'));
         return {textRight:range.getBoundingClientRect().right,buttonRight:button.getBoundingClientRect().right,menuLeft:document.querySelector('.studentMenu>summary').getBoundingClientRect().left};
       });
@@ -78,7 +82,7 @@ for(const subjectId of ["math-a","portuguese","physics-chemistry-a"]){
       expect(layout.xpLines,`${tab}: XP quebrou de linha`).toBe(1);
       expect(layout.scrollWidth,`${tab}: scroll horizontal`).toBeLessThanOrEqual(width+1);
       const geometry=await page.evaluate(()=>{
-        const selectors=[".studentTop .logo",".studentTop .subjectSwitcher",".studentTop .studentMenu>summary",'.studentTop button[aria-label$=" XP"]'];
+        const selectors=[".studentTop .logo",".studentTop .subjectSwitcher",".studentTop .studentMenu>summary",'.studentTop button[aria-label*=" XP esta semana"]'];
         return selectors.map(selector=>{
           const el=document.querySelector(selector);
           if(!el){

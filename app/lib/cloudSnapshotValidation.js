@@ -78,7 +78,7 @@ const profile=fields({schoolYear:nullable(text),year:x=>text(x)||integer(x),scho
 const engagement=fields({version:version(1),dailyGoalXp:count,streak:integer,longestStreak:integer,
   activeDays:integer,goalDays:integer,lastActiveDay:nullable(text),
   days:dictionary(fields({xp:count,activities:numericMap,activityIds:strings,firstAt:stamp,lastAt:stamp,goalComplete:boolean}))});
-const competition=fields({version:version(1),division:text,highestDivision:text,
+const competition=fields({version:version(1),division:text,highestDivision:text,divisions:dictionary(fields({division:text,highestDivision:text})),
   profile:fields({nickname:nullable(text),region:nullable(text),school:nullable(text),schoolId:nullable(text),schoolOptIn:boolean,districtOptIn:boolean}),history:rows,
   weeks:dictionary(fields({activities:rows,activityIds:strings,xp:count}))});
 const daily=fields({version:version(1),assignment:nullable(fields({day:text,assignedAt:stamp,plan:row})),

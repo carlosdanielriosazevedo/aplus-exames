@@ -79,6 +79,15 @@ testes. As partes difíceis reais são outras:
   Missão do dia, em qualquer disciplina, fazia das outras treino sem evidência); o índice global de FQ A passa a usar as
   áreas das linhas. Cada sessão nova guarda `academicEvidence`, para que uma reconstrução siga a regra em vigor quando a
   sessão aconteceu. Teste de browser: `tests/browser/mission-per-subject.spec.mjs`.
+- **Mais decisões de 2026-12-13:**
+  - *Estimativa prudente («Opção A»):* depois das 5 respostas, cada área de Português e FQ A mostra
+    (certas+2)/(respostas+4). 5 certas em 5 dão 78, não 100. O índice global é a média das áreas elegíveis, pesada
+    pelas respostas, e fica entre a área mais baixa e a mais alta. Matemática A não muda.
+  - *Cartões de competências de FQ A:* a percentagem usa só respostas objetivas e problemas por etapas. Os critérios
+    assinalados nas respostas abertas aparecem à parte. Consequência: «Comunicação científica» tem só 3 perguntas
+    objetivas no banco e vai mostrar «A recolher dados» quase sempre.
+  - *Competição por disciplina:* o XP competitivo de disciplinas diferentes não se soma; cada disciplina tem a sua
+    liga e a sua divisão (`docs/RANKINGS_DIVISOES.md`).
 
 ### Fase 1 — Base sem rede e rapidez (~1 semana). Serve o site e a app atual; nada se perde na Fase 2.
 1. **Dividir o conteúdo por disciplina:** carregar só a disciplina aberta. Medir o antes e o depois com
@@ -180,7 +189,8 @@ testes. As partes difíceis reais são outras:
 
 ## 6. Decisões do product owner (respondidas em 2026-12-12)
 - **D1. Plano por fases:** aprovado começar pelas Fases 0 e 1. As restantes precisam de nova ordem.
-- **D2. Progresso:** sim. «A recolher dados» até pelo menos 5 respostas por área, em Português e FQ A.
+- **D2. Progresso:** sim. «A recolher dados» até pelo menos 5 respostas por área, em Português e FQ A. Desde
+  2026-12-13, depois desse limiar, o valor é a estimativa prudente (certas+2)/(respostas+4).
 - **D3. Lembretes:** pedir autorização depois da primeira Missão concluída; hora escolhida pelo aluno, com 19:00 sugerido;
   1 por dia, só se a Missão não estiver feita.
   *Por decidir antes da Fase 3:* desde 2026-12-13 há uma Missão por disciplina. O lembrete precisa de uma regra

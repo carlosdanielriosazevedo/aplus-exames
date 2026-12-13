@@ -22,7 +22,7 @@ describe("Ranking sem participantes simulados por omissão",()=>{
     // Não há código que transporte XP de agora para uma "primeira liga".
     expect(screen).not.toMatch(/primeira liga/);
     // Sem liga real, nenhuma divisão aparece como "a tua".
-    expect(screen).toMatch(/className=\{LEAGUES_LIVE&&d\.id===globalSummary\.division\.id\?"current":""\}/);
+    expect(screen).toMatch(/className=\{LEAGUES_LIVE&&d\.id===summary\.division\.id\?"current":""\}/);
     expect(screen).toMatch(/className="primary leaguesComingSoonAction" onClick=\{\(\)=>go\("home"\)\}/);
   });
 });

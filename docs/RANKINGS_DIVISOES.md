@@ -14,6 +14,32 @@ Nunca são públicos:
 
 O único valor competitivo é **XP competitivo semanal**.
 
+## Uma competição por disciplina (2026-12-13)
+
+Decisão do product owner: **cada disciplina tem a sua competição de XP**, e o XP de
+disciplinas diferentes **não se soma**.
+- cada atividade guarda a disciplina (`subjectId`); o XP competitivo só conta na
+  competição dessa disciplina;
+- cada disciplina tem a sua liga semanal, o seu grupo e a sua divisão
+  (`competition.divisions[subjectId]`); toda a gente começa em Bronze em cada uma;
+- não existe XP competitivo total nem divisão global. Sem disciplina, o valor é 0;
+- o 🏆 do cabeçalho mostra o XP competitivo desta semana na disciplina ativa;
+- o ecrã Ranking tem um seletor de disciplina (só aparece com mais de uma), sem a
+  opção «Todas»;
+- o bónus do primeiro diagnóstico (+30) conta uma vez em cada disciplina;
+- a divisão antiga única (`competition.division`) serve só de ponto de partida a
+  todas as disciplinas, para não fazer descer ninguém na migração;
+- os campos públicos do ranking (`publicRankingFields`) passam a ser por disciplina:
+  `subjects:{[subjectId]:{division,weeklyXp}}`.
+
+O XP total da conta (`state.xp`, mostrado em Conta) continua a ser um histórico
+pessoal de esforço e não entra em nenhuma competição.
+
+**Antes de ligar o ranking real:** as tabelas `ranking_*` em `db/schema.sql` não têm
+coluna de disciplina. Têm de ganhar `subject_id` (e as ligas e o histórico têm de ser
+por disciplina) antes de `NEXT_PUBLIC_APPROVA_RANKING=1` em produção. Ainda não há
+migração.
+
 ## XP total vs XP competitivo
 
 **XP total**
@@ -33,7 +59,7 @@ quem instalou a app meses antes.
 - Missão diária: **+50 XP**
 - Treino Livre: **até +40 XP por sessão**
 - Mini-exame: **até +80 XP**
-- Primeiro Diagnóstico: **+30 XP uma única vez**
+- Primeiro Diagnóstico: **+30 XP uma única vez em cada disciplina**
 
 O XP competitivo recompensa a conclusão/atividade, não a nota.
 
@@ -65,9 +91,9 @@ product owner) a regra é **uma Missão principal por disciplina por dia**:
 
 ## Rankings
 
-Estão desenhados cinco contextos:
+Estão desenhados cinco contextos, todos dentro de uma disciplina:
 
-1. **Divisão** — grupo pequeno de ~20 alunos;
+1. **Divisão** — grupo pequeno de ~20 alunos, um por disciplina;
 2. **Geral**;
 3. **Ano escolar**;
 4. **Distrito/Região**;
@@ -84,7 +110,7 @@ ainda ranking real multiutilizador.
 - Platina
 - Diamante
 
-Modelo inicial:
+Modelo inicial (em cada disciplina, de forma independente):
 - 20 alunos por liga;
 - Top 5 sobem;
 - últimos 3 descem;

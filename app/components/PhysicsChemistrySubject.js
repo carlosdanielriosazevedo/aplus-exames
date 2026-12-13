@@ -26,7 +26,7 @@ import ContentReportButton from "./ContentReportButton";
 import ScienceText from "./ScienceText";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRevealFeedback} from "../lib/revealFeedback";
-import {COLLECTING_OVERALL_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
+import {COLLECTING_OVERALL_COPY,PARTIAL_OVERALL_COPY,PRUDENT_ESTIMATE_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 
 const SUBJECT_ID="physics-chemistry-a";
 const SCHOOL_YEARS=["10.º","11.º"];
@@ -409,7 +409,6 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       {id:"communication",label:"Comunicação científica",competencies:["fqa-communication"],note:"Explicações, justificações e conclusões cientificamente rigorosas."}
     ].map(dimension=>{
       const evidence=dimension.competencies.map(id=>progress.competence[id]).filter(Boolean);
-      const answers=evidence.reduce((sum,row)=>sum+(row.attempts||0),0);
       const deterministic=evidence.reduce((sum,row)=>sum+(row.deterministicAttempts||0),0);
       const correct=evidence.reduce((sum,row)=>sum+(row.correct||0),0);
       const observed=evidence.reduce((sum,row)=>sum+(row.rubricObserved||0),0);
@@ -418,26 +417,29 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       const structuredScored=evidence.reduce((sum,row)=>sum+(row.structuredScoredAttempts||0),0);
       const structuredEarned=evidence.reduce((sum,row)=>sum+(row.structuredNormalizedEarned||0),0);
       const structuredNeedsReview=evidence.reduce((sum,row)=>sum+(row.structuredNeedsReview||0),0);
-      const totalSignals=deterministic+structuredScored+observed+needsReview;
-      const positive=correct+structuredEarned+observed;
-      return {...dimension,answers,totalSignals,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:areaEvidencePercent({positive,signals:totalSignals,answers})};
+      // Decisão do product owner (2026-12-13): a percentagem usa só o que a app verifica
+      // sozinha (respostas objetivas e problemas por etapas). Os critérios assinalados nas
+      // respostas abertas (observed, needsReview) aparecem à parte e não entram na conta.
+      const objective=deterministic+structuredScored;
+      const positive=correct+structuredEarned;
+      return {...dimension,objective,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:areaEvidencePercent({positive,signals:objective,answers:objective})};
     });
     // D2 (2026-12-12) e decisão de 2026-12-13: o índice usa as mesmas áreas que o aluno vê
     // nas linhas (só respostas objetivas), e só as que já têm pelo menos 5 respostas.
     const overall=overallEvidencePercent(rows.map(row=>({positive:row.correct,signals:row.attempts})));
     return <Shell className="wideStudentShell progressPage">{sharedTop}<div className="sectionIntro progressIntro"><div className="mobileMainTitle"><p className="eyebrow">PROGRESSO</p><h1>Como estás a evoluir.</h1><Apronso className="mobileHeadingApronso" pose="progress" alt="Apronso acompanha o teu progresso"/></div></div>
-      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>{overall===null?COLLECTING_OVERALL_COPY:"Índice parcial"}</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,SUBJECT_ID)} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
+      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>{overall===null?COLLECTING_OVERALL_COPY:PARTIAL_OVERALL_COPY}</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,SUBJECT_ID)} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
       <div className="progressOverview">{rows.map(row=><div key={row.id} className={row.percent===null?"collecting":undefined}><span>{row.shortTitle}</span>{row.percent===null?<small>A recolher dados<em>{collectingEvidenceLabel(row.attempts)}</em></small>:<><div className="bar"><i style={{width:row.percent+"%"}}/></div><b>{row.percent}</b></>}</div>)}</div>
       <div className="progressActions"><button className="secondary" onClick={()=>go("curriculumSettings")}>Atualizar matéria dada</button><button className="secondary" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button></div>
       <details className="progressDetails"><summary>Ver detalhe por matéria →</summary>
         <p className="muted">Consulta domínio, evidência e competências científicas quando precisares de perceber melhor o resultado.</p>
         <section className="fqaCompetencyProgress"><div className="fqaCompetencyProgressHead"><div><small>COMPETÊNCIAS DE FQ A</small><h2>O que o teu trabalho já mostra</h2></div><span>Não é uma nota.</span></div>
-          <p className="muted">Combina respostas objetivas com evidência que tu próprio assinalaste nas respostas científicas. “Parcial” e “Ainda não” ficam como pontos a rever, não como classificação automática.</p>
-          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id}><div><b>{row.label}</b><small>{row.note}</small></div><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.answers)}</small>}<footer><span>{row.observed} evidências cumpridas</span><span>{row.structuredScored} problemas por etapas</span><span>{row.needsReview+row.structuredNeedsReview} a rever</span></footer></article>)}</div>
+          <p className="muted">A percentagem usa só respostas objetivas e problemas por etapas, que a app verifica sozinha. O que assinalaste nas respostas abertas aparece à parte e não entra na percentagem.</p>
+          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id}><div><b>{row.label}</b><small>{row.note}</small></div><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.objective)}</small>}<footer><span>{wholeEvidence(row.deterministic)} respostas objetivas</span><span>{row.structuredScored} problemas por etapas{row.structuredNeedsReview>0?` · ${row.structuredNeedsReview} a rever`:""}</span></footer>{row.observed+row.needsReview>0&&<p className="fqaSelfAssessed"><b>Respostas abertas · não entram na percentagem</b><span>{row.observed} critérios que assinalaste como cumpridos · {row.needsReview} a rever</span></p>}</article>)}</div>
         </section>
         {rows.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.id}><div className="progHead"><b>{row.shortTitle}</b><small>{row.area} · {row.year}</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência objetiva</span><b>{wholeEvidence(row.attempts)} respostas</b><small>As respostas científicas abertas e os problemas por etapas mantêm a sua evidência separada.</small></div></>}</div>)}
       </details>
-      <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Preparação ≠ nota de exame</b><span>O índice resume apenas a evidência disponível nesta disciplina e pode mudar com novas respostas.</span></div><div className="notice"><b>Respostas científicas</b><span>A evidência por critérios e os problemas por etapas não são convertidos automaticamente numa classificação final.</span></div></details>
+      <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Preparação ≠ nota de exame</b><span>O índice resume apenas a evidência disponível nesta disciplina e pode mudar com novas respostas.</span></div><div className="notice"><b>Estimativa prudente</b><span>{PRUDENT_ESTIMATE_COPY}</span></div><div className="notice"><b>Respostas científicas</b><span>A evidência por critérios e os problemas por etapas não são convertidos automaticamente numa classificação final.</span></div></details>
       {progress.lastPosition&&<><PausedSessionStatus kind={progress.lastPosition.kind} position={pausedPosition(progress.lastPosition.current||0,progress.lastPosition.itemIds?.length)}/><button className="primary" onClick={resume}>Retomar sessão em pausa</button></>}{sharedNav}</Shell>;
   }
 
