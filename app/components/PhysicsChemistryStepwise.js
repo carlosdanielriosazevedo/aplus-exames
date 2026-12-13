@@ -1,4 +1,5 @@
 "use client";
+import ScienceText from "./ScienceText";
 
 function rowFor(value,stepId){
   const raw=value?.steps?.[stepId];
@@ -19,7 +20,7 @@ export function PhysicsChemistryStepwiseEditor({item,value,onChange,disabled=fal
     {item.steps.map((step,index)=>{
       const row=rowFor(value,step.id);
       return <section className="fqaStep" key={step.id}>
-        <header className="fqaStepHead"><span>{String(index+1).padStart(2,"0")}</span><div><b>{step.label}</b><small>{step.type==="numeric"?"Escreve a relação/processo e depois o resultado.":"Explicita a relação ou expressão usada."}</small></div></header>
+        <header className="fqaStepHead"><span>{String(index+1).padStart(2,"0")}</span><div><b><ScienceText text={step.label}/></b><small>{step.type==="numeric"?"Escreve a relação/processo e depois o resultado.":"Explicita a relação ou expressão usada."}</small></div></header>
         <label>Relação / processo
           <input disabled={disabled} value={row.work} onChange={event=>update(step.id,{work:event.target.value})} placeholder={step.type==="numeric"?"Ex.: v = fλ":"Ex.: Kc = [B]²/[A]"} autoComplete="off"/>
         </label>
@@ -56,12 +57,12 @@ export function PhysicsChemistryStepwiseReview({item,result}){
   return <div className="fqaConstructedReview">
     <div className="notice">
       <b>{points===null?"Avaliação automática incompleta":"Indicação provisória · "+points+"/"+result.maxPoints+" pontos"}</b>
-      <span>{result.note}</span>
+      <span><ScienceText text={result.note}/></span>
     </div>
     {(result.steps||[]).map((step,index)=><article className={"fqaStepReview "+(step.status==="correct"||step.status==="follow-through"?"ok":"review")} key={step.id}>
       <div><b>{"Etapa "+(index+1)+" · "+statusLabel(step)}</b>{step.errorType&&<small>{"Erro tipo "+step.errorType+" detetado"}</small>}</div>
-      <span>{"Referência: "+step.expected}</span>
-      {step.note&&<p>{step.note}</p>}
+      <span>Referência: <ScienceText text={step.expected}/></span>
+      {step.note&&<p><ScienceText text={step.note}/></p>}
     </article>)}
     {(result.type1Count>0||result.type2Count>0)&&<div className="fqaErrorSummary">
       <span>{"Erros tipo 1: "+(result.type1Count||0)}</span>

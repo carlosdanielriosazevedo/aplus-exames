@@ -82,6 +82,18 @@ Machine-only validation is allowed only for the current closed-beta policy. Keep
 3. **Uma revisão por uma única IA não chega antes da Google Play.**
 4. **Os Exames Completos de Matemática A seguem a estrutura de 2027** da Informação-Prova 635: a questão 12 tem três versões, uma por tema opcional (`optionalThemeItems` em `app/data/mathFullExamModel1.js`), e só conta a do tema escolhido. Os itens opcionais são só de temas comuns. Hipótese até haver critérios gerais: o item do tema opcional conta como obrigatório.
 
+## Decisões do product owner — 2026-12-12 (plano «app de topo»)
+Plano em `docs/operations/plano-app-de-topo.md`.
+- **Sem prazo.** O prazo de 7 de janeiro de 2027 deixou de valer. A prioridade é a qualidade.
+- **D1.** Aprovadas as Fases 0 e 1. As Fases 2, 3 e 4 continuam a precisar de ordem explícita.
+- **D2.** Em Português e FQ A, cada área mostra «A recolher dados» até ter pelo menos 5 respostas que contam como evidência (as repetições valem menos, como na evidência académica). O índice global usa só as áreas que já passaram esse limiar. Regra em `app/lib/progressEvidence.js`.
+- **D3** (Fase 3, não começar sem ordem). Lembrete local pedido depois da primeira Missão concluída, nunca ao abrir; hora escolhida pelo aluno (sugestão 19:00); no máximo 1 por dia e só se a Missão do dia não estiver feita.
+- **D4** (Fase 3). Som desligado por defeito; vibração ligada.
+- **D5.** Ainda não está decidido quem faz as animações do Apronso. Não contratar, comprar nem gerar animações sem ordem.
+- **D6.** Aprovado medir o tempo de abertura da app de forma anónima: só duração e plataforma, sem identificadores.
+- **D7.** Não usar serviços de atualização direta de código.
+- **D8.** Não usar notificações remotas (Firebase/APNs). Só lembretes locais.
+
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
 A reviewed question changed later must lose the old approval automatically via version/fingerprint integrity.
@@ -106,7 +118,7 @@ Never commit .env, .env.local, API keys, database passwords, auth secrets or pri
 Never activate paid/external services or create costs without explicit approval.
 
 ## Apps nativas (Google Play e App Store)
-Objetivo do product owner (2026-12-06): publicadas nas duas lojas até 7 de janeiro de 2027.
+Objetivo do product owner: publicadas nas duas lojas. **Sem prazo:** o prazo de 7 de janeiro de 2027 deixou de valer (decisão de 2026-12-12). A prioridade é a qualidade; não cortar qualidade para chegar a uma data.
 - `mobile/` é um projeto Capacitor que abre https://approvamais.pt (`server.url`). Um deploy do site chega logo às apps; só há nova build nas lojas quando muda algo nativo.
 - O site deteta a app em `app/lib/nativeShell.js` (user agent `APProvaApp/1` + `window.Capacitor`). Comportamento nativo em `app/components/NativeShell.js`. No browser nada pode mudar.
 - Ícones nativos: só derivados da arte bloqueada por `mobile/scripts/derive-native-icons.py`; nunca editar os originais.
@@ -114,7 +126,7 @@ Objetivo do product owner (2026-12-06): publicadas nas duas lojas até 7 de jane
 - Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
 - Detalhes: `docs/operations/apps-nativas.md`.
 - **Teste fechado da Google Play (pedido do product owner, 2026-12-12):** sempre que se falar do teste fechado ou dos testadores, lembrar-lhe os passos para adicionar os emails dos testadores (secção «Teste fechado da Google Play — testadores» em `docs/operations/apps-nativas.md`). Sem o email na lista, o testador não consegue instalar.
-- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. É uma proposta: não começar nenhuma fase sem ordem explícita do product owner. O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
+- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. Fases 0 e 1 aprovadas em 2026-12-12; as Fases 2, 3 e 4 só começam com ordem explícita do product owner. Decisões D1–D8 na secção «Decisões do product owner — 2026-12-12». O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
 
 ## Repository / deployment
 Repository: carlosdanielriosazevedo/aplus-exames

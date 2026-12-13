@@ -14,17 +14,19 @@ import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./P
 import {PHYSICS_CHEMISTRY_A_DOMAINS,PHYSICS_CHEMISTRY_A_ITEMS,physicsChemistryDomainById,physicsChemistryItemById} from "../data/physicsChemistryFoundation";
 import {physicsChemistrySubtopicById,physicsChemistrySubtopicsForDomain} from "../data/physicsChemistryTaxonomy";
 import {physicsChemistryMiniExamById} from "../data/physicsChemistryMiniExams";
-import {PHYSICS_CHEMISTRY_A_FULL_EXAMS} from "../data/physicsChemistryExams";
+import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistrySessionItemById} from "../data/physicsChemistryExams";
 import {buildAdaptivePhysicsChemistryMission,buildPhysicsChemistryDiagnostic,gradePhysicsChemistryResponse,physicsChemistryCoverage,physicsChemistryScope} from "../lib/physicsChemistryEngine";
-import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
+import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectDomainEvidence,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
 import {missionCompletedToday} from "../lib/engagement";
 import {loadPhysicsChemistryExamDraft,physicsChemistryDraftAgeLabel} from "../lib/physicsChemistryExamDraft";
 import {answerOptionState} from "../lib/feedbackCopy";
 import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
+import ScienceText from "./ScienceText";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRevealFeedback} from "../lib/revealFeedback";
+import {COLLECTING_OVERALL_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 
 const SUBJECT_ID="physics-chemistry-a";
 const SCHOOL_YEARS=["10.º","11.º"];
@@ -185,7 +187,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     if(session.current>=session.items.length-1){
       const finalResults=feedback?[...results.slice(0,-1),feedback]:results;
       setResults(finalResults);
-      setS(prev=>recordSubjectSession(prev,{subjectId:SUBJECT_ID,kind:session.kind,label:session.label,domain:session.domain,items:session.items,results:finalResults,sessionId:session.sessionId}));
+      setS(prev=>recordSubjectSession(prev,{subjectId:SUBJECT_ID,kind:session.kind,label:session.label,domain:session.domain,items:session.items,results:finalResults,sessionId:session.sessionId,itemById:physicsChemistrySessionItemById}));
       setSession(current=>({...current,finished:true}));
       return;
     }
@@ -266,15 +268,15 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       <div className="trainingScopeNote"><b>{item.year+" · "+domain?.area}</b><span>{domain?.title}</span></div>
       <div className="questionCard">
         <PhysicsChemistryStimulus item={item}/>
-        <h2>{item.prompt}</h2>
-        {item.responseType==="multiple-choice"&&<div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={!!feedback} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><b>{String.fromCharCode(65+index)}</b>{option}</button>)}</div>}
+        <h2><ScienceText text={item.prompt}/></h2>
+        {item.responseType==="multiple-choice"&&<div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={!!feedback} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><b>{String.fromCharCode(65+index)}</b><ScienceText text={option}/></button>)}</div>}
         {item.responseType==="stepwise"&&<PhysicsChemistryStepwiseEditor item={item} value={answer} onChange={setAnswer} disabled={!!feedback}/>} 
         {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta científica</b><span>Explica o raciocínio com linguagem científica e articula os elementos pedidos.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/></div>}
         {!feedback?<div className="questionActionBar"><button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button></div>:<>
-          {item.responseType==="multiple-choice"&&<div data-feedback-start className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?item.explanation:<>A resposta correta é:<strong>{item.options[item.answerIndex]}</strong>{item.explanation&&<small>{item.explanation}</small>}</>}</span></div>}
+          {item.responseType==="multiple-choice"&&<div data-feedback-start className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?<ScienceText text={item.explanation}/>:<>A resposta correta é:<strong><ScienceText text={item.options[item.answerIndex]}/></strong>{item.explanation&&<small><ScienceText text={item.explanation}/></small>}</>}</span></div>}
           {item.responseType==="stepwise"&&<><div data-feedback-start/><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
           {item.responseType==="restricted-response"&&<div data-feedback-start className="fqaConstructedReview">
-            <div className="notice"><b>Avaliação automática provisória</b><span>{feedback.note}</span></div>
+            <div className="notice"><b>Avaliação automática provisória</b><span><ScienceText text={feedback.note}/></span></div>
             {Number.isFinite(feedback.provisionalPoints)&&<><div className="autoAssessmentScore"><b>{String(feedback.provisionalPoints).replace(".",",")} / {feedback.maxPoints} pontos</b><small>estimativa provisória · confiança {feedback.autoAssessmentConfidence??"—"}%</small></div><ScoreLossExplanation result={feedback}/></>}
             {feedback.feedbackSummary&&<div className="automaticFeedbackPanel">
               {feedback.feedbackSummary.strengths.length>0&&<section className="automaticFeedbackGood"><b>O que fizeste bem</b>{feedback.feedbackSummary.strengths.map(row=><div key={row.id}><strong>✓ {row.label}</strong>{row.evidence&&<blockquote>“{row.evidence}”</blockquote>}<span>{row.message}</span></div>)}</section>}
@@ -283,7 +285,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
               {feedback.feedbackSummary.diagnosticCard?.preserveCorrectWork&&<p className="automaticFeedbackNext"><b>Mantém:</b> {feedback.feedbackSummary.diagnosticCard.whatYouKnow}</p>}
               <p className="automaticFeedbackNext"><b>Para subir este resultado:</b> {feedback.feedbackSummary.nextAction}</p>
             </div>}
-            <details className="automaticCriteriaDetails"><summary>Ver critérios detalhados</summary><div className="automaticCriteriaList">{(feedback.criteria||[]).map(criterion=><div key={criterion.id} className={"automaticCriterion "+criterion.status}><div><b>{criterion.label}</b><span>{criterion.status==="observed"?"✓ Detetado":criterion.status==="partial"?"◐ Parcial":"○ Não detetado"}</span></div>{(criterion.observations||[]).map(observation=><small key={observation.id}>{observation.status==="observed"?"✓":observation.status==="partial"?"◐":"○"} {observation.label}</small>)}</div>)}</div></details>
+            <details className="automaticCriteriaDetails"><summary>Ver critérios detalhados</summary><div className="automaticCriteriaList">{(feedback.criteria||[]).map(criterion=><div key={criterion.id} className={"automaticCriterion "+criterion.status}><div><b><ScienceText text={criterion.label}/></b><span>{criterion.status==="observed"?"✓ Detetado":criterion.status==="partial"?"◐ Parcial":"○ Não detetado"}</span></div>{(criterion.observations||[]).map(observation=><small key={observation.id}>{observation.status==="observed"?"✓":observation.status==="partial"?"◐":"○"} <ScienceText text={observation.label}/></small>)}</div>)}</div></details>
             <p className="muted">A resposta fica fechada depois de submetida. Lê a correção com atenção e usa o feedback para responder melhor numa próxima questão. Uma formulação diferente pode estar correta; por isso, respostas abertas continuam assinaladas como provisórias quando a confiança não é suficiente.</p>
           </div>}
           <ContentReportButton item={item} s={s} setS={setS} subjectId="physics-chemistry-a" compact/>
@@ -393,11 +395,13 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     <details className="progressHelp"><summary>ⓘ Como funciona um exame?</summary><div className="notice"><span>Não dou pistas durante as perguntas; no fim, vês o resultado e revês as respostas. O Exame Completo segue a estrutura 15 obrigatórios + 8 opcionais, contando os 4 melhores opcionais.</span></div></details>{sharedNav}</Shell>;
 
   if(view==="progress"){
+    // As competências de FQ A atravessam todos os domínios: cada área usa a sua própria
+    // evidência objetiva (subjectDomainEvidence), não as linhas de competência.
+    const domainEvidence=subjectDomainEvidence(s,SUBJECT_ID,physicsChemistrySessionItemById);
     const rows=PHYSICS_CHEMISTRY_A_DOMAINS.map(domain=>{
-      const competence=Object.values(progress.competence).filter(row=>row.domainId===domain.id);
-      const attempts=competence.reduce((sum,row)=>sum+(row.deterministicAttempts||0),0);
-      const correct=competence.reduce((sum,row)=>sum+(row.correct||0),0);
-      return {...domain,attempts,percent:attempts?Math.round(correct/attempts*100):null};
+      const attempts=domainEvidence[domain.id]?.deterministicAttempts||0;
+      const correct=domainEvidence[domain.id]?.correct||0;
+      return {...domain,attempts,percent:areaEvidencePercent({positive:correct,signals:attempts})};
     });
     const dimensions=[
       {id:"knowledge",label:"Conhecimento científico",competencies:["fqa-concepts","fqa-data"],note:"Inclui interpretação de dados, gráficos e modelos."},
@@ -406,6 +410,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       {id:"communication",label:"Comunicação científica",competencies:["fqa-communication"],note:"Explicações, justificações e conclusões cientificamente rigorosas."}
     ].map(dimension=>{
       const evidence=dimension.competencies.map(id=>progress.competence[id]).filter(Boolean);
+      const answers=evidence.reduce((sum,row)=>sum+(row.attempts||0),0);
       const deterministic=evidence.reduce((sum,row)=>sum+(row.deterministicAttempts||0),0);
       const correct=evidence.reduce((sum,row)=>sum+(row.correct||0),0);
       const observed=evidence.reduce((sum,row)=>sum+(row.rubricObserved||0),0);
@@ -416,22 +421,21 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       const structuredNeedsReview=evidence.reduce((sum,row)=>sum+(row.structuredNeedsReview||0),0);
       const totalSignals=deterministic+structuredScored+observed+needsReview;
       const positive=correct+structuredEarned+observed;
-      return {...dimension,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:totalSignals?Math.round(positive/totalSignals*100):null};
+      return {...dimension,answers,totalSignals,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:areaEvidencePercent({positive,signals:totalSignals,answers})};
     });
-    const totalSignals=dimensions.reduce((sum,row)=>sum+row.deterministic+row.structuredScored+row.observed+row.needsReview,0);
-    const positiveSignals=dimensions.reduce((sum,row)=>sum+row.correct+row.structuredEarned+row.observed,0);
-    const overall=totalSignals?Math.round(positiveSignals/totalSignals*100):null;
+    // D2 (2026-12-12): o índice só usa as competências com pelo menos 5 respostas.
+    const overall=overallEvidencePercent(dimensions.map(row=>({positive:row.positive,signals:row.totalSignals,answers:row.answers})));
     return <Shell className="wideStudentShell progressPage">{sharedTop}<div className="sectionIntro progressIntro"><div className="mobileMainTitle"><p className="eyebrow">PROGRESSO</p><h1>Como estás a evoluir.</h1><Apronso className="mobileHeadingApronso" pose="progress" alt="Apronso acompanha o teu progresso"/></div></div>
-      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>Índice parcial</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,SUBJECT_ID)} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
-      <div className="progressOverview">{rows.map(row=><div key={row.id}><span>{row.shortTitle}</span><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div><b>{row.percent??"—"}</b></div>)}</div>
+      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>{overall===null?COLLECTING_OVERALL_COPY:"Índice parcial"}</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,SUBJECT_ID)} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
+      <div className="progressOverview">{rows.map(row=><div key={row.id} className={row.percent===null?"collecting":undefined}><span>{row.shortTitle}</span>{row.percent===null?<small>A recolher dados<em>{collectingEvidenceLabel(row.attempts)}</em></small>:<><div className="bar"><i style={{width:row.percent+"%"}}/></div><b>{row.percent}</b></>}</div>)}</div>
       <div className="progressActions"><button className="secondary" onClick={()=>go("curriculumSettings")}>Atualizar matéria dada</button><button className="secondary" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button></div>
       <details className="progressDetails"><summary>Ver detalhe por matéria →</summary>
         <p className="muted">Consulta domínio, evidência e competências científicas quando precisares de perceber melhor o resultado.</p>
         <section className="fqaCompetencyProgress"><div className="fqaCompetencyProgressHead"><div><small>COMPETÊNCIAS DE FQ A</small><h2>O que o teu trabalho já mostra</h2></div><span>Não é uma nota.</span></div>
           <p className="muted">Combina respostas objetivas com evidência que tu próprio assinalaste nas respostas científicas. “Parcial” e “Ainda não” ficam como pontos a rever, não como classificação automática.</p>
-          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id}><div><b>{row.label}</b><small>{row.note}</small></div><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div><footer><span>{row.observed} evidências cumpridas</span><span>{row.structuredScored} problemas por etapas</span><span>{row.needsReview+row.structuredNeedsReview} a rever</span></footer></article>)}</div>
+          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id}><div><b>{row.label}</b><small>{row.note}</small></div><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.answers)}</small>}<footer><span>{row.observed} evidências cumpridas</span><span>{row.structuredScored} problemas por etapas</span><span>{row.needsReview+row.structuredNeedsReview} a rever</span></footer></article>)}</div>
         </section>
-        {rows.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.id}><div className="progHead"><b>{row.shortTitle}</b><small>{row.area} · {row.year}</small></div>{row.percent===null?<div className="noEvidence"><b>Ainda sem estimativa</b><span>A app vai recolher evidência quando praticares esta área.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência objetiva</span><b>{row.attempts} respostas</b><small>As respostas científicas abertas e os problemas por etapas mantêm a sua evidência separada.</small></div></>}</div>)}
+        {rows.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.id}><div className="progHead"><b>{row.shortTitle}</b><small>{row.area} · {row.year}</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência objetiva</span><b>{wholeEvidence(row.attempts)} respostas</b><small>As respostas científicas abertas e os problemas por etapas mantêm a sua evidência separada.</small></div></>}</div>)}
       </details>
       <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Preparação ≠ nota de exame</b><span>O índice resume apenas a evidência disponível nesta disciplina e pode mudar com novas respostas.</span></div><div className="notice"><b>Respostas científicas</b><span>A evidência por critérios e os problemas por etapas não são convertidos automaticamente numa classificação final.</span></div></details>
       {progress.lastPosition&&<><PausedSessionStatus kind={progress.lastPosition.kind} position={pausedPosition(progress.lastPosition.current||0,progress.lastPosition.itemIds?.length)}/><button className="primary" onClick={resume}>Retomar sessão em pausa</button></>}{sharedNav}</Shell>;

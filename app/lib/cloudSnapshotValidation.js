@@ -66,10 +66,11 @@ const competence=fields({domainId:nullable(text),label:nullable(text),attempts:c
   structuredNormalizedEarned:count,structuredNeedsReview:count,structuredType1:count,structuredType2:count,
   pendingRubrics:count,rubricReviews:count,rubricNeedsReview:count,rubricObserved:count,
   rubricEvidenceByObservation:dictionary(row),lastAnsweredAt:stamp});
+const domainEvidence=fields({deterministicAttempts:count,correct:count,lastAnsweredAt:stamp});
 const errors=fields({...common,count:count,recoveryEvidence:count,itemIds:strings});
 const progress=fields({subjectId:text,version:version(4),diagnosticDone:boolean,diagnosticCompletedAt:stamp,
   sessions:rows,missionHistory:rows,interruptedTechnicalSessions:rows,completedSessionIds:strings,
-  competence:dictionary(competence),evidenceExposures:numericMap,dailyMissionAssignment:nullable(fields({day:text,itemIds:strings,label:nullable(text),domain:nullable(text)})),errorPatterns:dictionary(errors),errorMemoryVersion:version(1),
+  competence:dictionary(competence),domainEvidence:dictionary(domainEvidence),evidenceExposures:numericMap,dailyMissionAssignment:nullable(fields({day:text,itemIds:strings,label:nullable(text),domain:nullable(text)})),errorPatterns:dictionary(errors),errorMemoryVersion:version(1),
   lastPosition:nullable(row),lastActivityAt:stamp});
 const profile=fields({schoolYear:nullable(text),year:x=>text(x)||integer(x),school:nullable(text),
   examTiming:nullable(text),syllabus:nullable(text),selectedThemeIds:strings,taughtThemeIds:strings,

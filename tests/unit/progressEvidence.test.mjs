@@ -1,0 +1,158 @@
+import {describe,expect,it} from "vitest";
+import {readFileSync} from "node:fs";
+import {MIN_AREA_EVIDENCE,areaEvidencePercent,collectingEvidenceLabel,evidenceCollected,hasEnoughEvidence,overallEvidencePercent,wholeEvidence} from "../../app/lib/progressEvidence.js";
+import {beginSubjectSession,evidenceWeight,rebuildDomainEvidence,recordSubjectSession,subjectDomainEvidence,subjectProgressFor,migrateSubjectProgress} from "../../app/lib/subjectProgress.js";
+import {safeCloudMerge} from "../../app/lib/cloudStateMerge.js";
+import {validateCloudSnapshot} from "../../app/lib/cloudSnapshotValidation.js";
+
+// Decisão do product owner (2026-12-12, D2): em Português e FQ A, «A recolher dados»
+// até haver pelo menos 5 respostas por área. Uma resposta certa nunca prova domínio.
+describe("regra dos 5 respostas por área",()=>{
+  it("o limiar aprovado é 5",()=>{
+    expect(MIN_AREA_EVIDENCE).toBe(5);
+  });
+
+  it("2 respostas certas já não dão 100: a área fica a recolher dados",()=>{
+    expect(areaEvidencePercent({positive:2,signals:2})).toBeNull();
+    expect(areaEvidencePercent({positive:4,signals:4})).toBeNull();
+    expect(areaEvidencePercent({positive:5,signals:5})).toBe(100);
+    expect(areaEvidencePercent({positive:3,signals:5})).toBe(60);
+  });
+
+  it("repetir a mesma pergunta não chega ao limiar (pesos 1, 1/2, 1/4…)",()=>{
+    const fiveRepeats=[0,1,2,3,4].reduce((sum,n)=>sum+evidenceWeight(n),0);
+    expect(fiveRepeats).toBeLessThan(2);
+    expect(hasEnoughEvidence(fiveRepeats)).toBe(false);
+    expect(hasEnoughEvidence(4.5)).toBe(false);
+    expect(hasEnoughEvidence(5)).toBe(true);
+  });
+
+  it("em FQ A as respostas abertas contam como respostas, mesmo com vários sinais",()=>{
+    // 2 respostas abertas com 4 critérios cada: 8 sinais, mas só 2 respostas.
+    expect(areaEvidencePercent({positive:6,signals:8,answers:2})).toBeNull();
+    expect(areaEvidencePercent({positive:6,signals:8,answers:5})).toBe(75);
+  });
+
+  it("o índice global só usa as áreas que já passaram o limiar",()=>{
+    expect(overallEvidencePercent([{positive:2,signals:2},{positive:3,signals:3}])).toBeNull();
+    // Leitura: 5/5; Gramática: 0/2 (ainda a recolher dados) não entra.
+    expect(overallEvidencePercent([{positive:5,signals:5},{positive:0,signals:2}])).toBe(100);
+    expect(overallEvidencePercent([{positive:5,signals:5},{positive:1,signals:5}])).toBe(60);
+    expect(overallEvidencePercent([])).toBeNull();
+  });
+
+  it("o aluno vê quanto falta, sem frações",()=>{
+    expect(evidenceCollected(0)).toBe(0);
+    expect(evidenceCollected(2.75)).toBe(2);
+    expect(evidenceCollected(9)).toBe(5);
+    expect(collectingEvidenceLabel(3.5)).toBe("3 de 5 respostas");
+    expect(wholeEvidence(6.5)).toBe(6);
+  });
+});
+
+const FQ="physics-chemistry-a";
+const mc=(id,domain,competencyId="fqa-problems")=>({id,domain,competencyId,responseType:"multiple-choice"});
+const ok=correct=>({status:"final",final:true,correct,points:correct?1:0,maxPoints:1});
+const DAY=Date.UTC(2026,11,10,12);
+
+function run(state,{kind,sessionId,items,results,at,itemById=null}){
+  const started=beginSubjectSession(state,{subjectId:FQ,kind,label:kind,sessionId,items,startedAt:at});
+  return recordSubjectSession(started,{subjectId:FQ,kind,label:kind,items,results,sessionId,completedAt:at+1000,itemById});
+}
+
+describe("FQ A: evidência por domínio",()=>{
+  const bank=new Map();
+  const byId=id=>bank.get(id)||null;
+  const items=(domain,prefix,n)=>Array.from({length:n},(_,i)=>{const item=mc(`${prefix}-${i}`,domain);bank.set(item.id,item);return item});
+  const energy=items("f10-energy","E",5);
+  const elements=items("q10-elements","Q",3);
+
+  it("a mesma competência em dois domínios não mistura as áreas",()=>{
+    let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0};
+    state=run(state,{kind:"diagnostic",sessionId:"d",items:energy,results:energy.map(()=>ok(true)),at:DAY,itemById:byId});
+    state=run(state,{kind:"mini_exam",sessionId:"m",items:elements,results:elements.map(()=>ok(false)),at:DAY+86400000,itemById:byId});
+    const progress=subjectProgressFor(state,FQ);
+    // A linha de competência fica com o domínio da última pergunta: é por isso que não serve.
+    expect(progress.competence["fqa-problems"].domainId).toBe("q10-elements");
+    expect(progress.domainEvidence["f10-energy"]).toMatchObject({deterministicAttempts:5,correct:5});
+    expect(progress.domainEvidence["q10-elements"]).toMatchObject({deterministicAttempts:3,correct:0});
+  });
+
+  it("o Treino Livre e a segunda Missão do dia não contam",()=>{
+    let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0};
+    state=run(state,{kind:"training",sessionId:"t",items:energy,results:energy.map(()=>ok(true)),at:DAY,itemById:byId});
+    expect(subjectProgressFor(state,FQ).domainEvidence).toEqual({});
+    state=run(state,{kind:"mission",sessionId:"m1",items:elements,results:elements.map(()=>ok(true)),at:DAY+60000,itemById:byId});
+    state=run(state,{kind:"mission",sessionId:"m2",items:energy,results:energy.map(()=>ok(true)),at:DAY+120000,itemById:byId});
+    const evidence=subjectProgressFor(state,FQ).domainEvidence;
+    expect(evidence["q10-elements"].deterministicAttempts).toBe(3);
+    expect(evidence["f10-energy"]).toBeUndefined();
+  });
+
+  it("progresso anterior à regra é reconstruído das sessões, com as mesmas regras",()=>{
+    let recorded={subjectProgress:{},subjectProgressModelVersion:4,xp:0};
+    let legacy={subjectProgress:{},subjectProgressModelVersion:4,xp:0};
+    const plan=[
+      {kind:"diagnostic",sessionId:"d",items:energy,results:energy.map((_,i)=>ok(i<3)),at:DAY},
+      {kind:"training",sessionId:"t",items:elements,results:elements.map(()=>ok(true)),at:DAY+60000},
+      {kind:"mission",sessionId:"m1",items:[...energy.slice(0,2),...elements],results:[ok(true),ok(true),ok(false),ok(true),ok(true)],at:DAY+86400000},
+      {kind:"mission",sessionId:"m2",items:elements,results:elements.map(()=>ok(true)),at:DAY+86400000+60000}
+    ];
+    for(const step of plan){
+      recorded=run(recorded,{...step,itemById:byId});
+      legacy=run(legacy,step); // versão antiga: sem itemById não regista evidência por domínio
+    }
+    expect(subjectProgressFor(legacy,FQ).domainEvidence).toBeUndefined();
+    const rebuilt=rebuildDomainEvidence(legacy,FQ,byId);
+    expect(rebuilt).toEqual(subjectProgressFor(recorded,FQ).domainEvidence);
+    // Repetições: as 2 perguntas de Energia da Missão pesam 1/2.
+    expect(rebuilt["f10-energy"]).toMatchObject({deterministicAttempts:6,correct:4});
+    expect(subjectDomainEvidence(legacy,FQ,byId)).toEqual(rebuilt);
+    // A primeira sessão nova semeia a evidência com o histórico e junta a nova.
+    const next=run(legacy,{kind:"mini_exam",sessionId:"x",items:elements,results:elements.map(()=>ok(true)),at:DAY+3*86400000,itemById:byId});
+    expect(subjectProgressFor(next,FQ).domainEvidence["q10-elements"].deterministicAttempts).toBe(rebuilt["q10-elements"].deterministicAttempts+1.5);
+  });
+
+  it("a Missão de outra disciplina feita antes no mesmo dia também exclui a de FQ A",()=>{
+    let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0,missionHistory:[{at:DAY-60000}]};
+    state=run(state,{kind:"mission",sessionId:"m",items:energy,results:energy.map(()=>ok(true)),at:DAY});
+    expect(rebuildDomainEvidence(state,FQ,byId)).toEqual({});
+  });
+
+  it("sobrevive à normalização, à junção entre dispositivos e à validação da nuvem",()=>{
+    let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0};
+    state=run(state,{kind:"diagnostic",sessionId:"d",items:energy,results:energy.map(()=>ok(true)),at:DAY,itemById:byId});
+    expect(migrateSubjectProgress(state).subjectProgress[FQ].domainEvidence).toEqual(state.subjectProgress[FQ].domainEvidence);
+    const legacyDevice={...state,subjectProgress:{[FQ]:{...state.subjectProgress[FQ],domainEvidence:undefined,lastActivityAt:1}}};
+    delete legacyDevice.subjectProgress[FQ].domainEvidence;
+    expect(safeCloudMerge(legacyDevice,state).subjectProgress[FQ].domainEvidence["f10-energy"].deterministicAttempts).toBe(5);
+    const schema="aplus-student-state-v8";
+    // As respostas escritas saem antes do envio; aqui só interessa a forma da evidência.
+    expect(validateCloudSnapshot({schema,subjectProgress:state.subjectProgress},{privateFields:false}).ok).toBe(true);
+    expect(validateCloudSnapshot({schema,subjectProgress:{[FQ]:{...state.subjectProgress[FQ],domainEvidence:{"f10-energy":{deterministicAttempts:-1}}}}},{privateFields:false}).ok).toBe(false);
+  });
+});
+
+describe("ecrãs de Progresso de Português e FQ A",()=>{
+  const read=path=>readFileSync(new URL(`../../app/components/${path}`,import.meta.url),"utf8");
+  for(const file of ["PortugueseSubject.js","PhysicsChemistrySubject.js"]){
+    it(`${file}: áreas e índice passam pela regra dos 5`,()=>{
+      const source=read(file);
+      expect(source).toMatch(/overallEvidencePercent\(/u);
+      expect(source).toMatch(/areaEvidencePercent\(/u);
+      expect(source).toMatch(/A recolher dados/u);
+      expect(source).not.toMatch(/attempts\?Math\.round\(/u);
+      expect(source).not.toMatch(/deterministicAttempts\?Math\.round\(/u);
+    });
+  }
+  it("FQ A usa a evidência por domínio, não as linhas de competência",()=>{
+    const source=read("PhysicsChemistrySubject.js");
+    expect(source).toMatch(/subjectDomainEvidence\(s,SUBJECT_ID,physicsChemistrySessionItemById\)/u);
+    expect(source).not.toMatch(/filter\(row=>row\.domainId===domain\.id\)/u);
+  });
+  it("a área dos pais só destaca áreas com 5 respostas objetivas",()=>{
+    const source=read("SecondaryScreensLegacy.js");
+    expect(source).toMatch(/areaEvidencePercent\(\{positive:row\.correct,signals:attempts\}\)/u);
+    expect(source).toMatch(/const attempts=Number\(row\.deterministicAttempts\)\|\|0/u);
+  });
+});

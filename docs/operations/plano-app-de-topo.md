@@ -1,10 +1,10 @@
 # Plano: APProva+ como app de topo (opção B)
 
-**Estado:** proposta de 2026-12-12, à espera de aprovação do product owner. **Nada disto está implementado.**
-Não começar nenhuma fase sem ordem explícita do product owner: a mudança de arquitetura da app e a experiência do aluno
-estão na lista de decisões que exigem confirmação (AGENTS.md).
+**Estado (2026-12-12):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
+A Fase 0 está em curso. As Fases 2, 3 e 4 só começam com ordem explícita do product owner: a mudança de arquitetura da app e
+a experiência do aluno estão na lista de decisões que exigem confirmação (AGENTS.md).
 
-**Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 («Quero um produto top»). A app das lojas abre hoje o
+**Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 (decisão de 2026-12-12: a prioridade é a qualidade). A app das lojas abre hoje o
 site https://approvamais.pt dentro de uma WebView (`server.url` no Capacitor). Este plano leva-a a abrir logo, funcionar sem
 rede, nunca perder progresso e ter o acabamento de uma app de topo, mantendo um único código para o site e para as apps.
 
@@ -61,6 +61,20 @@ testes. As partes difíceis reais são outras:
 2. **Notação em bruto em FQ:** aparecem «W_R», «N_A» com o traço de baixo visível. Corrigir a apresentação.
 
 **Aceitação:** nenhum índice aparece com menos evidência do que a regra aprovada; não há notação em bruto nos ecrãs de FQ.
+
+**Estado (2026-12-13): implementada no ramo, por publicar.**
+- Regra dos 5 respostas em `app/lib/progressEvidence.js`, usada no Progresso de Português e de FQ A e nos destaques da
+  área dos pais. As repetições contam com o peso menor que já tinham na evidência.
+- **Encontrado durante a Fase 0:** em FQ A as áreas do Progresso estavam erradas, não só cedo demais. A evidência era
+  guardada por competência (5 linhas, cada uma usada em 6–7 domínios) e cada linha ficava com o domínio da última pergunta:
+  as respostas de Elementos Químicos podiam aparecer em Energia. Passa a haver evidência por domínio
+  (`domainEvidence` em `app/lib/subjectProgress.js`), com os mesmos pesos e exclusões. O progresso já guardado é
+  reconstruído a partir das sessões (as últimas 100 de FQ A), por isso os testadores não perdem as áreas.
+- Índices de FQ A: `app/lib/scienceNotation.js` e `app/components/ScienceText.js` mostram `N_A` como N com índice A
+  em perguntas, opções, correções, critérios, exames e Rever matéria. O conteúdo não mudou (as impressões digitais
+  editoriais ficam iguais).
+- Testes: `tests/unit/progressEvidence.test.mjs`, `tests/unit/scienceNotation.test.mjs` (contra o banco real) e
+  `tests/browser/progress-evidence-and-notation.spec.mjs`.
 
 ### Fase 1 — Base sem rede e rapidez (~1 semana). Serve o site e a app atual; nada se perde na Fase 2.
 1. **Dividir o conteúdo por disciplina:** carregar só a disciplina aberta. Medir o antes e o depois com
@@ -160,20 +174,16 @@ testes. As partes difíceis reais são outras:
 | Telemóveis baratos lentos | Dividir conteúdo (Fase 1) e medir; só se continuar mau se reavalia React Native |
 | Apple recusar | iOS só sai empacotado, com funções nativas reais (lembretes, vibração, sem rede) |
 
-## 6. Decisões do product owner (com recomendação)
-- **D1. Aprovar o plano por fases.** Recomendo começar pelas Fases 0 e 1.
-- **D2. Progresso:** «a recolher dados» até pelo menos 5 respostas por área. Recomendo sim.
-- **D3. Lembretes:**
-  - pedir autorização depois da primeira Missão concluída;
-  - hora escolhida pelo aluno, com 19:00 sugerido;
-  - 1 por dia, só se a Missão não estiver feita.
-- **D4. Som e vibração:** recomendo som desligado por defeito (estudam em aulas e transportes) e vibração ligada.
-- **D5. Animações do Apronso:** quem as desenha (animador Rive contratado, IA com revisão, ou versões simples feitas por mim).
-  Pode ter custo.
-- **D6. Medir o tempo de abertura de forma anónima:** só duração e plataforma, sem identificadores. Recomendo sim; é a única
-  forma de saber se o critério 1 está cumprido.
-- **D7. Atualizações diretas de código** (serviço pago). Recomendo não, por agora.
-- **D8. Notificações remotas** (Firebase/APNs, serviço externo). Recomendo não, por agora: os lembretes locais chegam.
+## 6. Decisões do product owner (respondidas em 2026-12-12)
+- **D1. Plano por fases:** aprovado começar pelas Fases 0 e 1. As restantes precisam de nova ordem.
+- **D2. Progresso:** sim. «A recolher dados» até pelo menos 5 respostas por área, em Português e FQ A.
+- **D3. Lembretes:** pedir autorização depois da primeira Missão concluída; hora escolhida pelo aluno, com 19:00 sugerido;
+  1 por dia, só se a Missão não estiver feita.
+- **D4. Som e vibração:** som desligado por defeito, vibração ligada.
+- **D5. Animações do Apronso:** ainda sem decisão sobre quem as desenha. Nada avança nesta parte sem ordem.
+- **D6. Tempo de abertura:** sim, medido de forma anónima (só duração e plataforma, sem identificadores).
+- **D7. Atualizações diretas de código** (serviço pago): não.
+- **D8. Notificações remotas** (Firebase/APNs): não. Os lembretes locais chegam.
 
 ## 7. O que não muda
 - As regras do produto: XP, sequência e rankings medem esforço; uma Missão por dia, congelada; a sequência nunca sobe por

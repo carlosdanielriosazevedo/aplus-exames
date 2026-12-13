@@ -29,6 +29,7 @@ import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRevealFeedback} from "../lib/revealFeedback";
+import {COLLECTING_OVERALL_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 import {capturePortugueseValidationCase,graderValidationConsent} from "../lib/graderValidationCapture";
 const PORTUGUESE_DOMAIN_LABELS={leitura:"Leitura","educacao-literaria":"Educação Literária",escrita:"Escrita",gramatica:"Gramática"};
 
@@ -159,8 +160,6 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const onboardingStep=subjectOnboardingStep(s,"portuguese");
   const onboardingDoneScreen="home";
   const competenceRows=Object.entries(progress.competence);
-  const deterministicAttempts=competenceRows.reduce((sum,[,row])=>sum+(row.deterministicAttempts||0),0);
-  const correctAnswers=competenceRows.reduce((sum,[,row])=>sum+(row.correct||0),0);
   const pendingRubrics=competenceRows.reduce((sum,[,row])=>sum+(row.pendingRubrics||0),0);
   // A Missão do dia é global (uma por dia), mas o diagnóstico é de cada disciplina:
   // enquanto o desta disciplina não estiver feito, ele é a ação dominante, mesmo que
@@ -388,15 +387,16 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
       const rows=competenceRows.filter(([,row])=>row.domain===domain||row.domainId===domain);
       const attempts=rows.reduce((sum,[,row])=>sum+(row.deterministicAttempts||0),0);
       const correct=rows.reduce((sum,[,row])=>sum+(row.correct||0),0);
-      return {domain,label,attempts,correct,percent:attempts?Math.round(correct/attempts*100):null};
+      return {domain,label,attempts,correct,percent:areaEvidencePercent({positive:correct,signals:attempts})};
     });
-    const overall=deterministicAttempts?Math.round(correctAnswers/deterministicAttempts*100):null;
+    // D2 (2026-12-12): sem 5 respostas numa área, a área e o índice mostram «A recolher dados».
+    const overall=overallEvidencePercent(overview.map(row=>({positive:row.correct,signals:row.attempts})));
     return <Shell className="wideStudentShell progressPage">{sharedTop}<div className="sectionIntro progressIntro"><div className="mobileMainTitle"><p className="eyebrow">PROGRESSO</p><h1>Como estás a evoluir.</h1><Apronso className="mobileHeadingApronso" pose="progress" alt="Apronso acompanha o teu progresso"/></div></div>
-      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>Índice parcial</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,"portuguese")} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
-      <div className="progressOverview">{overview.map(row=><div key={row.domain}><span>{row.label}</span><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div><b>{row.percent??"—"}</b></div>)}</div>
+      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>{overall===null?COLLECTING_OVERALL_COPY:"Índice parcial"}</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,"portuguese")} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
+      <div className="progressOverview">{overview.map(row=><div key={row.domain} className={row.percent===null?"collecting":undefined}><span>{row.label}</span>{row.percent===null?<small>A recolher dados<em>{collectingEvidenceLabel(row.attempts)}</em></small>:<><div className="bar"><i style={{width:row.percent+"%"}}/></div><b>{row.percent}</b></>}</div>)}</div>
       <div className="progressActions"><button className="secondary" onClick={()=>go("curriculumSettings")}>Atualizar matéria dada</button><button className="secondary" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button></div>
       <details className="progressDetails"><summary>Ver detalhe por matéria →</summary><p className="muted">Consulta domínio, evidência e respostas abertas quando precisares de perceber melhor o resultado.</p>
-      {overview.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.domain}><div className="progHead"><b>{row.label}</b><small>Domínio de Português</small></div>{row.percent===null?<div className="noEvidence"><b>Ainda sem estimativa</b><span>A app vai recolher evidência quando praticares esta área.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência da app</span><b>{row.attempts} respostas objetivas</b><small>As respostas abertas são acompanhadas por critérios observáveis e não recebem uma classificação automática final.</small></div><div className="focusMap"><b>Competências dentro deste domínio</b>{competenceRows.filter(([,r])=>r.domain===row.domain||r.domainId===row.domain).map(([id,r])=><div key={id}><span>{r.label||id}</span><div className="focusMiniBar"><i style={{width:(r.deterministicAttempts?Math.round((r.correct||0)/r.deterministicAttempts*100):0)+"%"}}/></div><strong>{r.deterministicAttempts?Math.round((r.correct||0)/r.deterministicAttempts*100):"—"}</strong><small>{r.deterministicAttempts?(r.correct||0)+"/"+r.deterministicAttempts+" corretas":"Sem evidência"}</small></div>)}</div></>}</div>)}</details>
+      {overview.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.domain}><div className="progHead"><b>{row.label}</b><small>Domínio de Português</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência da app</span><b>{wholeEvidence(row.attempts)} respostas objetivas</b><small>As respostas abertas são acompanhadas por critérios observáveis e não recebem uma classificação automática final.</small></div><div className="focusMap"><b>Competências dentro deste domínio</b>{competenceRows.filter(([,r])=>r.domain===row.domain||r.domainId===row.domain).map(([id,r])=>{const percent=areaEvidencePercent({positive:r.correct,signals:r.deterministicAttempts});return <div key={id}><span>{r.label||id}</span><div className="focusMiniBar"><i style={{width:(percent??0)+"%"}}/></div><strong>{percent??"—"}</strong><small>{percent===null?"A recolher dados · "+collectingEvidenceLabel(r.deterministicAttempts):wholeEvidence(r.deterministicAttempts)+" respostas objetivas"}</small></div>})}</div></>}</div>)}</details>
       <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Domínio ≠ certeza da app</b><span>O Domínio resume a evidência disponível. A app mantém separadas as respostas objetivas e a evidência das grelhas de respostas abertas.</span></div><div className="notice"><b>Respostas abertas</b><span>As respostas abertas não têm nota automática. Comparas a tua resposta com a grelha, critério a critério, e a app usa essa autoavaliação só para escolher o que treinar a seguir.</span></div></details>{sharedNav}</Shell>;
   }
 

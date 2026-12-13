@@ -1,5 +1,7 @@
 "use client";
 import {PHYSICS_CHEMISTRY_A_SELF_ASSESSMENT_LEVELS,physicsChemistryAssessmentSummary,physicsChemistryRubricFor} from "../lib/physicsChemistryRubric";
+import ScienceText from "./ScienceText";
+import {scienceAccessibleText} from "../lib/scienceNotation";
 
 export default function PhysicsChemistryRubricReview({item,assessment={},onChange,compact=false}){
   const rubric=physicsChemistryRubricFor(item);
@@ -28,14 +30,14 @@ export default function PhysicsChemistryRubricReview({item,assessment={},onChang
     {rubric.map((criterion,criterionIndex)=>{
       const evidence=assessment[criterion.id]||{};
       return <article className="fqaRubricCriterion" key={criterion.id}>
-        <div className="fqaRubricCriterionTop"><div className="fqaRubricCriterionLabel"><small>{"CRITÉRIO "+(criterionIndex+1)}</small><b>{criterion.label}</b></div><div className="fqaRubricLevels" aria-label={"Autoavaliação do critério "+(criterionIndex+1)}>
+        <div className="fqaRubricCriterionTop"><div className="fqaRubricCriterionLabel"><small>{"CRITÉRIO "+(criterionIndex+1)}</small><b><ScienceText text={criterion.label}/></b></div><div className="fqaRubricLevels" aria-label={"Autoavaliação do critério "+(criterionIndex+1)}>
           {PHYSICS_CHEMISTRY_A_SELF_ASSESSMENT_LEVELS.map(level=><button type="button" key={level.id} className={evidence.status===level.id?"is-"+level.id:""} onClick={()=>update(criterion.id,{status:level.id})}>{level.label}</button>)}
         </div></div>
         <ul>{(criterion.observations||[]).map(observation=>{
           const row=evidence.observations?.[observation.id]||{};
           return <li key={observation.id}>
-            <span><i aria-hidden="true">•</i>{observation.label}</span>
-            <div className="fqaObservationLevels">{PHYSICS_CHEMISTRY_A_SELF_ASSESSMENT_LEVELS.map(level=><button type="button" key={level.id} className={row.status===level.id?"is-"+level.id:""} onClick={()=>updateObservation(criterion.id,observation.id,{status:level.id})} aria-label={level.label+" — "+observation.label}>{level.label}</button>)}</div>
+            <span><i aria-hidden="true">•</i><ScienceText text={observation.label}/></span>
+            <div className="fqaObservationLevels">{PHYSICS_CHEMISTRY_A_SELF_ASSESSMENT_LEVELS.map(level=><button type="button" key={level.id} className={row.status===level.id?"is-"+level.id:""} onClick={()=>updateObservation(criterion.id,observation.id,{status:level.id})} aria-label={level.label+" — "+scienceAccessibleText(observation.label)}>{level.label}</button>)}</div>
           </li>;
         })}</ul>
         <label className="fqaRubricEvidence">Onde está a evidência na tua resposta?

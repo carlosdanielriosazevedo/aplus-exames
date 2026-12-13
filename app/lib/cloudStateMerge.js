@@ -35,6 +35,7 @@ function mergeSubjectProgressMaps(local={},remote={}){
       diagnosticCompletedAt:Math.max(+l.diagnosticCompletedAt||0,+r.diagnosticCompletedAt||0)||null,
       sessions,missionHistory:mergeByStableId(l.missionHistory,r.missionHistory,row=>row?.sessionId),
       competence:{...(oldest.competence||{}),...(newest.competence||{})},
+      ...((oldest.domainEvidence||newest.domainEvidence)?{domainEvidence:{...(oldest.domainEvidence||{}),...(newest.domainEvidence||{})}}:{}),
       errorPatterns:{...(oldest.errorPatterns||{}),...(newest.errorPatterns||{})},
       lastPosition,lastActivityAt:Math.max(localAt,remoteAt)||null,
       version:Math.max(+l.version||0,+r.version||0,4)};

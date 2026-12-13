@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import {Back,BrandName,Shell,StudentNav,StudentTop} from "./chrome";
 import {AVAILABLE_SUBJECT_IDS,SECONDARY_EXAM_SUBJECTS,examCodesLabel} from "../data/subjects";
 import {subjectProgressFor} from "../lib/subjectProgress";
+import {areaEvidencePercent} from "../lib/progressEvidence";
 import {subjectGoal,uniqueSubjectIds} from "../lib/subjectWorkspace";
 import {ROLES,normalizeIdentity,can,defaultScreenForRole,createParentInvite,activeParentLink,requestLinkRemoval,confirmLinkRemoval,demoIdentity} from "../lib/identity";
 import {engagementSummary} from "../lib/engagement";
@@ -284,11 +285,13 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
   visibleSubjectIds.filter(id=>id!==DEFAULT_SUBJECT_ID).forEach(id=>{
     const progress=subjectProgressFor(s,id);
     const subject=subjectById(id)?.shortName||subjectById(id)?.name||id;
+    // D2 (2026-12-12): só áreas com pelo menos 5 respostas objetivas. «correct» só conta
+    // respostas objetivas, por isso o denominador também (antes misturava respostas abertas).
     Object.values(progress.competence||{}).forEach(row=>{
-      const attempts=Number(row.attempts)||0;
-      if(!attempts)return;
-      const correct=Number(row.correct)||0;
-      evidenceRows.push({subject,label:row.label||row.domainId||"Competência",value:Math.round(correct/attempts*100),attempts});
+      const attempts=Number(row.deterministicAttempts)||0;
+      const value=areaEvidencePercent({positive:row.correct,signals:attempts});
+      if(value===null)return;
+      evidenceRows.push({subject,label:row.label||row.domainId||"Competência",value,attempts});
     });
   });
   const strongest=[...evidenceRows].sort((a,b)=>b.value-a.value||b.attempts-a.attempts)[0]||null;

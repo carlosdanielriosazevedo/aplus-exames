@@ -74,7 +74,9 @@ describe("Rever Matéria · apresentação transversal",()=>{
 
   it("declara explicitamente semântica matemática e texto alternativo nas fórmulas",()=>{
     const component=source("app/components/DeepReviewStudy.js");
-    expect(component).toContain('<code key={formula}><span role="img" aria-label={formula}><span aria-hidden="true">');
+    expect(component).toContain('<code key={formula}><span role="img" aria-label={formulaLabel(formula,kind)}><span aria-hidden="true">');
+    // Matemática e Português: o nome acessível é a própria fórmula; FQ A só tira o «_» dos índices.
+    expect(component).toMatch(/return kind==="science"\?scienceAccessibleText\(formula\):formula;/u);
     // Este contrato de fonte NÃO substitui a inspeção da árvore a11y nem o leitor de ecrã.
   });
 

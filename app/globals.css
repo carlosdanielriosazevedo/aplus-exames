@@ -2270,3 +2270,10 @@ body{overflow-x:clip}
    (capturas para a Google Play, 2026-12-12). Alinhado à direita, transborda para o espaço
    entre colunas em vez de quebrar. */
 .progressOverview>div>b{white-space:nowrap;justify-self:end;text-align:right}
+/* Progresso: «A recolher dados» enquanto a área tiver menos de 5 respostas (D2, 2026-12-12).
+   Ocupa o lugar da barra e do valor: uma barra vazia leria-se como zero. */
+.progressOverview>div.collecting>small{grid-column:2/-1;justify-self:end;text-align:right;font-size:12px;font-weight:800;line-height:1.3;color:var(--app-muted,#667085)}
+.progressOverview>div.collecting>small>em{display:block;font-style:normal;font-weight:600}
+.fqaCompetencyGrid article .collectingNote{grid-column:1/-1;font-size:12px}
+/* Índices em FQ A (N_A → N com índice A, 2026-12-12): não aumentam a altura da linha. */
+.sciSub{font-size:.72em;line-height:0;vertical-align:-.28em}

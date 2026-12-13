@@ -1,6 +1,6 @@
 import {canonicalSubjectId} from "./subjectWorkspace.js";
 import {OPTION_ORDER_VERSION,legacyOptionIndex} from "./optionOrder.js";
-import {missionCompletedToday,recordStudyActivity} from "./engagement.js";
+import {localDayKey,missionCompletedToday,recordStudyActivity} from "./engagement.js";
 import {recordCompetitiveActivity,effortXp} from "./competition.js";
 
 const MODEL_VERSION=4;
@@ -52,6 +52,43 @@ function normalizeCompetenceRow(row){
     rubricEvidenceByObservation:source.rubricEvidenceByObservation&&typeof source.rubricEvidenceByObservation==="object"?source.rubricEvidenceByObservation:{},
     lastAnsweredAt:source.lastAnsweredAt||null
   };
+}
+
+// Evidência objetiva por domínio (2026-12-12). Em FQ A cada competência atravessa todos os
+// domínios, por isso somar as linhas de competência por domínio misturava áreas: o campo
+// domainId de cada linha fica com o domínio da última pergunta. Esta evidência usa o mesmo
+// peso e as mesmas exclusões da evidência por competência (sem Treino Livre, sem segunda
+// Missão no mesmo dia, repetições com peso decrescente) e só respostas com correção final.
+// Ausente (undefined) = progresso anterior a esta regra: reconstrói-se das sessões guardadas.
+function normalizeDomainEvidenceRow(row){
+  const source=row&&typeof row==="object"?row:{};
+  const amount=value=>Number.isFinite(value)&&value>=0?value:0;
+  return {
+    deterministicAttempts:amount(source.deterministicAttempts),
+    correct:Math.min(amount(source.correct),amount(source.deterministicAttempts)),
+    lastAnsweredAt:Number.isFinite(source.lastAnsweredAt)?source.lastAnsweredAt:null
+  };
+}
+
+function normalizeDomainEvidence(map){
+  if(!map||typeof map!=="object"||Array.isArray(map))return undefined;
+  return Object.fromEntries(Object.entries(map).filter(([id])=>id).map(([id,row])=>[id,normalizeDomainEvidenceRow(row)]));
+}
+
+function mergeDomainEvidence(left,right){
+  if(!left&&!right)return undefined;
+  const merged={...(left||{})};
+  for(const [id,row] of Object.entries(right||{})){
+    const a=normalizeDomainEvidenceRow(merged[id]),b=normalizeDomainEvidenceRow(row);
+    merged[id]={deterministicAttempts:Math.max(a.deterministicAttempts,b.deterministicAttempts),correct:Math.max(a.correct,b.correct),lastAnsweredAt:Math.max(a.lastAnsweredAt||0,b.lastAnsweredAt||0)||null};
+  }
+  return normalizeDomainEvidence(merged);
+}
+
+function addDomainEvidence(domainEvidence,domainId,weight,correct,at){
+  if(!domainId)return;
+  const previous=normalizeDomainEvidenceRow(domainEvidence[domainId]);
+  domainEvidence[domainId]={deterministicAttempts:previous.deterministicAttempts+weight,correct:previous.correct+(correct?weight:0),lastAnsweredAt:at};
 }
 
 export function emptySubjectProgress(subjectId){
@@ -130,6 +167,7 @@ function mergeProgress(left,right,subjectId){
     missionHistory:mergeUniqueRows(a.missionHistory,b.missionHistory),
     interruptedTechnicalSessions:mergeUniqueRows(a.interruptedTechnicalSessions,b.interruptedTechnicalSessions),
     competence:mergeCompetenceRows(a.competence,b.competence),
+    domainEvidence:mergeDomainEvidence(a.domainEvidence,b.domainEvidence),
     evidenceExposures:Object.fromEntries([...new Set([...Object.keys(a.evidenceExposures||{}),...Object.keys(b.evidenceExposures||{})])].map(key=>[key,Math.max(a.evidenceExposures?.[key]||0,b.evidenceExposures?.[key]||0)])),
     errorPatterns:mergeErrorPatterns(a.errorPatterns,b.errorPatterns),
     errorMemoryVersion:1,
@@ -141,7 +179,11 @@ function mergeProgress(left,right,subjectId){
 function normalizeProgress(progress,subjectId){
   const empty=emptySubjectProgress(subjectId);
   const competence=Object.fromEntries(Object.entries(progress?.competence&&typeof progress.competence==="object"?progress.competence:{}).map(([id,row])=>[id,normalizeCompetenceRow(row)]));
-  return {...empty,...(progress||{}),subjectId,version:MODEL_VERSION,sessions:Array.isArray(progress?.sessions)?progress.sessions.slice(-MAX_SESSIONS):[],missionHistory:Array.isArray(progress?.missionHistory)?progress.missionHistory.slice(-MAX_SESSIONS):[],competence,errorPatterns:normalizeErrorPatterns(progress?.errorPatterns),errorMemoryVersion:1,lastPosition:progress?.lastPosition||null};
+  const normalized={...empty,...(progress||{}),subjectId,version:MODEL_VERSION,sessions:Array.isArray(progress?.sessions)?progress.sessions.slice(-MAX_SESSIONS):[],missionHistory:Array.isArray(progress?.missionHistory)?progress.missionHistory.slice(-MAX_SESSIONS):[],competence,errorPatterns:normalizeErrorPatterns(progress?.errorPatterns),errorMemoryVersion:1,lastPosition:progress?.lastPosition||null};
+  const domainEvidence=normalizeDomainEvidence(progress?.domainEvidence);
+  if(domainEvidence)normalized.domainEvidence=domainEvidence;
+  else delete normalized.domainEvidence;
+  return normalized;
 }
 
 export function migrateSubjectProgress(state){
@@ -239,7 +281,9 @@ function pruneExposures(exposures,max=800){
   return Object.fromEntries(entries.slice(-max));
 }
 
-export function recordSubjectSession(state,{subjectId,kind,label,domain=null,items,results,sessionId=null,completedAt=Date.now()}){
+// `itemById` (opcional) permite reconstruir a evidência por domínio de um progresso anterior
+// a essa regra. Sem ele, a evidência por domínio só é atualizada se já existir.
+export function recordSubjectSession(state,{subjectId,kind,label,domain=null,items,results,sessionId=null,completedAt=Date.now(),itemById=null}){
   const progress=subjectProgressFor(state,subjectId);
   const completionId=sessionId||progress.lastPosition?.sessionId||null;
   // Sessões arquivadas por erro técnico nunca podem receber recompensa tardia.
@@ -248,6 +292,7 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
   if(progress.lastPosition&&completionId!==progress.lastPosition.sessionId)return state;
   if(completionId&&((progress.completedSessionIds||[]).includes(completionId)||progress.sessions.some(row=>row.sessionId===completionId)))return state;
   const competence={...progress.competence};
+  const domainEvidence=progress.domainEvidence?{...progress.domainEvidence}:typeof itemById==="function"?rebuildDomainEvidence(state,subjectId,itemById):null;
   let errorPatterns=normalizeErrorPatterns(progress.errorPatterns);
   // Só uma Missão principal por dia: uma segunda conclusão conta como treino,
   // também para a evidência académica (não só para o XP).
@@ -268,6 +313,7 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
       const weight=evidenceWeight(exposures[key]);
       exposures[key]=(exposures[key]||0)+1;
       competence[id]={...previous,domainId:item.domain||previous.domainId,label:item.competencyLabel||previous.label,attempts:previous.attempts+weight,correct:previous.correct+(result.correct?weight:0),deterministicAttempts:previous.deterministicAttempts+weight,points:previous.points+(Number.isFinite(result.points)?result.points:0),maxPoints:previous.maxPoints+(Number.isFinite(result.maxPoints)?result.maxPoints:0),lastAnsweredAt:completedAt};
+      if(domainEvidence)addDomainEvidence(domainEvidence,item.domain,weight,!!result.correct,completedAt);
       return;
     }
     if(result.gradingMode==="structured-provisional"){
@@ -302,7 +348,7 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
     };
   });
   const session={sessionId:completionId,kind,label,domain,itemIds:items.map(item=>item.id),results:results.map(compactResult),completedAt};
-  let completed=putProgress(state,subjectId,{...progress,evidenceExposures:pruneExposures(exposures),completedSessionIds:[...new Set([...(progress.completedSessionIds||[]),...progress.sessions.map(row=>row.sessionId).filter(Boolean),...(completionId?[completionId]:[])])],diagnosticDone:progress.diagnosticDone||kind==="diagnostic",diagnosticCompletedAt:kind==="diagnostic"?completedAt:progress.diagnosticCompletedAt,sessions:[...progress.sessions,session].slice(-MAX_SESSIONS),missionHistory:kind==="mission"?[...progress.missionHistory,session].slice(-MAX_SESSIONS):progress.missionHistory,competence,errorPatterns,errorMemoryVersion:1,lastPosition:null,lastActivityAt:completedAt});
+  let completed=putProgress(state,subjectId,{...progress,evidenceExposures:pruneExposures(exposures),completedSessionIds:[...new Set([...(progress.completedSessionIds||[]),...progress.sessions.map(row=>row.sessionId).filter(Boolean),...(completionId?[completionId]:[])])],diagnosticDone:progress.diagnosticDone||kind==="diagnostic",diagnosticCompletedAt:kind==="diagnostic"?completedAt:progress.diagnosticCompletedAt,sessions:[...progress.sessions,session].slice(-MAX_SESSIONS),missionHistory:kind==="mission"?[...progress.missionHistory,session].slice(-MAX_SESSIONS):progress.missionHistory,competence,...(domainEvidence?{domainEvidence}:{}),errorPatterns,errorMemoryVersion:1,lastPosition:null,lastActivityAt:completedAt});
   const alreadyCompletedMission=kind==="mission"&&missionCompletedToday(state,completedAt);
   const activityKind=alreadyCompletedMission?"training":kind;
   const xpEarned=subjectSessionXp(activityKind,results,items.length);
@@ -313,6 +359,56 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
   return completed;
 }
 
+
+// Para cada dia, a primeira Missão concluída em qualquer disciplina: só essa conta como
+// evidência (as seguintes contam como treino, ver recordSubjectSession).
+function firstMissionCompletionByDay(state){
+  const firsts=new Map();
+  const note=(at,sessionId)=>{
+    if(!Number.isFinite(at)||at<=0)return;
+    const day=localDayKey(at);
+    const current=firsts.get(day);
+    if(!current||at<current.at)firsts.set(day,{at,sessionId:sessionId||null});
+  };
+  (state?.missionHistory||[]).forEach(row=>note(Number(row?.at),row?.sessionId));
+  Object.values(state?.subjectProgress||{}).forEach(progress=>(progress?.missionHistory||[]).forEach(row=>note(Number(row?.completedAt),row?.sessionId)));
+  return firsts;
+}
+
+// Reconstrói a evidência por domínio a partir das sessões guardadas (as últimas 100 da
+// disciplina), com as mesmas regras de recordSubjectSession. Usada uma vez, para o progresso
+// anterior a 2026-12-12; a partir daí a evidência é registada em cada sessão.
+export function rebuildDomainEvidence(state,subjectId,itemById){
+  const progress=subjectProgressFor(state,subjectId);
+  const firstMissions=firstMissionCompletionByDay(state);
+  const domainEvidence={};
+  const exposures={};
+  const sessions=[...progress.sessions].filter(row=>Number.isFinite(row?.completedAt)).sort((a,b)=>a.completedAt-b.completedAt);
+  for(const session of sessions){
+    if(session.kind==="training")continue;
+    if(session.kind==="mission"){
+      const first=firstMissions.get(localDayKey(session.completedAt));
+      if(first&&(first.at<session.completedAt||(first.at===session.completedAt&&first.sessionId&&session.sessionId&&first.sessionId!==session.sessionId)))continue;
+    }
+    (session.itemIds||[]).forEach((itemId,index)=>{
+      const result=session.results?.[index];
+      if(!result||result.status==="unanswered"||!result.final)return;
+      const item=itemById(itemId);
+      if(!item)return;
+      const key=evidenceExposureKey(item);
+      const weight=evidenceWeight(exposures[key]);
+      exposures[key]=(exposures[key]||0)+1;
+      addDomainEvidence(domainEvidence,item.domain,weight,!!result.correct,session.completedAt);
+    });
+  }
+  return domainEvidence;
+}
+
+// Evidência por domínio para mostrar: a registada ou, se ainda não existir, a reconstruída.
+export function subjectDomainEvidence(state,subjectId,itemById){
+  const progress=subjectProgressFor(state,subjectId);
+  return progress.domainEvidence||rebuildDomainEvidence(state,subjectId,itemById);
+}
 
 /**
  * Desbloqueio estritamente técnico: só quando faltam itens necessários à retoma.
