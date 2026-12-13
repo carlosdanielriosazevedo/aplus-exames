@@ -5,6 +5,7 @@
 import {applyEvidence} from "./engine.js";
 import {gradeResponse,isResponseAnswered} from "./constructedResponse.js";
 import {effortXp} from "./competition.js";
+import {addSubjectXp} from "./subjectXp.js";
 import {MATH_FULL_EXAM_BLUEPRINT,MATH_OPTIONAL_THEME_IDS,mathFullExamItemPoints,mathFullExamScore} from "../data/mathFullExamModel1.js";
 
 // Informação-Prova 635 de 2027: um dos itens obrigatórios tem três versões, uma por
@@ -86,9 +87,8 @@ export function applyMathFullExam(state,{blueprint=MATH_FULL_EXAM_BLUEPRINT,rows
     changes
   };
   return {
-    ...state,
+    ...addSubjectXp(state,"math-a",effortXp("full_exam",{total:rows.length,answered:answeredCount})),
     scores,
-    xp:(state.xp||0)+effortXp("full_exam",{total:rows.length,answered:answeredCount}),
     lastFullExam:result,
     examHistory:[...(state.examHistory||[]),result]
   };

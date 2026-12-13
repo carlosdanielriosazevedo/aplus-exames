@@ -1,7 +1,8 @@
 import {canonicalSubjectId} from "./subjectWorkspace.js";
 import {OPTION_ORDER_VERSION,legacyOptionIndex} from "./optionOrder.js";
 import {localDayKey,subjectMissionCompletedToday,recordStudyActivity} from "./engagement.js";
-import {recordCompetitiveActivity,effortXp} from "./competition.js";
+import {recordCompetitiveActivity} from "./competition.js";
+import {addSubjectXp,subjectSessionXp} from "./subjectXp.js";
 
 const MODEL_VERSION=4;
 const MAX_SESSIONS=100;
@@ -247,13 +248,6 @@ export function advanceSubjectSession(state,subjectId,{sessionId=null,current,re
   return putProgress(state,subjectId,{...progress,lastPosition:{...progress.lastPosition,current,results:results.map(compactResult),currentResult:compactResult(currentResult),currentAnswer,optionOrder:OPTION_ORDER_VERSION,updatedAt},lastActivityAt:updatedAt});
 }
 
-// XP por esforço: perguntas respondidas e sessões concluídas, nunca acertos.
-function subjectSessionXp(kind,results=[],total=results.length){
-  const answered=results.filter(result=>result&&result.status!=="unanswered").length;
-  if(kind==="mission")return answered*25;
-  return effortXp(kind,{total,answered});
-}
-
 // Missão diária congelada: a primeira missão recomendada do dia fica guardada e é
 // repetida tal e qual se o aluno a voltar a abrir nesse dia.
 export function todaysMissionAssignment(state,subjectId,day){
@@ -355,8 +349,9 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
   const activityKind=repeatedMissionToday?"training":kind;
   const xpEarned=subjectSessionXp(activityKind,results,items.length);
   const answered=results.filter(result=>result&&result.status!=="unanswered").length;
-  completed={...completed,xp:(Number(completed.xp)||0)+xpEarned};
-  completed=recordStudyActivity(completed,{kind:activityKind,xpEarned,sessionId:completionId,activityId:completionId||undefined,at:completedAt});
+  // XP da disciplina, nunca somado ao de outra (decisão de 2026-12-13).
+  completed=addSubjectXp(completed,subjectId,xpEarned);
+  completed=recordStudyActivity(completed,{kind:activityKind,subjectId,xpEarned,sessionId:completionId,activityId:completionId||undefined,at:completedAt});
   completed=recordCompetitiveActivity(completed,{kind:activityKind,subjectId,total:items.length,answered,focusKey:`${subjectId}:${domain||label||"general"}`,sessionId:completionId,activityId:completionId||undefined,at:completedAt});
   return completed;
 }

@@ -406,7 +406,9 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       {id:"knowledge",label:"Conhecimento científico",competencies:["fqa-concepts","fqa-data"],note:"Inclui interpretação de dados, gráficos e modelos."},
       {id:"practical",label:"Trabalho prático",competencies:["fqa-experimental"],note:"Procedimentos, variáveis, incerteza e análise experimental."},
       {id:"problems",label:"Resolução de problemas",competencies:["fqa-problems"],note:"Estratégia, relações quantitativas e coerência do resultado."},
-      {id:"communication",label:"Comunicação científica",competencies:["fqa-communication"],note:"Explicações, justificações e conclusões cientificamente rigorosas."}
+      // Decisão do product owner (2026-12-13, opção c): sem percentagem. Esta competência vê-se
+      // sobretudo nas respostas abertas e o banco tem poucas perguntas objetivas para ela.
+      {id:"communication",label:"Comunicação científica",competencies:["fqa-communication"],note:"Explicações, justificações e conclusões cientificamente rigorosas.",countsOnly:true}
     ].map(dimension=>{
       const evidence=dimension.competencies.map(id=>progress.competence[id]).filter(Boolean);
       const deterministic=evidence.reduce((sum,row)=>sum+(row.deterministicAttempts||0),0);
@@ -422,7 +424,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       // respostas abertas (observed, needsReview) aparecem à parte e não entram na conta.
       const objective=deterministic+structuredScored;
       const positive=correct+structuredEarned;
-      return {...dimension,objective,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:areaEvidencePercent({positive,signals:objective,answers:objective})};
+      return {...dimension,objective,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:dimension.countsOnly?null:areaEvidencePercent({positive,signals:objective,answers:objective})};
     });
     // D2 (2026-12-12) e decisão de 2026-12-13: o índice usa as mesmas áreas que o aluno vê
     // nas linhas (só respostas objetivas), e só as que já têm pelo menos 5 respostas.
@@ -434,8 +436,8 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       <details className="progressDetails"><summary>Ver detalhe por matéria →</summary>
         <p className="muted">Consulta domínio, evidência e competências científicas quando precisares de perceber melhor o resultado.</p>
         <section className="fqaCompetencyProgress"><div className="fqaCompetencyProgressHead"><div><small>COMPETÊNCIAS DE FQ A</small><h2>O que o teu trabalho já mostra</h2></div><span>Não é uma nota.</span></div>
-          <p className="muted">A percentagem usa só respostas objetivas e problemas por etapas, que a app verifica sozinha. O que assinalaste nas respostas abertas aparece à parte e não entra na percentagem.</p>
-          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id}><div><b>{row.label}</b><small>{row.note}</small></div><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.objective)}</small>}<footer><span>{wholeEvidence(row.deterministic)} respostas objetivas</span><span>{row.structuredScored} problemas por etapas{row.structuredNeedsReview>0?` · ${row.structuredNeedsReview} a rever`:""}</span></footer>{row.observed+row.needsReview>0&&<p className="fqaSelfAssessed"><b>Respostas abertas · não entram na percentagem</b><span>{row.observed} critérios que assinalaste como cumpridos · {row.needsReview} a rever</span></p>}</article>)}</div>
+          <p className="muted">A percentagem usa só respostas objetivas e problemas por etapas, que a app verifica sozinha. A correção automática das respostas abertas é provisória: aparece à parte e não entra na percentagem.</p>
+          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id} className={row.countsOnly?"countsOnly":undefined}><div><b>{row.label}</b><small>{row.note}</small></div>{row.countsOnly?<small className="countsOnlyNote">Sem percentagem: esta competência vê-se sobretudo nas respostas abertas, que a app ainda não corrige com segurança.</small>:<><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.objective)}</small>}</>}<footer><span>{wholeEvidence(row.deterministic)} respostas objetivas</span><span>{row.structuredScored} problemas por etapas{row.structuredNeedsReview>0?` · ${row.structuredNeedsReview} a rever`:""}</span></footer>{row.observed+row.needsReview>0&&<p className="fqaOpenEvidence"><b>Respostas abertas · correção automática provisória{row.countsOnly?"":", fora da percentagem"}</b><span>{row.observed} critérios encontrados · {row.needsReview} parciais ou em falta</span></p>}</article>)}</div>
         </section>
         {rows.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.id}><div className="progHead"><b>{row.shortTitle}</b><small>{row.area} · {row.year}</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência objetiva</span><b>{wholeEvidence(row.attempts)} respostas</b><small>As respostas científicas abertas e os problemas por etapas mantêm a sua evidência separada.</small></div></>}</div>)}
       </details>

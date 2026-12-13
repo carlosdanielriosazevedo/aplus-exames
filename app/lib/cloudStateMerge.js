@@ -1,4 +1,5 @@
 import {mergeSubjectSettings,mergeSharedProfileDone} from "./cloudSubjectSettings.js";
+import {mergeXpBySubject} from "./subjectXp.js";
 // União estável: primeiro as do dispositivo, depois as da conta.
 export function mergeSelectedSubjects(local,remote){
   const ids=[...(Array.isArray(local?.selectedSubjectIds)?local.selectedSubjectIds:[]),...(Array.isArray(remote?.selectedSubjectIds)?remote.selectedSubjectIds:[])]
@@ -60,6 +61,8 @@ export function safeCloudMerge(local,remote){
     subjectProgress:mergeSubjectProgressMaps(local?.subjectProgress,remote?.subjectProgress),
     subjectProgressModelVersion:Math.max(Number(local?.subjectProgressModelVersion)||0,Number(remote?.subjectProgressModelVersion)||0),
     xp:Math.max(Number(local?.xp)||0,Number(remote?.xp)||0),
+    // XP por disciplina: cada disciplina fica com o maior valor das duas cópias.
+    ...(mergeXpBySubject(local?.xpBySubject,remote?.xpBySubject)?{xpBySubject:mergeXpBySubject(local?.xpBySubject,remote?.xpBySubject)}:{}),
     diagnosticDone:!!(local?.diagnosticDone||remote?.diagnosticDone),
     diagnosticAnswers:Math.max(Number(local?.diagnosticAnswers)||0,Number(remote?.diagnosticAnswers)||0),
     missionHistory:mergeByStableId(local?.missionHistory,remote?.missionHistory,x=>x?.completionId||`${x?.themeId}|${x?.at}`),

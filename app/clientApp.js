@@ -90,6 +90,7 @@ import {
   isFriendsBeta,friendsBetaReport,testerSegmentInfo,currentTesterSegment,
   isTargetStudentTester,friendsFeedbackSummary
 } from "./lib/friendsBeta";
+import {addSubjectXp,migrateSubjectXp} from "./lib/subjectXp";
 import {
   emptyEngagement,recordStudyActivity,engagementSummary,migrateEngagement,
   subjectMissionCompletedToday,todayMissionRecord
@@ -240,6 +241,8 @@ function activeSubjectDiagnosticDone(state){
 const initial={
   goal:17,
   xp:0,
+  // Sem xpBySubject aqui: o estado guardado junta-se a este, e um objeto vazio por
+  // defeito esconderia um estado antigo da migração (ver migrateSubjectXp).
   streak:0,
   engagement:emptyEngagement(),
   engagementModelVersion:1,
@@ -368,7 +371,7 @@ export default function App(){
       ?migratePedagogicalIds({...x,scores:recalibrateAllScores(x.scores)})
       :x;
     const base=migratedX
-      ?migrateProductAnalytics(migrateCloudSync(migrateDailyMission(migrateCompetition(migrateEngagement(migratedX)))))
+      ?migrateSubjectXp(migrateProductAnalytics(migrateCloudSync(migrateDailyMission(migrateCompetition(migrateEngagement(migratedX))))))
       :migrateProductAnalytics(migrateCloudSync(initial));
     const subjectReady=normalizeSubjectWorkspace(base);
     const betaState=requested?activateFriendsBeta(subjectReady):subjectReady;
@@ -739,8 +742,9 @@ function FriendsBetaInfo({s,go}){
 }
 
 
+// XP sempre de uma só disciplina (decisão de 2026-12-13): estes cartões vivem nos fluxos de Matemática A.
 function DailyEngagementCard({s}){
-  const e=engagementSummary(s);
+  const e=engagementSummary(s,Date.now(),"math-a");
   const pct=Math.min(100,Math.round((e.xpToday/Math.max(1,e.dailyGoalXp))*100));
   return <section className={"dailyEngagement "+e.nudge.state}>
     <div className="dailyEngagementHead">
@@ -749,7 +753,7 @@ function DailyEngagementCard({s}){
     </div>
     <div className="dailyGoalLine"><div><span>Objetivo diário</span><b>{e.dailyGoalComplete?"Concluído":`${e.xpToday}/${e.dailyGoalXp} XP`}</b></div>
       <div className="dailyGoalBar"><i style={{width:(e.dailyGoalComplete?100:pct)+"%"}}/></div>
-      <small>Uma Missão, Mini-exame ou Diagnóstico completa o objetivo; em Treino Livre podes completá-lo com {e.dailyGoalXp} XP.</small>
+      <small>Uma Missão, Mini-exame ou Diagnóstico completa o objetivo; em Treino Livre podes completá-lo com {e.dailyGoalXp} XP numa só disciplina.</small>
     </div>
     <div className="weekRhythm">{e.last7.map(d=>{
       const label=new Date(`${d.key}T12:00:00`).toLocaleDateString("pt-PT",{weekday:"short"}).replace(".","");
@@ -760,13 +764,13 @@ function DailyEngagementCard({s}){
 }
 
 function DailyCompletionNote({s}){
-  const e=engagementSummary(s);
+  const e=engagementSummary(s,Date.now(),"math-a");
   if(!e.activeToday)return null;
   return <div className={"dailyCompletionNote "+(e.dailyGoalComplete?"done":"partial")}>
     <b>{e.dailyGoalComplete?"🔥 Objetivo diário concluído":`🔥 Sequência de ${e.streak} ${e.streak===1?"dia":"dias"} protegida`}</b>
     <span>{e.dailyGoalComplete
       ?"Hoje já fizeste o essencial. Podes continuar a treinar, mas a sequência de hoje já está garantida."
-      :`Já conta como dia de estudo. Se quiseres completar também o objetivo diário, faltam ${e.xpRemaining} XP ou uma Missão.`}</span>
+      :`Já conta como dia de estudo. Se quiseres completar também o objetivo diário, faltam ${e.xpRemaining} XP em Matemática A ou uma Missão.`}</span>
   </div>;
 }
 
@@ -879,7 +883,7 @@ function SubjectManager({s,setS,go}){
   }
 
   return <Shell><Back go={go} to={subjectHomeScreen(active.id)}/><p className="eyebrow">AS TUAS DISCIPLINAS</p><h1>O que queres estudar?</h1>
-    <p className="muted">A sequência e o XP são globais. Quando adicionarmos novas disciplinas, cada uma terá diagnóstico, domínio, missões e exames próprios.</p>
+    <p className="muted">A sequência é uma só. O XP é de cada disciplina e não se soma. Cada disciplina tem o seu diagnóstico, domínio, missões e exames.</p>
     <section className="subjectManagerSection"><h2>Disciplina atual</h2>
       <button type="button" className="subjectWorkspaceCard current" onClick={()=>go(subjectHomeScreen(active.id))}>
         <span className="subjectIcon" aria-hidden="true">{active.icon}</span><span><b>{active.name}</b><small>Continuar onde ficaste</small></span><strong>Ativa</strong>
@@ -948,7 +952,7 @@ function finalizeDiagnosticState(nextState,draft){
   const eventExists=(nextState.betaEvents||[]).some(e=>e.type==="diagnostic_finished"&&e.payload?.sessionId===draft.sessionId);
   let completed={...nextState,diagnosticDone:true,betaSessions:sessions,
     betaEvents:eventExists?(nextState.betaEvents||[]):[...(nextState.betaEvents||[]),betaEvent("diagnostic_finished",{answers:nextState.diagnosticAnswers,sessionId:draft.sessionId})]};
-  completed=recordStudyActivity(completed,{kind:"diagnostic",xpEarned:0,sessionId:draft.sessionId,at});
+  completed=recordStudyActivity(completed,{kind:"diagnostic",subjectId:"math-a",xpEarned:0,sessionId:draft.sessionId,at});
   completed=recordCompetitiveActivity(completed,{kind:"diagnostic",subjectId:"math-a",sessionId:draft.sessionId,at});
   completed=refreshLearningHypotheses(completed,at);
   completed=recordMilestone(completed,"diagnostic_completed",{answers:nextState.diagnosticAnswers,sessionId:draft.sessionId},{at});
@@ -1491,6 +1495,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     const activityAt=Date.now();
     let finished=recordStudyActivity(baseFinished,{
       kind:"mission",
+      subjectId:"math-a",
       xpEarned:newTotal*25,
       sessionId:sessionId||historyItem.completionId,
       at:activityAt
@@ -1528,7 +1533,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
       && canStartMissionDetour(newTotal)){
       const probe=selectCausalProbe(s,targetId,current.focus||plan.focus,newUsed,newSigs);
       if(probe?.question){
-        setS(prev=>({...prev,xp:prev.xp+25}));
+        setS(prev=>addSubjectXp(prev,"math-a",25));
         setPendingError(current);
         setDetour({
           preId:probe.question.themeId,
@@ -1544,7 +1549,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
       }
     }
 
-    let nextState={...s,scores:{...s.scores},xp:s.xp+25};
+    let nextState={...addSubjectXp(s,"math-a",25),scores:{...s.scores}};
     let newTargetCount=targetCount;
     let newTargetItems=[...targetItems];
     let finalDetour=detour;
@@ -1840,8 +1845,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
         const openIdx=[...sessions].map(x=>x.kind==="training"&&!x.finishedAt).lastIndexOf(true);
         if(openIdx>=0)sessions[openIdx]=sessionFinish(sessions[openIdx],{themeId:cfg.themeId,focus:cfg.focus,correct:newCorrect,total:questions.length,earnedPoints:newEarnedPoints,maxPoints,reviewRequired:newHasIncomplete});
         const base={
-          ...prev,
-          xp:prev.xp+effortXp("training",{answered:questions.length}),
+          ...addSubjectXp(prev,"math-a",effortXp("training",{answered:questions.length})),
           betaSessions:sessions,
           betaEvents:[...(prev.betaEvents||[]),betaEvent("training_finished",{sessionId:sessionId||null,themeId:cfg.themeId,focus:cfg.focus,correct:newCorrect,total:questions.length,earnedPoints:newEarnedPoints,maxPoints,reviewRequired:newHasIncomplete})],
           freeTrainingSignals:potential?[
@@ -1856,6 +1860,7 @@ function TrainingRun({s,setS,go,cfg,recoveredDraft=null,onRecovered=()=>{}}){
         const activityAt=Date.now();
         let completed=recordStudyActivity(base,{
           kind:"training",
+          subjectId:"math-a",
           xpEarned:effortXp("training",{answered:questions.length}),
           sessionId:sessionId||null,
           at:activityAt
@@ -2175,6 +2180,7 @@ function MiniExamReview({session,setSession,s,setS,go}){
     const activityAt=Date.now();
     updated=recordStudyActivity(updated,{
       kind:"mini_exam",
+      subjectId:"math-a",
       xpEarned:effortXp("mini_exam",{total:updated.lastExam?.total||0,answered:updated.lastExam?.answeredCount??updated.lastExam?.total??0}),
       sessionId:session.sessionId||updated.lastExam?.completionId||null,
       at:activityAt

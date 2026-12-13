@@ -23,6 +23,8 @@ import {CLOUD_ACCOUNT_HINT_KEY} from "../lib/cloudSessionHint";
 import {queueSignupConsent,flushPendingConsent} from "../lib/consentClient";
 import {activeStateAccount,archiveActiveAccount,switchDeviceToAccount,purgeAccountFromDevice,hasAcademicData,eraseAcademicDataFromDevice,discardAnonymousArchive,discardUnsavedDeviceProgress,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/accountDeviceStorage";
 import {settleDeviceForAccount} from "../lib/signInDevice";
+import {migrateSubjectXp,subjectXp,XP_SUBJECT_IDS} from "../lib/subjectXp";
+import {SECONDARY_EXAM_SUBJECTS} from "../data/subjects";
 import {screenAfterSignIn} from "../lib/subjectWorkspace";
 import {detectUnsavedWork,logoutPlan,logoutPromptCopy} from "../lib/logoutPlan";
 import {enabledSocialProviders,markSocialSignInPending,SOCIAL_PENDING_KEY} from "../lib/socialSignIn";
@@ -38,15 +40,26 @@ function profileSummary(state){
   return `${year} · ${areas} ${areas===1?"área":"áreas"} da matéria`;
 }
 
+function subjectLabel(subjectId){
+  const subject=SECONDARY_EXAM_SUBJECTS.find(row=>row.id===subjectId);
+  return subject?.shortName||subject?.name||subjectId;
+}
+
+// XP por disciplina, nunca somado (decisão do product owner, 2026-12-13).
+function xpBySubjectSummary(state){
+  const migrated=migrateSubjectXp(state);
+  const rows=XP_SUBJECT_IDS.map(id=>[id,subjectXp(migrated,id)]).filter(([,xp])=>xp>0);
+  return rows.length?rows.map(([id,xp])=>`${subjectLabel(id)} ${xp} XP`).join(" · "):"0 XP";
+}
+
 // Resumo curto de uma versão do progresso, para o aluno comparar antes de escolher.
 function versionSummary(state){
   if(!state)return "—";
   let index=null;
   try{index=prepIndex(state)}catch{}
-  const xp=Number(state.xp)||0;
   const sessions=(state.missionHistory||[]).length+(state.examHistory||[]).length
     +Object.values(state.subjectProgress||{}).reduce((n,row)=>n+((row?.sessions||[]).length),0);
-  return [`${xp} XP`,index===null?null:`índice ${index}`,`${sessions} ${sessions===1?"sessão":"sessões"}`].filter(Boolean).join(" · ");
+  return [xpBySubjectSummary(state),index===null?null:`índice ${index}`,`${sessions} ${sessions===1?"sessão":"sessões"}`].filter(Boolean).join(" · ");
 }
 
 export function AccountCloud({s,setS,go,gate=false}){
@@ -657,7 +670,7 @@ export function AccountCloud({s,setS,go,gate=false}){
       </div>}
 
       <div className="cloudProgressCard cloudSummaryRow" role="group" aria-label="Resumo do progresso">
-        <div><b>{s.xp}</b><span>XP</span></div>
+        <div><b>{subjectXp(s,s.activeSubjectId||"math-a")}</b><span>XP em {subjectLabel(s.activeSubjectId||"math-a")}</span></div>
         <div><b>{localIndex??"—"}<small>/100</small></b><span>Preparação</span></div>
         <div><b>{measuredThemes(s).length}<small>/{academicScopeThemes(s.profile).length}</small></b><span>Áreas com evidência</span></div>
       </div>

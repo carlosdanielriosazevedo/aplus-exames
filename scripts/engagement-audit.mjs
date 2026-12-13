@@ -74,6 +74,21 @@ d=recordStudyActivity(d,{
 });
 assert.equal(engagementSummary(d,at(2026,8,20)).dailyGoalComplete,true);
 
+// XP por disciplina, nunca somado (decisão do product owner, 2026-12-13):
+// 40 XP de treino em Matemática A e 40 em Português no mesmo dia não somam 80
+// nem completam o objetivo diário de 60 XP.
+let x={xp:0,streak:0,engagement:emptyEngagement()};
+x=recordStudyActivity(x,{kind:"training",subjectId:"math-a",xpEarned:40,sessionId:"m-train",at:at(2026,9,1,10)});
+x=recordStudyActivity(x,{kind:"training",subjectId:"portuguese",xpEarned:40,sessionId:"p-train",at:at(2026,9,1,11)});
+assert.equal(engagementSummary(x,at(2026,9,1,12),"math-a").xpToday,40);
+assert.equal(engagementSummary(x,at(2026,9,1,12),"portuguese").xpToday,40);
+assert.equal(engagementSummary(x,at(2026,9,1,12),"portuguese").xpRemaining,20);
+assert.equal(engagementSummary(x,at(2026,9,1,12),"math-a").dailyGoalComplete,false,"XP de disciplinas diferentes não se soma para o objetivo diário.");
+assert.equal(x.engagement.days[localDayKey(at(2026,9,1))].xp,undefined,"O dia não guarda um total de XP somado entre disciplinas.");
+x=recordStudyActivity(x,{kind:"training",subjectId:"portuguese",xpEarned:20,sessionId:"p-train-2",at:at(2026,9,1,13)});
+assert.equal(engagementSummary(x,at(2026,9,1,14),"portuguese").dailyGoalComplete,true,"60 XP numa só disciplina completam o objetivo.");
+assert.equal(engagementSummary(x,at(2026,9,1,14),"math-a").xpToday,40);
+
 // Calendar day helper is robust to time within a day.
 assert.equal(localDayKey(at(2026,8,20,1)),localDayKey(at(2026,8,20,23)));
 assert.equal(dayGap("2026-08-20","2026-08-21"),1);
@@ -85,4 +100,4 @@ assert.equal(migrated.streak,0);
 assert.equal(migrated.engagement.legacyMissionStreak,9);
 assert.equal(migrated.engagementModelVersion,1);
 
-console.log("✓ engagement: daily streak, XP goal, mission goal, idempotency, reset and legacy migration validated");
+console.log("✓ engagement: daily streak, per-subject XP goal (never summed), mission goal, idempotency, reset and legacy migration validated");

@@ -185,7 +185,8 @@ const activityAt=at(2026,8,25,14),activity={kind:"mission",sessionId:"mission-id
 let activityState={engagement:emptyEngagement(),competition:null,streak:0};
 activityState=recordStudyActivity(activityState,activity);activityState=recordStudyActivity(activityState,activity);
 const activityDay=activityState.engagement.days[localDayKey(activityAt)];
-assert.equal(activityDay.xp,75);assert.equal(activityDay.activities.mission,1);assert.equal(activityState.engagement.streak,1);
+// XP do dia por disciplina, nunca somado (2026-12-13); uma Missão sem etiqueta é de Matemática A.
+assert.equal(activityDay.xpBySubject["math-a"],75);assert.equal(activityDay.xp,undefined);assert.equal(activityDay.activities.mission,1);assert.equal(activityState.engagement.streak,1);
 activityState=recordCompetitiveActivity(activityState,{kind:"mission",sessionId:"mission-idempotent",total:3,at:activityAt});
 activityState=recordCompetitiveActivity(activityState,{kind:"mission",sessionId:"mission-idempotent",total:3,at:activityAt});
 const competition=normalizeCompetition(activityState),week=Object.values(competition.weeks)[0];

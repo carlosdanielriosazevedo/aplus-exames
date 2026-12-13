@@ -1,7 +1,7 @@
 import {CLOUD_SUBJECT_SETTING_KEYS,CLOUD_SUBJECT_SETTINGS_LIMITS} from "./cloudSubjectSettings.js";
 // Shared structural contract. No coercion, mutation, defaulting or truncation.
 export const CLOUD_FIELDS=new Set([
-  "schema","goal","profile","scores","xp","streak","engagement","engagementModelVersion",
+  "schema","goal","profile","scores","xp","xpBySubject","streak","engagement","engagementModelVersion",
   "competition","competitionModelVersion","dailyMission","dailyMissionModelVersion",
   "diagnosticDone","diagnosticAnswers","missionHistory","freeTrainingSignals","examHistory",
   "lastMission","lastExam","betaParticipant","learningHypotheses","subjectProgress",
@@ -77,7 +77,7 @@ const profile=fields({schoolYear:nullable(text),year:x=>text(x)||integer(x),scho
   taughtSubtopicIds:strings,optionalTopics:strings,recentGrade:x=>x===null||number(x)||text(x)});
 const engagement=fields({version:version(1),dailyGoalXp:count,streak:integer,longestStreak:integer,
   activeDays:integer,goalDays:integer,lastActiveDay:nullable(text),
-  days:dictionary(fields({xp:count,activities:numericMap,activityIds:strings,firstAt:stamp,lastAt:stamp,goalComplete:boolean}))});
+  days:dictionary(fields({xp:count,xpBySubject:numericMap,activities:numericMap,activityIds:strings,firstAt:stamp,lastAt:stamp,goalComplete:boolean}))});
 const competition=fields({version:version(1),division:text,highestDivision:text,divisions:dictionary(fields({division:text,highestDivision:text})),
   profile:fields({nickname:nullable(text),region:nullable(text),school:nullable(text),schoolId:nullable(text),schoolOptIn:boolean,districtOptIn:boolean}),history:rows,
   weeks:dictionary(fields({activities:rows,activityIds:strings,xp:count}))});
@@ -102,7 +102,8 @@ const subjectSettingRow=x=>object(x)&&Object.keys(x).every(key=>SUBJECT_SETTING_
 const subjectSettings=x=>dictionary(subjectSettingRow)(x)&&Object.keys(x).length<=SL.subjects&&Object.keys(x).every(id=>id.length<=SL.subjectId);
 const archive=x=>fields({version:v=>v===1,entries:rows})(x)&&x.version===1&&Array.isArray(x.entries);
 const root={cloudRecoveryArchive:archive,goal:x=>count(x)&&x<=20,profile:nullable(profile),scores:dictionary(score),
-  xp:integer,streak:integer,diagnosticDone:boolean,diagnosticAnswers:integer,
+  xp:integer,xpBySubject:x=>numericMap(x)&&Object.keys(x).length<=12&&Object.keys(x).every(id=>id.length<=60)&&Object.values(x).every(Number.isInteger),
+  streak:integer,diagnosticDone:boolean,diagnosticAnswers:integer,
   missionHistory:rows,examHistory:rows,freeTrainingSignals:rows,learningHypotheses:list(hypothesis),
   lastMission:nullable(row),lastExam:nullable(row),betaParticipant:nullable(fields({code:nullable(text),cohort:nullable(text),joinedAt:stamp})),
   subjectProgress:dictionary(progress),engagement:nullable(engagement),competition:nullable(competition),dailyMission:nullable(daily),

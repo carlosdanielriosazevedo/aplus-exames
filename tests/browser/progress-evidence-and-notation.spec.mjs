@@ -35,7 +35,7 @@ function legacyPhysicsChemistryState(){
       "fqa-concepts":{domainId:"f10-energy",label:"Conhecimento científico",attempts:4,correct:4,deterministicAttempts:4},
       "fqa-problems":{domainId:"f10-energy",label:"Resolução de problemas",attempts:2,correct:2,deterministicAttempts:2},
       "fqa-data":{domainId:"q10-elements",label:"Interpretação de dados",attempts:1,correct:0,deterministicAttempts:1},
-      // Respostas abertas com critérios assinalados pelo aluno: não entram na percentagem.
+      // Respostas abertas com critérios marcados pela correção automática: não entram na percentagem.
       "fqa-communication":{domainId:"q10-elements",label:"Comunicação científica",attempts:6,correct:0,deterministicAttempts:0,rubricReviews:6,rubricObserved:18,rubricNeedsReview:2}
     }
   });
@@ -66,12 +66,13 @@ test("FQ A · cada área tem a sua evidência e só mostra índice com 5 respost
   const cards=page.locator(".fqaCompetencyGrid article");
   // Conhecimento científico = conceitos (4/4) + dados (0/1): (4+2)/(5+4) = 67.
   await expect(cards.filter({hasText:"Conhecimento científico"}).locator("strong")).toHaveText("67%");
-  // Comunicação: 18 critérios assinalados, nenhuma resposta objetiva → sem percentagem.
+  // Comunicação (opção c): nunca mostra percentagem, só contagens.
   const communication=cards.filter({hasText:"Comunicação científica"});
-  await expect(communication.locator("strong")).toHaveText("—");
-  await expect(communication).toContainText("A recolher dados · 0 de 5 respostas");
-  await expect(communication.locator(".fqaSelfAssessed")).toContainText("18 critérios que assinalaste como cumpridos · 2 a rever");
-  await expect(cards.filter({hasText:"Conhecimento científico"}).locator(".fqaSelfAssessed")).toHaveCount(0);
+  await expect(communication.locator("strong")).toHaveCount(0);
+  await expect(communication.locator(".bar")).toHaveCount(0);
+  await expect(communication).toContainText("Sem percentagem");
+  await expect(communication.locator(".fqaOpenEvidence")).toContainText("18 critérios encontrados · 2 parciais ou em falta");
+  await expect(cards.filter({hasText:"Conhecimento científico"}).locator(".fqaOpenEvidence")).toHaveCount(0);
   await page.screenshot({path:"test-results/progress-fqa-360.png",fullPage:true});
 });
 

@@ -1177,8 +1177,9 @@ button,input,select,textarea{max-width:100%}
 .fqaCompetencyGrid article strong{font-size:20px}
 .fqaCompetencyGrid article .bar{grid-column:1/-1}
 .fqaCompetencyGrid article footer{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;color:#667085;font-size:12px}
-.fqaCompetencyGrid article .fqaSelfAssessed{grid-column:1/-1;display:grid;gap:2px;margin:0;padding:8px 10px;border-radius:10px;background:#f6f7f9;color:#667085;font-size:12px;line-height:1.4}
-.fqaCompetencyGrid article .fqaSelfAssessed b{color:#475467;font-weight:600}
+.fqaCompetencyGrid article .countsOnlyNote{grid-column:1/-1}
+.fqaCompetencyGrid article .fqaOpenEvidence{grid-column:1/-1;display:grid;gap:2px;margin:0;padding:8px 10px;border-radius:10px;background:#f6f7f9;color:#667085;font-size:12px;line-height:1.4}
+.fqaCompetencyGrid article .fqaOpenEvidence b{color:#475467;font-weight:600}
 @media(max-width:820px){
   .fqaRubricCriterionTop,.fqaRubricHead,.fqaCompetencyProgressHead{display:grid}
   .fqaRubricCriterion li{grid-template-columns:1fr}
@@ -1545,6 +1546,10 @@ button,input,select,textarea{max-width:100%}
 .parentWeeklyGrid small{font-size:12px;font-weight:900;letter-spacing:.07em;color:#9299a8}
 .parentWeeklyGrid b{font-size:20px;color:#17213a;margin-top:3px}
 .parentWeeklyGrid span{font-size:12px;color:#7a8497;margin-top:2px}
+.parentWeeklyGrid .parentXpBySubject ul{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:3px}
+.parentWeeklyGrid .parentXpBySubject li{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.parentWeeklyGrid .parentXpBySubject i{font-style:normal;font-size:13px;color:#4b5568;min-width:0;overflow-wrap:anywhere}
+.parentWeeklyGrid .parentXpBySubject li b{font-size:15px;margin:0;white-space:nowrap}
 
 .parentDashboardSection{margin:14px 0;padding:17px;border:1px solid #e4e7ed;border-radius:15px;background:#fff}
 .parentSectionHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
@@ -1609,7 +1614,6 @@ button,input,select,textarea{max-width:100%}
 .parentTrendBarTrack>span{display:block;width:56%;min-height:8px;border-radius:8px 8px 0 0;background:#7052f5}
 .parentTrendWeek b{font-size:12px;color:#18223a}
 .parentTrendWeek small{font-size:12px;color:#7d8798;white-space:nowrap}
-.parentTrendWeek em{font-size:12px;color:#9a93b8;font-style:normal}
 .parentTrendNote{margin:12px 0 0;font-size:12px;line-height:1.5;color:#7c8597}
 .parentAssessmentList{display:grid;gap:8px}
 .parentAssessmentList>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 12px;border:1px solid #e8ebf0;border-radius:11px;background:#fafbfc}

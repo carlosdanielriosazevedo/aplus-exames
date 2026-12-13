@@ -259,6 +259,9 @@ describe("Exame Completo de Matemática A · classificação e registo",()=>{
     expect(next.lastFullExam.score20).toBe(20);
     expect(next.examHistory).toHaveLength(2);
     expect(next.xp).toBe(10+effortXp("full_exam",{total:rows.length,answered:rows.length}));
+    // XP por disciplina (2026-12-13): o Exame Completo de Matemática A credita só Matemática A.
+    expect(next.xpBySubject["math-a"]).toBe(10+effortXp("full_exam",{total:rows.length,answered:rows.length}));
+    expect(next.xpBySubject.portuguese).toBeUndefined();
     expect(effortXp("full_exam",{total:18,answered:9})).toBe(60);
     const touched=new Set(rows.map(row=>row.themeId));
     for(const themeId of touched)expect(next.scores[themeId].evidence.length).toBeGreaterThan(0);

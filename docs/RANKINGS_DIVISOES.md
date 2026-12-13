@@ -32,19 +32,22 @@ disciplinas diferentes **não se soma**.
 - os campos públicos do ranking (`publicRankingFields`) passam a ser por disciplina:
   `subjects:{[subjectId]:{division,weeklyXp}}`.
 
-O XP total da conta (`state.xp`, mostrado em Conta) continua a ser um histórico
-pessoal de esforço e não entra em nenhuma competição.
+O XP acumulado também é por disciplina (`state.xpBySubject`, decisão de
+2026-12-13): a Conta mostra o XP da disciplina ativa e nenhum ecrã mostra um total.
+O campo antigo `state.xp` fica só como contador técnico (compatibilidade com cópias
+antigas) e nunca é mostrado. O XP acumulado não entra em nenhuma competição.
 
 **Antes de ligar o ranking real:** as tabelas `ranking_*` em `db/schema.sql` não têm
 coluna de disciplina. Têm de ganhar `subject_id` (e as ligas e o histórico têm de ser
 por disciplina) antes de `NEXT_PUBLIC_APPROVA_RANKING=1` em produção. Ainda não há
 migração.
 
-## XP total vs XP competitivo
+## XP acumulado vs XP competitivo
 
-**XP total**
-- acumula ao longo da vida da conta;
-- serve como histórico/gamificação pessoal.
+**XP acumulado (por disciplina)**
+- acumula ao longo da vida da conta, separado por disciplina;
+- serve como histórico/gamificação pessoal;
+- nunca se soma entre disciplinas.
 
 **XP competitivo**
 - reinicia todas as segundas-feiras;

@@ -221,14 +221,21 @@ describe("ecrãs de Progresso de Português e FQ A",()=>{
     const source=read("PhysicsChemistrySubject.js");
     expect(source).toMatch(/const objective=deterministic\+structuredScored;/u);
     expect(source).toMatch(/const positive=correct\+structuredEarned;/u);
-    expect(source).toMatch(/percent:areaEvidencePercent\(\{positive,signals:objective,answers:objective\}\)/u);
+    expect(source).toMatch(/:areaEvidencePercent\(\{positive,signals:objective,answers:objective\}\)/u);
     // Os critérios assinalados nas respostas abertas não entram no numerador nem no denominador.
     expect(source).not.toMatch(/structuredEarned\+observed/u);
     expect(source).not.toMatch(/structuredScored\+observed/u);
     expect(source).not.toMatch(/Combina respostas objetivas com evidência que tu próprio assinalaste/u);
-    // Continuam visíveis, à parte.
-    expect(source).toMatch(/Respostas abertas · não entram na percentagem/u);
-    expect(source).toMatch(/critérios que assinalaste como cumpridos/u);
+    // Continuam visíveis, à parte, com o nome certo: quem os marca é a correção automática.
+    expect(source).toMatch(/Respostas abertas · correção automática provisória/u);
+    expect(source).toMatch(/critérios encontrados · \{row\.needsReview\} parciais ou em falta/u);
+    expect(source).not.toMatch(/critérios que assinalaste/u);
+  });
+  it("FQ A: Comunicação científica só mostra contagens (opção c, 2026-12-13)",()=>{
+    const source=read("PhysicsChemistrySubject.js");
+    expect(source).toMatch(/label:"Comunicação científica",competencies:\["fqa-communication"\],note:"[^"]+",countsOnly:true\}/u);
+    expect(source).toMatch(/percent:dimension\.countsOnly\?null:areaEvidencePercent/u);
+    expect(source).toMatch(/Sem percentagem: esta competência vê-se sobretudo nas respostas abertas/u);
   });
   it("o índice global não aparece quando nenhuma área tem 5 respostas, mesmo com 5 no total",()=>{
     // 5 respostas espalhadas por 5 áreas: cada linha está a recolher dados, logo o índice também.

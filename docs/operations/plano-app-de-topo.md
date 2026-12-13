@@ -84,10 +84,13 @@ testes. As partes difíceis reais são outras:
     (certas+2)/(respostas+4). 5 certas em 5 dão 78, não 100. O índice global é a média das áreas elegíveis, pesada
     pelas respostas, e fica entre a área mais baixa e a mais alta. Matemática A não muda.
   - *Cartões de competências de FQ A:* a percentagem usa só respostas objetivas e problemas por etapas. Os critérios
-    assinalados nas respostas abertas aparecem à parte. Consequência: «Comunicação científica» tem só 3 perguntas
-    objetivas no banco e vai mostrar «A recolher dados» quase sempre.
+    que a correção automática marcou nas respostas abertas aparecem à parte. «Comunicação científica» tem só 3
+    perguntas objetivas no banco: por decisão do product owner (opção c), não mostra percentagem, só contagens.
   - *Competição por disciplina:* o XP competitivo de disciplinas diferentes não se soma; cada disciplina tem a sua
     liga e a sua divisão (`docs/RANKINGS_DIVISOES.md`).
+  - *XP por disciplina, nunca somado:* também o XP acumulado e o XP do dia são por disciplina. A Conta mostra o XP
+    da disciplina ativa, a área dos pais o XP de cada disciplina, e o objetivo diário de 60 XP conta numa só
+    disciplina. A sequência continua a ser uma só.
 
 ### Fase 1 — Base sem rede e rapidez (~1 semana). Serve o site e a app atual; nada se perde na Fase 2.
 1. **Dividir o conteúdo por disciplina:** carregar só a disciplina aberta. Medir o antes e o depois com
