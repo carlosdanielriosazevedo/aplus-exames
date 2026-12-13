@@ -1,6 +1,6 @@
 import {canonicalSubjectId} from "./subjectWorkspace.js";
 import {OPTION_ORDER_VERSION,legacyOptionIndex} from "./optionOrder.js";
-import {localDayKey,missionCompletedToday,recordStudyActivity} from "./engagement.js";
+import {localDayKey,subjectMissionCompletedToday,recordStudyActivity} from "./engagement.js";
 import {recordCompetitiveActivity,effortXp} from "./competition.js";
 
 const MODEL_VERSION=4;
@@ -294,9 +294,10 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
   const competence={...progress.competence};
   const domainEvidence=progress.domainEvidence?{...progress.domainEvidence}:typeof itemById==="function"?rebuildDomainEvidence(state,subjectId,itemById):null;
   let errorPatterns=normalizeErrorPatterns(progress.errorPatterns);
-  // Só uma Missão principal por dia: uma segunda conclusão conta como treino,
-  // também para a evidência académica (não só para o XP).
-  const repeatedMissionToday=kind==="mission"&&missionCompletedToday(state,completedAt);
+  // Uma Missão principal por disciplina por dia (decisão de 2026-12-13): uma segunda
+  // conclusão nesta disciplina conta como treino, também para a evidência académica.
+  // A Missão de outra disciplina não interfere.
+  const repeatedMissionToday=kind==="mission"&&subjectMissionCompletedToday(state,subjectId,completedAt);
   const recordsAcademicEvidence=kind!=="training"&&!repeatedMissionToday;
   // Regra do produto: a mesma pergunta (ou uma variante quase idêntica) não conta
   // como evidência independente. Cada repetição vale metade da anterior.
@@ -347,10 +348,11 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
       lastAnsweredAt:completedAt
     };
   });
-  const session={sessionId:completionId,kind,label,domain,itemIds:items.map(item=>item.id),results:results.map(compactResult),completedAt};
+  // academicEvidence regista se a sessão contou como evidência, para que uma reconstrução
+  // futura (rebuildDomainEvidence) siga exatamente a regra em vigor quando ela aconteceu.
+  const session={sessionId:completionId,kind,label,domain,itemIds:items.map(item=>item.id),results:results.map(compactResult),completedAt,academicEvidence:recordsAcademicEvidence};
   let completed=putProgress(state,subjectId,{...progress,evidenceExposures:pruneExposures(exposures),completedSessionIds:[...new Set([...(progress.completedSessionIds||[]),...progress.sessions.map(row=>row.sessionId).filter(Boolean),...(completionId?[completionId]:[])])],diagnosticDone:progress.diagnosticDone||kind==="diagnostic",diagnosticCompletedAt:kind==="diagnostic"?completedAt:progress.diagnosticCompletedAt,sessions:[...progress.sessions,session].slice(-MAX_SESSIONS),missionHistory:kind==="mission"?[...progress.missionHistory,session].slice(-MAX_SESSIONS):progress.missionHistory,competence,...(domainEvidence?{domainEvidence}:{}),errorPatterns,errorMemoryVersion:1,lastPosition:null,lastActivityAt:completedAt});
-  const alreadyCompletedMission=kind==="mission"&&missionCompletedToday(state,completedAt);
-  const activityKind=alreadyCompletedMission?"training":kind;
+  const activityKind=repeatedMissionToday?"training":kind;
   const xpEarned=subjectSessionXp(activityKind,results,items.length);
   const answered=results.filter(result=>result&&result.status!=="unanswered").length;
   completed={...completed,xp:(Number(completed.xp)||0)+xpEarned};
@@ -360,8 +362,9 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
 }
 
 
-// Para cada dia, a primeira Missão concluída em qualquer disciplina: só essa conta como
-// evidência (as seguintes contam como treino, ver recordSubjectSession).
+// Regra anterior a 2026-12-13 (uma Missão principal por dia em toda a app): para cada dia,
+// a primeira Missão concluída em qualquer disciplina. Só serve para sessões antigas, que não
+// têm academicEvidence; as novas dizem se contaram.
 function firstMissionCompletionByDay(state){
   const firsts=new Map();
   const note=(at,sessionId)=>{
@@ -376,8 +379,8 @@ function firstMissionCompletionByDay(state){
 }
 
 // Reconstrói a evidência por domínio a partir das sessões guardadas (as últimas 100 da
-// disciplina), com as mesmas regras de recordSubjectSession. Usada uma vez, para o progresso
-// anterior a 2026-12-12; a partir daí a evidência é registada em cada sessão.
+// disciplina), com as regras em vigor quando cada sessão aconteceu. Usada uma vez, para o
+// progresso anterior a 2026-12-12; a partir daí a evidência é registada em cada sessão.
 export function rebuildDomainEvidence(state,subjectId,itemById){
   const progress=subjectProgressFor(state,subjectId);
   const firstMissions=firstMissionCompletionByDay(state);
@@ -385,8 +388,10 @@ export function rebuildDomainEvidence(state,subjectId,itemById){
   const exposures={};
   const sessions=[...progress.sessions].filter(row=>Number.isFinite(row?.completedAt)).sort((a,b)=>a.completedAt-b.completedAt);
   for(const session of sessions){
-    if(session.kind==="training")continue;
-    if(session.kind==="mission"){
+    if(typeof session.academicEvidence==="boolean"){
+      if(!session.academicEvidence)continue;
+    }else if(session.kind==="training")continue;
+    else if(session.kind==="mission"){
       const first=firstMissions.get(localDayKey(session.completedAt));
       if(first&&(first.at<session.completedAt||(first.at===session.completedAt&&first.sessionId&&session.sessionId&&first.sessionId!==session.sessionId)))continue;
     }

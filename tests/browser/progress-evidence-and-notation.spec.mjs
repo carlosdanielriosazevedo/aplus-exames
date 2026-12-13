@@ -55,7 +55,7 @@ test("FQ A · cada área tem a sua evidência e só mostra índice com 5 respost
   await expect(rows.filter({hasText:"Energia"})).toContainText("2 de 5 respostas");
   await expect(rows.filter({hasText:"Elementos Químicos"}).locator("b")).toHaveText("80");
   await expect(rows.filter({hasText:"Mecânica"})).toContainText("0 de 5 respostas");
-  // Índice: só a competência com 5 respostas (Conhecimento científico: 4 certas em 5).
+  // Índice: só as áreas com 5 respostas (Elementos Químicos: 4 certas em 5).
   await expect(page.locator(".progressHero>div>b")).toContainText("80");
   await page.screenshot({path:"test-results/progress-fqa-360.png",fullPage:true});
 });

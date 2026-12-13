@@ -92,7 +92,7 @@ import {
 } from "./lib/friendsBeta";
 import {
   emptyEngagement,recordStudyActivity,engagementSummary,migrateEngagement,
-  missionCompletedToday,todayMissionRecord
+  subjectMissionCompletedToday,todayMissionRecord
 } from "./lib/engagement";
 import {
   emptyDailyMission,ensureDailyMissionAssignment,missionPlanForToday,
@@ -1173,7 +1173,7 @@ function DailyMissionModal({s,plan,mode="new",onStart,onDismiss}){
       <div className="dailyMissionActions">
         <button className="dailyMissionStart" onClick={onStart}>{mode==="resume"?"Continuar Missão →":"Começar Missão →"}</button>
         <button className="dailyMissionLater" onClick={onDismiss}>Agora não · ver a Home</button>
-        <small className="dailyMissionFoot">Existe apenas uma Missão principal por dia. Depois podes continuar com Treino Livre ou Exames.</small>
+        <small className="dailyMissionFoot">Existe uma Missão principal por dia em cada disciplina. Depois podes continuar com Treino Livre ou Exames.</small>
       </div>
     </section>
   </div>;
@@ -1205,7 +1205,7 @@ function FirstUseTour({onComplete,onSkip,steps=FIRST_USE_TOUR_STEPS,ariaLabel="C
 
 
 function Home({s,setS,go,reset,resumeExam}){
-  const missionDone=missionCompletedToday(s);
+  const missionDone=subjectMissionCompletedToday(s,"math-a");
   const completedMission=todayMissionRecord(s);
   const devView=typeof window!=="undefined" && new URLSearchParams(window.location.search).get("dev")==="1";
   const computedPlan=dailyMissionPlan(s);
@@ -1417,7 +1417,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     });
   },[plan,current,sel,fb,usedIds,usedSignatures,targetItems,targetCount,totalCount,pendingError,detour,estimatedSeconds]);
 
-  if(missionCompletedToday(s) && !draft){
+  if(subjectMissionCompletedToday(s,"math-a") && !draft){
     return <Shell><Back go={go}/><div className="centered"><div className="check">✓</div><p className="eyebrow">MISSÃO DE HOJE CONCLUÍDA</p>
       <h1>Volta amanhã para uma nova Missão.</h1><p className="muted">Hoje podes continuar com Treino Livre ou Exames. O que fizeres será tido em conta quando o motor preparar a próxima Missão.</p></div>
       <button className="primary" onClick={()=>go("train")}>Treino Livre</button><button className="secondary" onClick={()=>go("exams")}>Exames</button></Shell>;

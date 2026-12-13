@@ -3,7 +3,7 @@ import {
   advanceSubjectSession,beginSubjectSession,migrateSubjectProgress,
   recordSubjectSession,resetSubjectProgress,subjectProgressFor
 } from "../app/lib/subjectProgress.js";
-import {engagementSummary,missionCompletedToday} from "../app/lib/engagement.js";
+import {engagementSummary,subjectMissionCompletedToday} from "../app/lib/engagement.js";
 import {weeklyCompetitiveXp} from "../app/lib/competition.js";
 
 const mathScores={functions:{mastery:.72}};
@@ -65,7 +65,9 @@ state=recordSubjectSession(state,{subjectId:"portuguese",kind:"mission",label:"M
 const afterMission=structuredClone(state);
 state=recordSubjectSession(state,{subjectId:"portuguese",kind:"mission",label:"Missão recomendada",items:missionItems,results:missionResults,sessionId:"pt-mission-session",completedAt:missionAt});
 assert.deepEqual(state,afterMission,"Repetir a conclusão com o mesmo sessionId não pode duplicar histórico, XP ou evidência.");
-assert.equal(missionCompletedToday(state,missionAt),true,"Uma Missão de Português deve fechar a Missão diária global.");
+assert.equal(subjectMissionCompletedToday(state,"portuguese",missionAt),true,"Uma Missão de Português deve fechar a Missão de hoje de Português.");
+assert.equal(subjectMissionCompletedToday(state,"math-a",missionAt),false,"Uma Missão de Português não pode fechar a Missão de Matemática A.");
+assert.equal(subjectMissionCompletedToday(state,"physics-chemistry-a",missionAt),false,"Uma Missão de Português não pode fechar a Missão de FQ A.");
 assert.equal(engagementSummary(state,missionAt).streak,1,"Uma sessão de Português deve proteger a sequência diária.");
 assert.equal(weeklyCompetitiveXp(state,missionAt),50,"A primeira Missão diária de Português deve atribuir 50 XP competitivo.");
 assert.equal(state.xp,xpBeforeMission+175,"O XP pessoal da Missão deve refletir as sete interações, não o número de respostas certas.");
@@ -75,6 +77,18 @@ state=recordSubjectSession(state,{subjectId:"portuguese",kind:"mission",label:"M
 assert.equal(weeklyCompetitiveXp(state,missionAt),90,"Uma segunda conclusão no mesmo dia deve ser tratada como treino, não como outra Missão principal.");
 assert.equal(engagementSummary(state,missionAt).today.activities.mission,1,"Só pode existir uma atividade principal de Missão por dia.");
 assert.equal(engagementSummary(state,missionAt).today.activities.training,1,"A atividade adicional deve continuar a contar como estudo livre.");
+assert.equal(subjectProgressFor(state,"portuguese").sessions.at(-1).academicEvidence,false,"A segunda Missão de Português regista que não contou como evidência.");
+
+// Uma Missão principal por disciplina por dia (decisão de 2026-12-13): a de FQ A conta,
+// mesmo depois das de Português.
+const fqItems=Array.from({length:5},(_,index)=>({id:`fq-mission-${index}`,domain:"fqa-energia",competencyId:"fqa-concepts"}));
+const fqResults=fqItems.map(()=>({status:"final",final:true,correct:true,points:1,maxPoints:1,gradingMode:"deterministic"}));
+state=recordSubjectSession(state,{subjectId:"physics-chemistry-a",kind:"mission",label:"Missão recomendada",items:fqItems,results:fqResults,sessionId:"fq-mission-session",completedAt:missionAt+2000});
+assert.equal(subjectProgressFor(state,"physics-chemistry-a").competence["fqa-concepts"].attempts,5,"A primeira Missão de FQ A do dia conta como evidência, mesmo depois da de Português.");
+assert.equal(subjectProgressFor(state,"physics-chemistry-a").sessions.at(-1).academicEvidence,true);
+assert.equal(weeklyCompetitiveXp(state,missionAt,"physics-chemistry-a"),50,"A primeira Missão de FQ A do dia dá o XP competitivo de Missão.");
+assert.equal(engagementSummary(state,missionAt).today.activities.mission,2,"Português e FQ A contam, cada uma, a sua Missão principal.");
+assert.equal(subjectMissionCompletedToday(state,"math-a",missionAt),false,"As Missões das outras disciplinas não fecham a de Matemática A.");
 
 state={...state,subjectProgress:{...state.subjectProgress,"math-a":{subjectId:"math-a",sessions:[{id:"keep"}]}}};
 state=resetSubjectProgress(state,"portuguese");
@@ -85,4 +99,4 @@ assert.deepEqual(state.scores,mathScores);
 console.log("✓ progresso académico isolado por disciplina");
 console.log("✓ diagnóstico, competências, retoma e histórico de Português persistem sem texto livre");
 console.log("✓ reposição de Português preserva integralmente Matemática A");
-console.log("✓ XP, streak e ranking incluem Português com conclusão idempotente e uma única Missão diária");
+console.log("✓ XP, streak e ranking incluem Português com conclusão idempotente e uma Missão principal por disciplina por dia");

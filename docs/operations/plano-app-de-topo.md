@@ -75,6 +75,10 @@ testes. As partes difíceis reais são outras:
   editoriais ficam iguais).
 - Testes: `tests/unit/progressEvidence.test.mjs`, `tests/unit/scienceNotation.test.mjs` (contra o banco real) e
   `tests/browser/progress-evidence-and-notation.spec.mjs`.
+- **Decisões de 2026-12-13, depois da revisão da Fase 0:** uma Missão principal por disciplina por dia (antes, a primeira
+  Missão do dia, em qualquer disciplina, fazia das outras treino sem evidência); o índice global de FQ A passa a usar as
+  áreas das linhas. Cada sessão nova guarda `academicEvidence`, para que uma reconstrução siga a regra em vigor quando a
+  sessão aconteceu. Teste de browser: `tests/browser/mission-per-subject.spec.mjs`.
 
 ### Fase 1 — Base sem rede e rapidez (~1 semana). Serve o site e a app atual; nada se perde na Fase 2.
 1. **Dividir o conteúdo por disciplina:** carregar só a disciplina aberta. Medir o antes e o depois com
@@ -179,6 +183,8 @@ testes. As partes difíceis reais são outras:
 - **D2. Progresso:** sim. «A recolher dados» até pelo menos 5 respostas por área, em Português e FQ A.
 - **D3. Lembretes:** pedir autorização depois da primeira Missão concluída; hora escolhida pelo aluno, com 19:00 sugerido;
   1 por dia, só se a Missão não estiver feita.
+  *Por decidir antes da Fase 3:* desde 2026-12-13 há uma Missão por disciplina. O lembrete precisa de uma regra
+  nova (p. ex. só se nenhuma Missão do dia estiver feita, ou se faltar a de alguma disciplina escolhida).
 - **D4. Som e vibração:** som desligado por defeito, vibração ligada.
 - **D5. Animações do Apronso:** ainda sem decisão sobre quem as desenha. Nada avança nesta parte sem ordem.
 - **D6. Tempo de abertura:** sim, medido de forma anónima (só duração e plataforma, sem identificadores).
@@ -186,7 +192,8 @@ testes. As partes difíceis reais são outras:
 - **D8. Notificações remotas** (Firebase/APNs): não. Os lembretes locais chegam.
 
 ## 7. O que não muda
-- As regras do produto: XP, sequência e rankings medem esforço; uma Missão por dia, congelada; a sequência nunca sobe por
+- As regras do produto: XP, sequência e rankings medem esforço; uma Missão principal por disciplina por dia (decisão de
+  2026-12-13), congelada; a sequência nunca sobe por
   abrir a app nem por tocar num lembrete.
 - O ícone Android bloqueado e os seus ficheiros.
 - A privacidade: não se recolhe nada novo sem aprovação.

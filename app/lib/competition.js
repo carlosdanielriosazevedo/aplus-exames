@@ -155,12 +155,14 @@ export function competitiveAward(state,event={}){
   const day=localDayKey(event.at||Date.now());
 
   if(kind==="mission"){
-    const already=week.activities?.some(a=>a.kind==="mission"&&a.day===day);
+    // Uma Missão principal por disciplina por dia (decisão de 2026-12-13); os rankings são por disciplina.
+    const subjectId=eventSubjectId(event);
+    const already=week.activities?.some(a=>a.kind==="mission"&&a.day===day&&(a.subjectId||"math-a")===subjectId);
     return {
       raw:50,
       multiplier:already?0:1,
       awarded:already?0:50,
-      reason:already?"Só a primeira Missão do dia conta para o ranking.":"Missão diária concluída."
+      reason:already?"Só a primeira Missão do dia desta disciplina conta para o ranking.":"Missão diária concluída."
     };
   }
 

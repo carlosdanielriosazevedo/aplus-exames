@@ -18,7 +18,7 @@ import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistrySessionItemById} from "..
 import {buildAdaptivePhysicsChemistryMission,buildPhysicsChemistryDiagnostic,gradePhysicsChemistryResponse,physicsChemistryCoverage,physicsChemistryScope} from "../lib/physicsChemistryEngine";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectDomainEvidence,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
-import {missionCompletedToday} from "../lib/engagement";
+import {subjectMissionCompletedToday} from "../lib/engagement";
 import {loadPhysicsChemistryExamDraft,physicsChemistryDraftAgeLabel} from "../lib/physicsChemistryExamDraft";
 import {answerOptionState} from "../lib/feedbackCopy";
 import ScoreLossExplanation from "./ScoreLossExplanation";
@@ -91,10 +91,9 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const scopedCoverage=physicsChemistryCoverage(scopedItems);
   const onboardingStep=subjectOnboardingStep(s,SUBJECT_ID);
   const onboardingDoneScreen="home";
-  // A Missão do dia é global (uma por dia), mas o diagnóstico é de cada disciplina:
-  // enquanto o desta disciplina não estiver feito, ele é a ação dominante, mesmo que
-  // a Missão de hoje já tenha sido feita noutra disciplina.
-  const missionDone=missionCompletedToday(s)&&!!progress.diagnosticDone;
+  // Uma Missão principal por disciplina por dia: a de outra disciplina não fecha esta.
+  // Enquanto o diagnóstico desta disciplina não estiver feito, ele é a ação dominante.
+  const missionDone=subjectMissionCompletedToday(s,SUBJECT_ID)&&!!progress.diagnosticDone;
   // Missão feita e exame em pausa: retomá-lo passa a ser a ação principal da Home.
   const promotedExamDraft=missionDone&&!progress.lastPosition?(examDrafts[0]||null):null;
   useEffect(()=>{
@@ -401,7 +400,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     const rows=PHYSICS_CHEMISTRY_A_DOMAINS.map(domain=>{
       const attempts=domainEvidence[domain.id]?.deterministicAttempts||0;
       const correct=domainEvidence[domain.id]?.correct||0;
-      return {...domain,attempts,percent:areaEvidencePercent({positive:correct,signals:attempts})};
+      return {...domain,attempts,correct,percent:areaEvidencePercent({positive:correct,signals:attempts})};
     });
     const dimensions=[
       {id:"knowledge",label:"Conhecimento científico",competencies:["fqa-concepts","fqa-data"],note:"Inclui interpretação de dados, gráficos e modelos."},
@@ -423,8 +422,9 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       const positive=correct+structuredEarned+observed;
       return {...dimension,answers,totalSignals,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:areaEvidencePercent({positive,signals:totalSignals,answers})};
     });
-    // D2 (2026-12-12): o índice só usa as competências com pelo menos 5 respostas.
-    const overall=overallEvidencePercent(dimensions.map(row=>({positive:row.positive,signals:row.totalSignals,answers:row.answers})));
+    // D2 (2026-12-12) e decisão de 2026-12-13: o índice usa as mesmas áreas que o aluno vê
+    // nas linhas (só respostas objetivas), e só as que já têm pelo menos 5 respostas.
+    const overall=overallEvidencePercent(rows.map(row=>({positive:row.correct,signals:row.attempts})));
     return <Shell className="wideStudentShell progressPage">{sharedTop}<div className="sectionIntro progressIntro"><div className="mobileMainTitle"><p className="eyebrow">PROGRESSO</p><h1>Como estás a evoluir.</h1><Apronso className="mobileHeadingApronso" pose="progress" alt="Apronso acompanha o teu progresso"/></div></div>
       <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>{overall===null?COLLECTING_OVERALL_COPY:"Índice parcial"}</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,SUBJECT_ID)} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
       <div className="progressOverview">{rows.map(row=><div key={row.id} className={row.percent===null?"collecting":undefined}><span>{row.shortTitle}</span>{row.percent===null?<small>A recolher dados<em>{collectingEvidenceLabel(row.attempts)}</em></small>:<><div className="bar"><i style={{width:row.percent+"%"}}/></div><b>{row.percent}</b></>}</div>)}</div>

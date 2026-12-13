@@ -46,7 +46,7 @@ Object.assign(common,{
   currentResult:nullable(x=>resultRow(x)),results:list(x=>x===null||resultRow(x)),itemResults:list(x=>resultRow(x)),steps:rows,criteria:rows,observations:rows,
   changes:rows,questionIds:strings,before:x=>scoreSummary(x),after:x=>scoreSummary(x),
   rubricEvidence:rows,rubricObservationEvidence:rows,revisionHistory:rows,
-  final:boolean,requiresReview:boolean,rubricCompleted:boolean,markedForReview:strings,
+  final:boolean,requiresReview:boolean,rubricCompleted:boolean,academicEvidence:boolean,markedForReview:strings,
   correct:x=>boolean(x)||count(x),outcome:x=>text(x)||number(x),
   type:nullable(text),title:nullable(text),description:nullable(text),code:nullable(text),
   microcompetencyId:nullable(text),subtopicId:nullable(text),competencyId:nullable(text),

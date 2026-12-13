@@ -84,6 +84,14 @@ d=dailyMissionPromptDecision(completed,{plan:planB,at:at(2026,8,24,20)});
 assert.equal(d.show,false);
 assert.equal(d.reason,"mission_done");
 
+// The popup is the Math A Mission: a Mission done in another subject does not suppress it.
+const otherSubjectDone={
+  ...s,
+  subjectProgress:{portuguese:{subjectId:"portuguese",missionHistory:[{sessionId:"pt-m",kind:"mission",completedAt:at(2026,8,24,9)}]}}
+};
+d=dailyMissionPromptDecision(otherSubjectDone,{plan:planB,at:at(2026,8,24,20)});
+assert.notEqual(d.reason,"mission_done");
+
 // Before diagnostic there is no daily Mission popup.
 d=dailyMissionPromptDecision({...s,diagnosticDone:false},{plan:planB,at:at(2026,8,25)});
 assert.equal(d.show,false);

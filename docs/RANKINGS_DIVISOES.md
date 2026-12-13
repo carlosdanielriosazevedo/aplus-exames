@@ -52,11 +52,13 @@ Trocar para uma competência diferente volta a permitir valor completo.
 Isto não impede um aluno de continuar a treinar. Apenas reduz a vantagem competitiva
 de repetir infinitamente o caminho mais fácil.
 
-## Uma Missão por dia
+## Uma Missão por disciplina por dia
 
-A v4.6 torna esta regra explícita e técnica:
-- só existe uma Missão principal por dia;
-- depois de concluída, a Home mostra “Missão de hoje concluída”;
+A v4.6 tornou explícita a regra de uma Missão por dia. Desde 2026-12-13 (decisão do
+product owner) a regra é **uma Missão principal por disciplina por dia**:
+- cada disciplina tem a sua Missão principal do dia; a de uma não fecha a de outra;
+- só a primeira Missão do dia de cada disciplina dá XP competitivo de Missão (os rankings são por disciplina);
+- depois de concluída, a Home dessa disciplina mostra “Missão de hoje concluída”;
 - uma segunda abertura direta da área de Missão fica bloqueada;
 - o aluno pode continuar em Treino Livre ou Mini-exames;
 - tudo o que fizer depois pode influenciar a Missão do dia seguinte.

@@ -149,12 +149,15 @@ export function effectiveStreak(state,now=Date.now()){
 }
 
 
-export function missionCompletedToday(state,now=Date.now()){
+export const MATH_SUBJECT_ID="math-a";
+
+// Uma Missão principal por disciplina por dia (decisão do product owner, 2026-12-13).
+// A Missão de uma disciplina nunca fecha a de outra. Matemática A guarda as Missões em
+// state.missionHistory (campo `at`); as outras disciplinas no seu progresso (`completedAt`).
+export function subjectMissionCompletedToday(state,subjectId,now=Date.now()){
   const today=localDayKey(now);
-  const historyHit=(state?.missionHistory||[]).some(m=>localDayKey(m?.at||0)===today);
-  if(historyHit)return true;
-  const e=normalizeEngagement(state);
-  return (e.days?.[today]?.activities?.mission||0)>0;
+  if(subjectId===MATH_SUBJECT_ID)return (state?.missionHistory||[]).some(m=>localDayKey(m?.at||0)===today);
+  return (state?.subjectProgress?.[subjectId]?.missionHistory||[]).some(row=>localDayKey(row?.completedAt||0)===today);
 }
 
 export function todayMissionRecord(state,now=Date.now()){

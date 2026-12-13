@@ -36,7 +36,7 @@ assert.ok(page.includes("RITMO DIÁRIO"),"Cartão de engagement diário desapare
 assert.ok(!page.includes("streak:Math.max(1,finalState.streak+1)"),"Streak voltou a incrementar por Missão em vez de por dia.");
 assert.ok(page.includes("COMPETIÇÃO SEMANAL"),"Área de rankings desapareceu.");
 assert.ok(page.includes("MISSÃO DE HOJE CONCLUÍDA"),"Regra visual de uma Missão por dia desapareceu.");
-assert.ok(page.includes("missionCompletedToday(s)"),"Guard técnico de uma Missão por dia desapareceu.");
+assert.ok(page.includes('subjectMissionCompletedToday(s,"math-a")'),"Guard técnico de uma Missão principal por dia (Matemática A) desapareceu.");
 assert.ok(page.includes("Nunca entram no ranking: Domínio"),"Barreira de privacidade académica do ranking desapareceu.");
 assert.ok(page.includes("A TUA MISSÃO DE HOJE"),"Modal automático da Missão de Hoje desapareceu.");
 assert.ok(page.includes("dailyMissionPromptDecision"),"Lógica automática da Missão de Hoje desapareceu.");

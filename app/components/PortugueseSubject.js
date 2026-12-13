@@ -17,7 +17,7 @@ import {portugueseObservationGuidance} from "../lib/portugueseObservationGuidanc
 import {portugueseWordLimitFeedback} from "../lib/portugueseWordLimit";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {clearPortugueseMiniExamDraft} from "../lib/portugueseMiniExamDraft";
-import {engagementSummary,missionCompletedToday} from "../lib/engagement";
+import {engagementSummary,subjectMissionCompletedToday} from "../lib/engagement";
 import {STUDY_MODE_COPY,practiceModeCopy} from "../lib/studyModeCopy";
 import {answerOptionState} from "../lib/feedbackCopy";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
@@ -161,10 +161,9 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const onboardingDoneScreen="home";
   const competenceRows=Object.entries(progress.competence);
   const pendingRubrics=competenceRows.reduce((sum,[,row])=>sum+(row.pendingRubrics||0),0);
-  // A Missão do dia é global (uma por dia), mas o diagnóstico é de cada disciplina:
-  // enquanto o desta disciplina não estiver feito, ele é a ação dominante, mesmo que
-  // a Missão de hoje já tenha sido feita noutra disciplina.
-  const missionDone=missionCompletedToday(s)&&!!progress.diagnosticDone;
+  // Uma Missão principal por disciplina por dia: a de outra disciplina não fecha esta.
+  // Enquanto o diagnóstico desta disciplina não estiver feito, ele é a ação dominante.
+  const missionDone=subjectMissionCompletedToday(s,"portuguese")&&!!progress.diagnosticDone;
   // Missão feita e exame em pausa: retomá-lo passa a ser a ação principal da Home.
   const promoteExamDraft=!!(missionDone&&!progress.lastPosition&&miniExamDraft);
   const continueMiniExamDraft=()=>{setS(prev=>({...prev,subjectSettings:{...(prev.subjectSettings||{}),portuguese:{...(prev.subjectSettings?.portuguese||{}),selectedMiniExamId:miniExamDraft.examId}}}));go("portugueseMiniExam")};

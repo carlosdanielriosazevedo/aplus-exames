@@ -33,8 +33,8 @@ Guarda técnica: `tests/unit/androidIconLock.test.mjs` (corre no CI). Se este te
 - XP/streak/rankings measure effort/activity, never knowledge.
 - Domain/competence scores measure learning.
 - Never rank students publicly by Domain, Certainty, grades, weaknesses or exam performance.
-- One principal Daily Mission per calendar day.
-- Daily Mission is frozen once assigned for that day.
+- One principal Daily Mission per subject per calendar day (product owner, 2026-12-13). A Mission in one subject never closes or replaces another subject's Mission; a second Mission in the same subject on the same day counts as training (no academic evidence, training XP).
+- Daily Mission is frozen once assigned for that day (per subject).
 - A Daily Mission is a short study session, normally ~3–5 minutes.
 - A Daily Mission must never have fewer than 5 pedagogically useful interactions.
 - Session duration and academic evidence quantity are separate concepts.
@@ -93,6 +93,10 @@ Plano em `docs/operations/plano-app-de-topo.md`.
 - **D6.** Aprovado medir o tempo de abertura da app de forma anónima: só duração e plataforma, sem identificadores.
 - **D7.** Não usar serviços de atualização direta de código.
 - **D8.** Não usar notificações remotas (Firebase/APNs). Só lembretes locais.
+
+## Decisões do product owner — 2026-12-13
+- **Uma Missão principal por disciplina por dia.** Substitui «uma Missão principal por dia» em toda a app. A Missão de uma disciplina não fecha a de outra; conta como evidência e dá o XP de Missão (e o XP competitivo, que é por disciplina). Uma segunda Missão na mesma disciplina, no mesmo dia, conta como treino. Regra em `subjectMissionCompletedToday` (`app/lib/engagement.js`). A sequência continua a subir no máximo uma vez por dia.
+- **Índice global de FQ A pelas áreas.** O número grande do Progresso de FQ A usa as mesmas áreas (domínios) que o aluno vê nas linhas, com a regra dos 5 (D2). As competências continuam no detalhe.
 
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.

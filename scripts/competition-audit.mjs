@@ -5,7 +5,7 @@ import {
   demoLeaderboard,leagueProjection,updateCompetitionProfile,scopeAvailability,
   publicRankingFields,applyLeagueOutcome,competitionSummary
 } from "../app/lib/competition.js";
-import {missionCompletedToday} from "../app/lib/engagement.js";
+import {subjectMissionCompletedToday} from "../app/lib/engagement.js";
 
 const at=(y,m,d,h=12)=>new Date(y,m-1,d,h,0,0,0).getTime();
 
@@ -30,10 +30,21 @@ assert.equal(weeklyCompetitiveXp(s,at(2026,8,17)),50);
 assert.equal(weeklyCompetitiveXp(s,at(2026,8,17),"math-a"),50);
 assert.equal(weeklyCompetitiveXp(s,at(2026,8,17),"portuguese"),0);
 
-// A second mission on the same day cannot farm ranked XP.
-s=recordCompetitiveActivity(s,{kind:"mission",subjectId:"portuguese",sessionId:"m2",total:9,at:at(2026,8,17,18)});
+// A second mission of the same subject on the same day cannot farm ranked XP.
+s=recordCompetitiveActivity(s,{kind:"mission",subjectId:"math-a",sessionId:"m2",total:9,at:at(2026,8,17,18)});
 assert.equal(weeklyCompetitiveXp(s,at(2026,8,17)),50);
-assert.equal(weeklyCompetitiveXp(s,at(2026,8,17),"portuguese"),0);
+assert.equal(weeklyCompetitiveXp(s,at(2026,8,17),"math-a"),50);
+
+// One principal Mission per subject per day (product owner, 2026-12-13): rankings are per subject.
+{
+  let multi={...s,competition:undefined};
+  multi=recordCompetitiveActivity(multi,{kind:"mission",subjectId:"math-a",sessionId:"pm1",total:5,at:at(2026,8,17,9)});
+  multi=recordCompetitiveActivity(multi,{kind:"mission",subjectId:"portuguese",sessionId:"pm2",total:5,at:at(2026,8,17,10)});
+  multi=recordCompetitiveActivity(multi,{kind:"mission",subjectId:"portuguese",sessionId:"pm3",total:5,at:at(2026,8,17,11)});
+  assert.equal(weeklyCompetitiveXp(multi,at(2026,8,17),"math-a"),50);
+  assert.equal(weeklyCompetitiveXp(multi,at(2026,8,17),"portuguese"),50);
+  assert.equal(weeklyCompetitiveXp(multi,at(2026,8,17)),100);
+}
 
 // Idempotency by session ID.
 const before=weeklyCompetitiveXp(s,at(2026,8,17));
@@ -132,8 +143,9 @@ const withMissionHistory={
   ...s,
   missionHistory:[{at:at(2026,8,24),themeId:"x"}]
 };
-assert.equal(missionCompletedToday(withMissionHistory,at(2026,8,24,20)),true);
-assert.equal(missionCompletedToday(withMissionHistory,at(2026,8,25,10)),false);
+assert.equal(subjectMissionCompletedToday(withMissionHistory,"math-a",at(2026,8,24,20)),true);
+assert.equal(subjectMissionCompletedToday(withMissionHistory,"math-a",at(2026,8,25,10)),false);
+assert.equal(subjectMissionCompletedToday(withMissionHistory,"portuguese",at(2026,8,24,20)),false);
 
 // Demo leaderboard is deterministic, contains exactly one self and keeps domain out.
 const board1=demoLeaderboard(s,{scope:"league",at:at(2026,8,24)});

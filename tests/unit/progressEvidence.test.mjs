@@ -78,7 +78,7 @@ describe("FQ A: evidência por domínio",()=>{
     expect(progress.domainEvidence["q10-elements"]).toMatchObject({deterministicAttempts:3,correct:0});
   });
 
-  it("o Treino Livre e a segunda Missão do dia não contam",()=>{
+  it("o Treino Livre e a segunda Missão de FQ A do dia não contam",()=>{
     let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0};
     state=run(state,{kind:"training",sessionId:"t",items:energy,results:energy.map(()=>ok(true)),at:DAY,itemById:byId});
     expect(subjectProgressFor(state,FQ).domainEvidence).toEqual({});
@@ -87,6 +87,7 @@ describe("FQ A: evidência por domínio",()=>{
     const evidence=subjectProgressFor(state,FQ).domainEvidence;
     expect(evidence["q10-elements"].deterministicAttempts).toBe(3);
     expect(evidence["f10-energy"]).toBeUndefined();
+    expect(subjectProgressFor(state,FQ).sessions.map(row=>row.academicEvidence)).toEqual([false,true,false]);
   });
 
   it("progresso anterior à regra é reconstruído das sessões, com as mesmas regras",()=>{
@@ -108,14 +109,26 @@ describe("FQ A: evidência por domínio",()=>{
     // Repetições: as 2 perguntas de Energia da Missão pesam 1/2.
     expect(rebuilt["f10-energy"]).toMatchObject({deterministicAttempts:6,correct:4});
     expect(subjectDomainEvidence(legacy,FQ,byId)).toEqual(rebuilt);
+    // Sessões gravadas antes de academicEvidence existir seguem a regra antiga e dão o mesmo.
+    const old=structuredClone(legacy);
+    old.subjectProgress[FQ].sessions.forEach(row=>{delete row.academicEvidence});
+    expect(rebuildDomainEvidence(old,FQ,byId)).toEqual(rebuilt);
     // A primeira sessão nova semeia a evidência com o histórico e junta a nova.
     const next=run(legacy,{kind:"mini_exam",sessionId:"x",items:elements,results:elements.map(()=>ok(true)),at:DAY+3*86400000,itemById:byId});
     expect(subjectProgressFor(next,FQ).domainEvidence["q10-elements"].deterministicAttempts).toBe(rebuilt["q10-elements"].deterministicAttempts+1.5);
   });
 
-  it("a Missão de outra disciplina feita antes no mesmo dia também exclui a de FQ A",()=>{
+  it("uma Missão por disciplina por dia: a de Matemática A feita antes não exclui a de FQ A",()=>{
+    let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0,missionHistory:[{at:DAY-60000}]};
+    state=run(state,{kind:"mission",sessionId:"m",items:energy,results:energy.map(()=>ok(true)),at:DAY,itemById:byId});
+    expect(subjectProgressFor(state,FQ).domainEvidence["f10-energy"]).toMatchObject({deterministicAttempts:5,correct:5});
+    expect(rebuildDomainEvidence(state,FQ,byId)).toEqual(subjectProgressFor(state,FQ).domainEvidence);
+  });
+
+  it("uma sessão antiga, da regra de uma Missão por dia em toda a app, continua a não contar",()=>{
     let state={subjectProgress:{},subjectProgressModelVersion:4,xp:0,missionHistory:[{at:DAY-60000}]};
     state=run(state,{kind:"mission",sessionId:"m",items:energy,results:energy.map(()=>ok(true)),at:DAY});
+    delete state.subjectProgress[FQ].sessions[0].academicEvidence;
     expect(rebuildDomainEvidence(state,FQ,byId)).toEqual({});
   });
 
@@ -149,6 +162,16 @@ describe("ecrãs de Progresso de Português e FQ A",()=>{
     const source=read("PhysicsChemistrySubject.js");
     expect(source).toMatch(/subjectDomainEvidence\(s,SUBJECT_ID,physicsChemistrySessionItemById\)/u);
     expect(source).not.toMatch(/filter\(row=>row\.domainId===domain\.id\)/u);
+  });
+  it("FQ A: o índice global usa as mesmas áreas que as linhas (decisão de 2026-12-13)",()=>{
+    const source=read("PhysicsChemistrySubject.js");
+    expect(source).toMatch(/const overall=overallEvidencePercent\(rows\.map\(row=>\(\{positive:row\.correct,signals:row\.attempts\}\)\)\)/u);
+    expect(source).not.toMatch(/overallEvidencePercent\(dimensions/u);
+  });
+  it("o índice global não aparece quando nenhuma área tem 5 respostas, mesmo com 5 no total",()=>{
+    // 5 respostas espalhadas por 5 áreas: cada linha está a recolher dados, logo o índice também.
+    const rows=Array.from({length:5},()=>({positive:1,signals:1}));
+    expect(overallEvidencePercent(rows)).toBeNull();
   });
   it("a área dos pais só destaca áreas com 5 respostas objetivas",()=>{
     const source=read("SecondaryScreensLegacy.js");
