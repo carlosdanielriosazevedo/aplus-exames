@@ -104,8 +104,10 @@ const RUBRICS={
 // Explicações escritas de FQ A «sem nota» (decisão do product owner, 2026-12-14).
 // A correção por palavras-chave não é fiável (docs/content-quality/correcao-respostas-abertas-fqa.md):
 // a app não dá pontos, não marca critérios e não usa estas respostas como evidência nem na nota
-// dos exames. O aluno compara a resposta com a grelha. Não voltar a ligar sem ordem explícita.
+// dos exames. Não voltar a ligar sem ordem explícita.
 export const PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING=false;
+// Modo usado entre a primeira e a segunda decisão de 2026-12-14. Continua reconhecido para
+// sessões gravadas nesse intervalo, que retomam já com a autoavaliação.
 export const PHYSICS_CHEMISTRY_UNSCORED_WRITTEN_MODE="unscored-written";
 
 export function isUnscoredWrittenResult(result){
@@ -127,8 +129,50 @@ export function physicsChemistryWrittenGuide(item){
   return physicsChemistryRubricFor(item).map(criterion=>({
     id:criterion.id,
     label:criterion.label,
-    points:(criterion.observations||[]).map(observation=>observation.label).filter(label=>label&&label!==criterion.label)
+    checks:(criterion.observations||[]).map(observation=>observation.label).filter(label=>label&&label!==criterion.label)
   }));
+}
+
+// Autoavaliação das explicações escritas (segunda decisão do product owner, 2026-12-14):
+// depois de responder, o aluno compara a resposta com a grelha e escolhe, em cada critério,
+// o que a resposta mostra. Continua sem nota: a escolha do aluno não dá pontos e não entra
+// no Domínio, nas percentagens, no XP, no ranking nem na nota dos exames. Assim, marcar
+// tudo «Cumpri» não dá nada ao aluno, que era o risco que travava a autoavaliação.
+export const PHYSICS_CHEMISTRY_SELF_ASSESSMENT_MODE="fqa-self-assessment";
+const SELF_ASSESSMENT_LEVEL_IDS=new Set(PHYSICS_CHEMISTRY_A_SELF_ASSESSMENT_LEVELS.map(level=>level.id));
+
+export function isPhysicsChemistrySelfAssessment(result){
+  return result?.gradingMode===PHYSICS_CHEMISTRY_SELF_ASSESSMENT_MODE;
+}
+
+// `assessment` é um mapa {critério: {status}}; estados desconhecidos ficam por avaliar.
+export function physicsChemistrySelfAssessmentResult(item,responseText,assessment={}){
+  const text=String(responseText??"").trim();
+  const criteria=physicsChemistryWrittenGuide(item).map(criterion=>{
+    const status=assessment?.[criterion.id]?.status;
+    return {...criterion,status:SELF_ASSESSMENT_LEVEL_IDS.has(status)?status:"pending"};
+  });
+  const complete=criteria.length>0&&criteria.every(criterion=>criterion.status!=="pending");
+  return {
+    status:complete?"self-assessed":"awaiting-self-assessment",final:false,correct:null,points:null,provisionalPoints:null,
+    maxPoints:item?.maxPoints||10,gradingMode:PHYSICS_CHEMISTRY_SELF_ASSESSMENT_MODE,
+    countsForExamScore:false,requiresReview:false,responseText:text,rubricCompleted:complete,criteria
+  };
+}
+
+// O mapa {critério: {status}} de um resultado, completo ou no formato compacto guardado.
+export function physicsChemistrySelfAssessmentMap(result){
+  return Object.fromEntries((result?.criteria||[])
+    .filter(criterion=>criterion?.id&&SELF_ASSESSMENT_LEVEL_IDS.has(criterion.status))
+    .map(criterion=>[criterion.id,{status:criterion.status}]));
+}
+
+// Retoma de uma sessão: refaz o resultado a partir do que ficou guardado. Uma resposta
+// gravada como «sem nota» volta com a autoavaliação por fazer.
+export function restorePhysicsChemistrySelfAssessment(item,saved){
+  if(item?.responseType!=="restricted-response"||!saved)return null;
+  if(!isPhysicsChemistrySelfAssessment(saved)&&!isUnscoredWrittenResult(saved))return null;
+  return physicsChemistrySelfAssessmentResult(item,saved.responseText,physicsChemistrySelfAssessmentMap(saved));
 }
 
 export function physicsChemistryRubricFor(item){

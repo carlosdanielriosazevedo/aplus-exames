@@ -2,7 +2,9 @@ import {readFileSync} from "node:fs";
 import {describe,expect,it} from "vitest";
 import {MIN_WRITTEN_ANSWER_WORDS,requiresWrittenMinimum,textAnswerGiven,writtenAnswerLongEnough,writtenAnswerMinimumHint,writtenAnswerTooShort,writtenWordCount} from "../../app/lib/writtenAnswerMinimum.js";
 import {gradePhysicsChemistryResponse,gradePhysicsChemistryStudentResponse} from "../../app/lib/physicsChemistryEngine.js";
-import {PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING,physicsChemistryWrittenGuide} from "../../app/lib/physicsChemistryRubric.js";
+import {PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING,physicsChemistrySelfAssessmentMap,physicsChemistrySelfAssessmentResult,physicsChemistryWrittenGuide,restorePhysicsChemistrySelfAssessment,unscoredPhysicsChemistryWrittenResult} from "../../app/lib/physicsChemistryRubric.js";
+import {advanceSubjectSession} from "../../app/lib/subjectProgress.js";
+import {recordErrorPatternEvidence} from "../../app/lib/recurringErrorMemory.js";
 import {PHYSICS_CHEMISTRY_A_ITEMS} from "../../app/data/physicsChemistryFoundation.js";
 import {beginSubjectSession,recordSubjectSession,subjectProgressFor} from "../../app/lib/subjectProgress.js";
 import {missionEffortXp,subjectXp} from "../../app/lib/subjectXp.js";
@@ -52,14 +54,28 @@ describe("mínimo de 8 palavras nas respostas escritas",()=>{
   });
 });
 
-// Decisão do product owner (2026-12-14): as explicações escritas de FQ A não têm nota.
-describe("FQ A: explicações escritas sem nota",()=>{
-  it("a correção automática fica desligada para o aluno",()=>{
+// Decisões do product owner (2026-12-14): as explicações escritas de FQ A não têm nota; o
+// aluno avalia cada critério da grelha (autoavaliação), sem pontos e fora de toda a evidência.
+describe("FQ A: explicações escritas sem nota, com autoavaliação",()=>{
+  it("a correção automática fica desligada: o aluno recebe a grelha por avaliar",()=>{
     expect(PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING).toBe(false);
     const result=gradePhysicsChemistryStudentResponse(written,LONG);
-    expect(result).toMatchObject({status:"written-unscored",final:false,correct:null,points:null,provisionalPoints:null,gradingMode:"unscored-written",countsForExamScore:false,requiresReview:false,responseText:LONG});
-    expect(result.criteria).toBeUndefined();
+    expect(result).toMatchObject({status:"awaiting-self-assessment",final:false,correct:null,points:null,provisionalPoints:null,gradingMode:"fqa-self-assessment",countsForExamScore:false,requiresReview:false,responseText:LONG,rubricCompleted:false});
+    expect(result.criteria.length).toBeGreaterThanOrEqual(2);
+    expect(result.criteria.every(criterion=>criterion.status==="pending")).toBe(true);
+    // Nada vem do corretor automático: nem feedback, nem critérios marcados pela app.
     expect(result.feedbackSummary).toBeUndefined();
+    expect(result.scoreExplainability).toBeUndefined();
+  });
+  it("o aluno avalia cada critério; níveis desconhecidos ficam por avaliar e nunca há pontos",()=>{
+    const [first,second,...rest]=physicsChemistryWrittenGuide(written);
+    const partial=physicsChemistrySelfAssessmentResult(written,LONG,{[first.id]:{status:"observed"},[second.id]:{status:"inventado"}});
+    expect(partial.rubricCompleted).toBe(false);
+    expect(partial.criteria.find(row=>row.id===second.id).status).toBe("pending");
+    const all=Object.fromEntries([first,second,...rest].map(row=>[row.id,{status:"observed"}]));
+    const complete=physicsChemistrySelfAssessmentResult(written,LONG,all);
+    expect(complete).toMatchObject({status:"self-assessed",rubricCompleted:true,points:null,provisionalPoints:null,correct:null,countsForExamScore:false});
+    expect(physicsChemistrySelfAssessmentMap(complete)).toEqual(all);
   });
   it("menos de 8 palavras não conta como resposta",()=>{
     expect(gradePhysicsChemistryStudentResponse(written,"o catalisador acelera")).toMatchObject({status:"unanswered",tooShort:true});
@@ -75,13 +91,15 @@ describe("FQ A: explicações escritas sem nota",()=>{
     const guide=physicsChemistryWrittenGuide(written);
     expect(guide.length).toBeGreaterThanOrEqual(2);
     expect(guide[0]).toMatchObject({label:"Interpreta o aumento de temperatura"});
-    expect(guide[0].points.length).toBeGreaterThan(0);
+    expect(guide[0].checks.length).toBeGreaterThan(0);
     const generic=physicsChemistryWrittenGuide(PHYSICS_CHEMISTRY_A_ITEMS.find(item=>item.id==="FQA-W3-R-MAT-01"));
-    expect(generic.every(row=>row.points.length===0)).toBe(true);
+    expect(generic.every(row=>row.checks.length===0)).toBe(true);
   });
-  it("numa Missão, a resposta escrita conta como respondida (XP) mas não é evidência",()=>{
+  it("numa Missão, a resposta escrita conta como respondida (XP) mas a autoavaliação não é evidência",()=>{
     const items=[written,choice];
-    const results=[gradePhysicsChemistryStudentResponse(written,LONG),gradePhysicsChemistryStudentResponse(choice,choice.answerIndex)];
+    // Tudo «Cumpri»: marcar o máximo não pode dar Domínio, percentagem nem XP a mais.
+    const allMet=Object.fromEntries(physicsChemistryWrittenGuide(written).map(row=>[row.id,{status:"observed"}]));
+    const results=[physicsChemistrySelfAssessmentResult(written,LONG,allMet),gradePhysicsChemistryStudentResponse(choice,choice.answerIndex)];
     const at=Date.UTC(2026,11,14,12);
     const base={xp:0,xpBySubject:{},subjectProgress:{},subjectProgressModelVersion:4};
     const started=beginSubjectSession(base,{subjectId:FQA,kind:"mission",label:"Missão",sessionId:"m1",items,startedAt:at-1000});
@@ -98,7 +116,33 @@ describe("FQ A: explicações escritas sem nota",()=>{
     const domainAttempts=Object.values(progress.domainEvidence||{}).reduce((sum,entry)=>sum+entry.deterministicAttempts,0);
     expect(domainAttempts).toBe(1);
     expect(subjectXp(done,FQA)).toBe(missionEffortXp(2));
-    expect(progress.sessions.at(-1).results[0]).toMatchObject({status:"written-unscored",gradingMode:"unscored-written",responseText:LONG});
+    expect(progress.sessions.at(-1).results[0]).toMatchObject({status:"self-assessed",gradingMode:"fqa-self-assessment",responseText:LONG,rubricCompleted:true});
+    // A memória de erros também não usa os níveis do aluno.
+    expect(progress.errorPatterns).toEqual({});
+    expect(recordErrorPatternEvidence({},written,physicsChemistrySelfAssessmentResult(written,LONG,{}))).toEqual({});
+  });
+  it("cada escolha fica guardada na sessão em pausa e volta na retoma",()=>{
+    const items=[written,choice];
+    const at=Date.UTC(2026,11,14,12);
+    const base={xp:0,xpBySubject:{},subjectProgress:{},subjectProgressModelVersion:4};
+    const started=beginSubjectSession(base,{subjectId:FQA,kind:"mission",label:"Missão",sessionId:"m2",items,startedAt:at});
+    const [first]=physicsChemistryWrittenGuide(written);
+    const assessed=physicsChemistrySelfAssessmentResult(written,LONG,{[first.id]:{status:"partial"}});
+    const paused=advanceSubjectSession(started,FQA,{sessionId:"m2",current:0,results:[assessed],currentResult:assessed,currentAnswer:LONG,updatedAt:at+1});
+    const saved=subjectProgressFor(paused,FQA).lastPosition.currentResult;
+    expect(saved.criteria.find(row=>row.id===first.id)).toEqual({id:first.id,status:"partial"});
+    const schema="aplus-student-state-v8";
+    expect(validateCloudSnapshot({schema,subjectProgress:paused.subjectProgress},{privateFields:false}).ok).toBe(true);
+    const restored=restorePhysicsChemistrySelfAssessment(written,saved);
+    expect(restored.criteria.find(row=>row.id===first.id).status).toBe("partial");
+    expect(restored.rubricCompleted).toBe(false);
+    expect(restored.criteria.find(row=>row.id===first.id).label).toBe(first.label);
+  });
+  it("uma resposta gravada como «sem nota» retoma com a autoavaliação por fazer",()=>{
+    const restored=restorePhysicsChemistrySelfAssessment(written,unscoredPhysicsChemistryWrittenResult(written,LONG));
+    expect(restored).toMatchObject({gradingMode:"fqa-self-assessment",responseText:LONG,rubricCompleted:false});
+    expect(restorePhysicsChemistrySelfAssessment(choice,{gradingMode:"fqa-self-assessment"})).toBeNull();
+    expect(restorePhysicsChemistrySelfAssessment(written,{gradingMode:"structured-provisional"})).toBeNull();
   });
   it("a contagem sobrevive à nuvem",()=>{
     // A nuvem fica com a linha do dispositivo que estudou mais recentemente.

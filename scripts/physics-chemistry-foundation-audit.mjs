@@ -226,6 +226,7 @@ assert.match(component,/PhysicsChemistryStepwiseEditor/u,"FQ A deve suportar pro
 assert.match(stepwise,/Resposta construída por etapas/u,"O editor partilhado deve explicar a resposta construída por etapas.");
 // Desde 2026-12-14 as explicações escritas de FQ A não têm nota (decisão do product owner).
 assert.match(component,/Resposta escrita · sem nota/u,"FQ A deve suportar respostas científicas abertas, sem nota.");
+assert.match(component,/"Avalia todos os critérios"/u,"FQ A: numa Missão, só se avança depois de avaliar todos os critérios da explicação escrita.");
 assert.match(stepwise,/Indicação provisória/u,"A pontuação automática das etapas não pode ser apresentada como nota oficial.");
 const writtenReview=readFileSync(new URL("../app/components/PhysicsChemistryWrittenReview.js",import.meta.url),"utf8");
 assert.match(writtenReview,/Uma formulação diferente pode estar certa, desde que diga o mesmo/u,"Respostas abertas devem aceitar formulações cientificamente equivalentes.");

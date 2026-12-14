@@ -1,7 +1,7 @@
 import {STUDY_SESSION_MIN_QUESTIONS,STUDY_SESSION_MAX_QUESTIONS,DEFAULT_MISSION_QUESTIONS} from "./sessionPolicy.js";
 import {PHYSICS_CHEMISTRY_A_DOMAINS} from "../data/physicsChemistryFoundation.js";
 import {PHYSICS_CHEMISTRY_A_SUBTOPICS} from "../data/physicsChemistryTaxonomy.js";
-import {PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING,automaticPhysicsChemistryRubricResult,physicsChemistryRubricFor,unscoredPhysicsChemistryWrittenResult} from "./physicsChemistryRubric.js";
+import {PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING,automaticPhysicsChemistryRubricResult,physicsChemistryRubricFor,physicsChemistrySelfAssessmentResult} from "./physicsChemistryRubric.js";
 import {gradePhysicsChemistryStepwise} from "./physicsChemistryStepwiseGrader.js";
 import {capturePhysicsChemistryValidationCase,graderValidationConsent} from "./graderValidationCapture.js";
 import {requiresWrittenMinimum,writtenAnswerLongEnough} from "./writtenAnswerMinimum.js";
@@ -60,7 +60,8 @@ export function gradePhysicsChemistryStudentResponse(item,value){
   // Com consentimento, a correção automática continua a ser registada neste dispositivo,
   // sem a mostrar, para medir a sua qualidade antes de a voltar a ligar.
   if(graderValidationConsent())capturePhysicsChemistryValidationCase({item,response:text,result:automaticPhysicsChemistryRubricResult(item,text)});
-  return unscoredPhysicsChemistryWrittenResult(item,text);
+  // Sem nota, com autoavaliação: o aluno avalia cada critério depois de responder.
+  return physicsChemistrySelfAssessmentResult(item,text);
 }
 
 export function physicsChemistryCoverage(items=[]){
