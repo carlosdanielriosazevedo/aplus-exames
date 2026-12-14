@@ -3,8 +3,9 @@
 Pedido do product owner (2026-12-13): «a melhor correção possível numa resposta aberta».
 Este documento regista o que a app fazia, o que se mediu e as opções.
 
-> **Decisão do product owner (2026-12-14): opção B sem autoavaliação («sem nota»).** Ver a
-> secção «Decisão» no fim. A secção «O que a app faz hoje» descreve o estado até essa data.
+> **Decisões do product owner (2026-12-14): «sem nota» e, na segunda decisão do dia, com
+> autoavaliação fora de toda a evidência.** Ver as secções «Decisão» no fim. A secção «O que
+> a app fazia até 2026-12-14» descreve o estado anterior.
 
 ## O que a app fazia até 2026-12-14
 
@@ -94,8 +95,8 @@ pergunta aberta:
 - **Explicações escritas de FQ A «sem nota».** A app não dá pontos, não marca critérios,
   não mostra feedback nem diagnóstico automático e não usa estas respostas como evidência
   (Domínio, cartões de competências) nem na nota dos exames. O aluno vê a grelha («O que
-  uma resposta completa tem de dizer») ao lado da sua resposta. Não há autoavaliação: o
-  product owner não a quer, por risco de o aluno a adulterar.
+  uma resposta completa tem de dizer») ao lado da sua resposta. Nesta primeira decisão não
+  havia autoavaliação, por risco de o aluno a adulterar (ver a decisão seguinte).
   - Interruptor: `PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING=false`
     (`app/lib/physicsChemistryRubric.js`). Não voltar a ligar sem ordem explícita.
   - O aluno recebe `gradePhysicsChemistryStudentResponse`
@@ -121,3 +122,29 @@ Limitação conhecida: os itens de FQ A não têm resposta-modelo em texto corri
 com critérios e observações. Escrever respostas-modelo é conteúdo científico novo: segundo a
 decisão de 2026-12-06 (ponto 3), precisa de uma segunda revisão por outra IA antes de ir
 para os alunos.
+
+## Segunda decisão (2026-12-14): autoavaliação em todas as respostas abertas
+
+O product owner pediu autoavaliação em todas as questões abertas da app, nas disciplinas
+que as têm.
+
+- **Português** já a tinha desde 2026-12-06 (observações nas Missões, níveis por critério
+  nos exames). Não muda.
+- **Matemática A** não tem respostas abertas de texto livre: as perguntas de construção são
+  corrigidas por etapas, de forma determinística. Não muda.
+- **FQ A:** depois de responder a uma explicação escrita, o aluno escolhe em cada critério
+  da grelha «Cumpri», «Parcial» ou «Ainda não», com as observações da grelha à vista
+  (`PhysicsChemistryWrittenReview`, `physicsChemistrySelfAssessmentResult`).
+  - Missões e Treino: só avança depois de avaliar todos os critérios, como em Português.
+    Cada escolha fica guardada na sessão em pausa e volta na retoma. Uma resposta gravada
+    como «sem nota» retoma com a autoavaliação por fazer.
+  - Mini-exames e Exames Completos: avalia na revisão; a escolha fica no rascunho da prova.
+  - O risco de adulteração fica neutralizado porque a autoavaliação continua sem nota: não
+    dá pontos e não entra no Domínio, nas percentagens dos cartões, no XP, no ranking, na
+    memória de erros nem na nota dos exames (que continua a ser 162 ou 170 pontos). A área
+    dos pais não a mostra. Marcar tudo «Cumpri» não dá nada ao aluno.
+  - O Progresso continua a mostrar só a contagem de respostas escritas.
+
+Limitação: os alunos tendem a sobrestimar-se quando se autoavaliam, sobretudo sem uma
+resposta de exemplo. Por isso a autoavaliação serve para o aluno ver o que faltou, e não
+para medir o que sabe.

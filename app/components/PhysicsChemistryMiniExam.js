@@ -9,6 +9,7 @@ import PhysicsChemistryWrittenReview from "./PhysicsChemistryWrittenReview";
 import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
 import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./PhysicsChemistryStepwise";
 import {gradePhysicsChemistryStudentResponse} from "../lib/physicsChemistryEngine";
+import {isPhysicsChemistrySelfAssessment,physicsChemistrySelfAssessmentResult} from "../lib/physicsChemistryRubric";
 import {recordSubjectSession} from "../lib/subjectProgress";
 import {physicsChemistryMiniExamById} from "../data/physicsChemistryMiniExams";
 import {physicsChemistrySessionItemById} from "../data/physicsChemistryExams";
@@ -29,7 +30,7 @@ function Editor({item,value,onChange}){
   if(item.responseType==="multiple-choice")return <div className="opts">{item.options.map((option,index)=><button type="button" key={option} className={value===index?"selected":""} onClick={()=>onChange(index)}><span>{String.fromCharCode(65+index)}</span><ScienceText text={option}/></button>)}</div>;
   if(item.responseType==="stepwise")return <PhysicsChemistryStepwiseEditor item={item} value={value} onChange={onChange}/>;
   const hint=writtenAnswerMinimumHint(value);
-  return <><textarea className="fqaExamText" rows={8} value={typeof value==="string"?value:""} onChange={event=>onChange(event.target.value)} placeholder="Escreve a tua resposta científica..."/>{hint&&<small className="writtenMinimumHint">{hint}</small>}<small className="writtenUnscoredNote">Resposta escrita · sem nota: no fim, comparas com a grelha.</small></>;
+  return <><textarea className="fqaExamText" rows={8} value={typeof value==="string"?value:""} onChange={event=>onChange(event.target.value)} placeholder="Escreve a tua resposta científica..."/>{hint&&<small className="writtenMinimumHint">{hint}</small>}<small className="writtenUnscoredNote">Resposta escrita · sem nota: na revisão, avalias a tua resposta com a grelha.</small></>;
 }
 
 function formatTime(seconds){
@@ -68,12 +69,14 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
   },[answers,exam.id,index,itemIds,markedForReview,review,rubricAssessments,startedAt]);
 
   const baseResults=useMemo(()=>exam.items.map(row=>gradePhysicsChemistryStudentResponse(row,answers[row.id])),[exam.items,answers]);
-  const results=baseResults;
+  // Explicações escritas: o resultado leva a autoavaliação feita na revisão (sem pontos).
+  const results=useMemo(()=>baseResults.map((result,i)=>isPhysicsChemistrySelfAssessment(result)?physicsChemistrySelfAssessmentResult(exam.items[i],result.responseText,rubricAssessments[exam.items[i].id]||{}):result),[baseResults,exam.items,rubricAssessments]);
   const deterministic=exam.items.map((row,i)=>({item:row,result:results[i]})).filter(row=>row.item.responseType==="multiple-choice");
   const deterministicCorrect=deterministic.filter(row=>row.result.correct).length;
   const provisional=results.filter(row=>row.gradingMode==="structured-provisional"&&row.status!=="unanswered").length;
   // Explicações escritas sem nota (2026-12-14): contam à parte.
   const written=exam.items.filter((row,i)=>row.responseType==="restricted-response"&&results[i].status!=="unanswered").length;
+  const selfAssessed=results.filter(row=>isPhysicsChemistrySelfAssessment(row)&&row.rubricCompleted).length;
   const openPending=results.filter(row=>row.requiresReview).length;
 
   function answer(value){setResumeNotice(false);setAnswers(current=>({...current,[item.id]:value}))}
@@ -118,17 +121,17 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
       <div><small>Respondidas</small><b>{answeredCount} / {exam.itemCount}</b></div>
       <div><small>Escolha múltipla</small><b>{deterministicCorrect} / {deterministic.length}</b><span>corretas</span></div>
       <div><small>Problemas por etapas</small><b>{provisional}</b><span>{openPending?"inclui correções de confiança reduzida":"correção provisória"}</span></div>
-      <div><small>Respostas escritas</small><b>{written}</b><span>sem nota</span></div>
+      <div><small>Respostas escritas</small><b>{written}</b><span>{written?"sem nota · "+selfAssessed+" de "+written+" autoavaliadas":"sem nota"}</span></div>
     </div>
-    <div className="notice"><b>O que a app corrige</b><span>A app corrige a escolha múltipla e os problemas por etapas. As explicações escritas não têm nota: compara cada uma com a grelha.</span></div>
+    <div className="notice"><b>O que a app corrige</b><span>A app corrige a escolha múltipla e os problemas por etapas. As explicações escritas não têm nota: avalia cada uma com a grelha. A tua autoavaliação não conta para o resultado nem para o progresso.</span></div>
     <div className="fqaExamReviewList">{exam.items.map((row,rowIndex)=>{
       const value=answers[row.id],result=results[rowIndex];
-      const resultLabel=row.responseType==="multiple-choice"?(result.correct?"Correta":"A rever"):result.tooShort?"Curta demais":result.status==="unanswered"?"Sem resposta":row.responseType==="restricted-response"?"Sem nota":"Correção automática";
+      const resultLabel=row.responseType==="multiple-choice"?(result.correct?"Correta":"A rever"):result.tooShort?"Curta demais":result.status==="unanswered"?"Sem resposta":row.responseType==="restricted-response"?(result.rubricCompleted?"Autoavaliada":"Por avaliar"):"Correção automática";
       return <details id={"fqa-review-"+row.id} className="reviewChapter" key={row.id}><summary><div><small>{row.year} · {row.responseType==="multiple-choice"?"SELEÇÃO":"CONSTRUÇÃO"}</small><b>{rowIndex+1}. <ScienceText text={row.prompt}/></b></div><span>{resultLabel}</span></summary><div className="reviewChapterBody">
         <PhysicsChemistryStimulus item={row}/>
         {row.responseType==="multiple-choice"&&<><p><b>A tua resposta:</b> {Number.isInteger(value)?<ScienceText text={row.options[value]}/>:"Sem resposta"}</p>{!result.correct&&<p><b>Resposta correta:</b> <ScienceText text={row.options[row.answerIndex]}/></p>}<p><ScienceText text={row.explanation}/></p></>}
         {row.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={row} result={result}/><ScoreLossExplanation result={result}/></>} 
-        {row.responseType==="restricted-response"&&<PhysicsChemistryWrittenReview item={row} responseText={value} compact/>}
+        {row.responseType==="restricted-response"&&<PhysicsChemistryWrittenReview item={row} responseText={value} assessment={rubricAssessments[row.id]||{}} onChange={isPhysicsChemistrySelfAssessment(result)?assessment=>setRubricAssessments(current=>({...current,[row.id]:assessment})):null} compact/>}
       </div></details>;
     })}</div>
     {openPending>0&&<div className="notice warning"><b>{openPending} {openPending===1?"problema por etapas com correção":"problemas por etapas com correção"} de confiança reduzida</b><span>A app já os corrigiu provisoriamente; não precisas de preencher nenhuma grelha.</span></div>}

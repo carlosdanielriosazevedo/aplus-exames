@@ -331,9 +331,11 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
     const results=Array.isArray(session?.results)?session.results:[];
     const answered=results.filter(result=>result?.status&&result.status!=="unanswered").length;
     const final=results.filter(result=>result?.final).length;
-    // Explicações escritas de FQ A sem nota (2026-12-14): não ficam «por rever».
-    const written=results.filter(result=>result?.gradingMode==="unscored-written").length;
-    const pending=results.filter(result=>result?.gradingMode!=="unscored-written"&&(result?.requiresReview||(!result?.final&&result?.status&&result.status!=="unanswered"))).length;
+    // Explicações escritas de FQ A sem nota (2026-12-14): não ficam «por rever». A
+    // autoavaliação do aluno não aparece aos pais: é dele e não é uma nota.
+    const isWritten=result=>["unscored-written","fqa-self-assessment"].includes(result?.gradingMode);
+    const written=results.filter(isWritten).length;
+    const pending=results.filter(result=>!isWritten(result)&&(result?.requiresReview||(!result?.final&&result?.status&&result.status!=="unanswered"))).length;
     const writtenNote=written?` · ${written} ${written===1?"escrita":"escritas"} sem nota`:"";
     if(!results.length)return "Sessão concluída";
     if(pending)return `${answered}/${results.length} respostas registadas · ${pending} por rever${writtenNote}`;

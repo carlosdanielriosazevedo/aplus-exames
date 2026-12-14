@@ -212,6 +212,8 @@ function compactResult(result){
   if(result.final)return compact;
   // Resposta escrita sem nota: guarda-se o texto, sem critérios nem pontos.
   if(result.gradingMode==="unscored-written")return compact;
+  // Autoavaliação de FQ A: só o nível escolhido em cada critério, para retomar a sessão.
+  if(result.gradingMode==="fqa-self-assessment")return {...compact,rubricCompleted:!!result.rubricCompleted,criteria:(result.criteria||[]).map(criterion=>({id:criterion.id,status:criterion.status||"pending"}))};
   if(result.gradingMode==="structured-provisional")return {...compact,steps:Array.isArray(result.steps)?result.steps.map(step=>({id:step.id,status:step.status,points:Number.isFinite(step.points)?step.points:null,maxPoints:Number.isFinite(step.maxPoints)?step.maxPoints:null,errorType:step.errorType||null})):[]};
   return {...compact,rubricId:result.rubricId||null,rubricCompleted:!!result.rubricCompleted,revisionCount:Number.isFinite(result.revisionCount)?result.revisionCount:0,previousResponseText:result.previousResponseText||"",revisionHistory:Array.isArray(result.revisionHistory)?result.revisionHistory.map(row=>({revision:Number.isFinite(row?.revision)?row.revision:0,responseText:String(row?.responseText||""),rubricCompleted:!!row?.rubricCompleted,rubricObservationEvidence:Array.isArray(row?.rubricObservationEvidence)?row.rubricObservationEvidence.map(observation=>({criterionId:observation.criterionId,observationId:observation.observationId,evidence:observation.evidence||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})):[]})):[],rubricEvidence:(result.criteria||[]).map(criterion=>({criterionId:criterion.id,evidence:criterion.status||"pending"})),rubricObservationEvidence:(result.criteria||[]).flatMap(criterion=>(criterion.observations||[]).map(observation=>({criterionId:criterion.id,observationId:observation.id,evidence:observation.status||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})))};}
 
@@ -334,7 +336,8 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
       return;
     }
     // Explicação escrita de FQ A sem nota (2026-12-14): conta-se, mas não é evidência.
-    if(result.gradingMode==="unscored-written"){
+    // A autoavaliação do aluno também não: é dele, não uma medição da app.
+    if(result.gradingMode==="unscored-written"||result.gradingMode==="fqa-self-assessment"){
       competence[id]={...previous,domainId:item.domain||previous.domainId,label:item.competencyLabel||previous.label,writtenAnswers:previous.writtenAnswers+1,lastAnsweredAt:completedAt};
       return;
     }
