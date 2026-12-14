@@ -224,9 +224,11 @@ assert.match(component,/Mini-exame · Modelo 1/u,"O mini-exame inicial deve cont
 assert.match(component,/Exame Completo · 715/u,"FQ A deve expor o Exame Completo depois de este estar implementado.");
 assert.match(component,/PhysicsChemistryStepwiseEditor/u,"FQ A deve suportar problemas por etapas através do componente partilhado.");
 assert.match(stepwise,/Resposta construída por etapas/u,"O editor partilhado deve explicar a resposta construída por etapas.");
-assert.match(component,/Resposta científica/u,"FQ A deve suportar respostas científicas abertas.");
+// Desde 2026-12-14 as explicações escritas de FQ A não têm nota (decisão do product owner).
+assert.match(component,/Resposta escrita · sem nota/u,"FQ A deve suportar respostas científicas abertas, sem nota.");
 assert.match(stepwise,/Indicação provisória/u,"A pontuação automática das etapas não pode ser apresentada como nota oficial.");
-assert.match(component,/Uma formulação diferente pode estar correta/u,"Respostas abertas devem aceitar formulações cientificamente equivalentes.");
+const writtenReview=readFileSync(new URL("../app/components/PhysicsChemistryWrittenReview.js",import.meta.url),"utf8");
+assert.match(writtenReview,/Uma formulação diferente pode estar certa, desde que diga o mesmo/u,"Respostas abertas devem aceitar formulações cientificamente equivalentes.");
 assert.match(learn,/Aqui não há perguntas, pontuação nem avaliação/u,"Rever matéria deve ser estudo passivo.");
 assert.match(learn,/Trabalho prático associado nas AE/u,"Rever Matéria deve tornar visível o trabalho prático previsto nas AE.");
 assert.doesNotMatch(learn,/Responder|buildAdaptivePhysicsChemistryMission/u,"Rever matéria não deve iniciar treino.");

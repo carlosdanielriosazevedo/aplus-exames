@@ -10,7 +10,8 @@ assert.match(mini,/answeredCount/u,"Mini-exame: deve mostrar quantas respostas f
 assert.match(mini,/provisional/u,"Mini-exame: deve distinguir correção construída provisória.");
 assert.match(mini,/openPending/u,"Mini-exame: deve contar avaliações de confiança reduzida.");
 assert.match(mini,/fqa-review-/u,"Mini-exame: cada item deve manter uma âncora de revisão.");
-assert.match(mini,/Avaliação automática/u,"Mini-exame: respostas construídas devem ter estado de avaliação automática.");
+assert.match(mini,/"Sem nota":"Correção automática"/u,"Mini-exame: explicações escritas ficam «Sem nota»; problemas por etapas com correção automática.");
+assert.match(mini,/"Curta demais"/u,"Mini-exame: uma resposta escrita com menos de 8 palavras deve ser identificada.");
 assert.match(mini,/confiança reduzida/u,"Mini-exame: incerteza deve ser explícita.");
 assert.match(mini,/Guardar revisão e terminar/u,"Mini-exame: a revisão deve poder ser concluída explicitamente.");
 
@@ -18,7 +19,7 @@ assert.match(full,/filled/u,"Exame Completo: deve mostrar quantas respostas fora
 assert.match(full,/pendingOpen/u,"Exame Completo: deve contar respostas de confiança reduzida.");
 assert.match(full,/hasProvisional/u,"Exame Completo: deve distinguir quando há classificação provisória.");
 assert.match(full,/fqa-review-/u,"Exame Completo: cada item deve manter uma âncora de revisão.");
-assert.match(full,/Provisório/u,"Exame Completo: respostas construídas devem ser identificadas como provisórias.");
+assert.match(full,/"Sem nota":"Provisório"/u,"Exame Completo: explicações escritas ficam «Sem nota»; problemas por etapas provisórios.");
 assert.match(full,/confiança reduzida/u,"Exame Completo: incerteza deve ser explícita.");
 assert.match(full,/Guardar revisão e terminar/u,"Exame Completo: a revisão deve poder ser concluída explicitamente.");
 

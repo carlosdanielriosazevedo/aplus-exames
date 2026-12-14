@@ -101,6 +101,36 @@ const RUBRICS={
   ]
 };
 
+// Explicações escritas de FQ A «sem nota» (decisão do product owner, 2026-12-14).
+// A correção por palavras-chave não é fiável (docs/content-quality/correcao-respostas-abertas-fqa.md):
+// a app não dá pontos, não marca critérios e não usa estas respostas como evidência nem na nota
+// dos exames. O aluno compara a resposta com a grelha. Não voltar a ligar sem ordem explícita.
+export const PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING=false;
+export const PHYSICS_CHEMISTRY_UNSCORED_WRITTEN_MODE="unscored-written";
+
+export function isUnscoredWrittenResult(result){
+  return result?.gradingMode===PHYSICS_CHEMISTRY_UNSCORED_WRITTEN_MODE;
+}
+
+export function unscoredPhysicsChemistryWrittenResult(item,responseText){
+  const text=String(responseText??"").trim();
+  return {
+    status:"written-unscored",final:false,correct:null,points:null,provisionalPoints:null,
+    maxPoints:item?.maxPoints||10,gradingMode:PHYSICS_CHEMISTRY_UNSCORED_WRITTEN_MODE,
+    countsForExamScore:false,requiresReview:false,responseText:text
+  };
+}
+
+// A grelha que o aluno vê: cada critério com o que uma resposta completa tem de dizer.
+// Quando a observação repete o critério (itens sem grelha detalhada), mostra-se só o critério.
+export function physicsChemistryWrittenGuide(item){
+  return physicsChemistryRubricFor(item).map(criterion=>({
+    id:criterion.id,
+    label:criterion.label,
+    points:(criterion.observations||[]).map(observation=>observation.label).filter(label=>label&&label!==criterion.label)
+  }));
+}
+
 export function physicsChemistryRubricFor(item){
   const specific=RUBRICS[item?.id];
   if(specific)return specific;

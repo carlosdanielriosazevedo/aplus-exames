@@ -1,10 +1,12 @@
 # Correção das respostas abertas de FQ A — medição e opções (2026-12-13)
 
 Pedido do product owner (2026-12-13): «a melhor correção possível numa resposta aberta».
-Este documento regista o que a app faz hoje, o que se mediu e as opções. **Nada foi
-mudado na correção.** As opções B e C precisam de ordem explícita do product owner.
+Este documento regista o que a app fazia, o que se mediu e as opções.
 
-## O que a app faz hoje
+> **Decisão do product owner (2026-12-14): opção B sem autoavaliação («sem nota»).** Ver a
+> secção «Decisão» no fim. A secção «O que a app faz hoje» descreve o estado até essa data.
+
+## O que a app fazia até 2026-12-14
 
 - As respostas abertas de FQ A (resposta restrita) são corrigidas por um corretor
   automático de palavras-chave (`automaticPhysicsChemistryRubricResult`,
@@ -80,3 +82,42 @@ certo», a nota da IA fica fora do Domínio e das percentagens de competências.
 
 Recomendação: B já, e C só depois de medida num conjunto rotulado e com as condições acima
 resolvidas.
+
+## Decisão (2026-12-14)
+
+O product owner perguntou se era mais fácil acabar com as respostas abertas em todas as
+disciplinas. Decidiu-se não as eliminar, porque o problema era a nota falsa e não a
+pergunta aberta:
+
+- **Matemática A não muda.** As respostas construídas são verificadas de forma
+  determinística.
+- **Explicações escritas de FQ A «sem nota».** A app não dá pontos, não marca critérios,
+  não mostra feedback nem diagnóstico automático e não usa estas respostas como evidência
+  (Domínio, cartões de competências) nem na nota dos exames. O aluno vê a grelha («O que
+  uma resposta completa tem de dizer») ao lado da sua resposta. Não há autoavaliação: o
+  product owner não a quer, por risco de o aluno a adulterar.
+  - Interruptor: `PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING=false`
+    (`app/lib/physicsChemistryRubric.js`). Não voltar a ligar sem ordem explícita.
+  - O aluno recebe `gradePhysicsChemistryStudentResponse`
+    (`app/lib/physicsChemistryEngine.js`). `gradePhysicsChemistryResponse` continua a ser
+    o corretor que as auditorias medem. Com consentimento, a sua correção continua a ser
+    registada no dispositivo, sem a mostrar, como em Português.
+  - Exames Completos: a nota é só sobre os pontos que a app corrige. No Modelo 1 são 162
+    (ficam de fora 38 pontos obrigatórios escritos); no Modelo 2 são 170 (ficam de fora
+    30). Nos opcionais contam os 4 melhores entre os que a app corrige. O ecrã diz que
+    este resultado não é uma nota em 200 pontos.
+  - O Progresso mostra só a contagem de respostas escritas («sem nota»). Os critérios que a
+    antiga correção por palavras-chave assinalou deixaram de ser mostrados.
+  - Os problemas por etapas não mudam (verificação numérica).
+- **Português não muda.** Já não tinha nota nas respostas abertas desde 2026-12-06.
+- **Mínimo de 8 palavras** nas respostas escritas (respostas restritas e textos) de
+  Português e FQ A: com menos, a resposta não conta como dada e não dá XP. As respostas
+  curtas de Português, a escolha múltipla, os problemas por etapas e Matemática A ficam de
+  fora. Regra em `app/lib/writtenAnswerMinimum.js`.
+- **A correção por IA (opção C) continua adiada.** Quando vier, entra no lugar do «sem
+  nota», sem mudar a estrutura.
+
+Limitação conhecida: os itens de FQ A não têm resposta-modelo em texto corrido, só a grelha
+com critérios e observações. Escrever respostas-modelo é conteúdo científico novo: segundo a
+decisão de 2026-12-06 (ponto 3), precisa de uma segunda revisão por outra IA antes de ir
+para os alunos.

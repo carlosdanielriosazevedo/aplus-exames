@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {PHYSICS_CHEMISTRY_A_CONSTRUCTED_ITEMS} from "../app/data/physicsChemistryConstructed.js";
-import {gradePhysicsChemistryResponse} from "../app/lib/physicsChemistryEngine.js";
+import {gradePhysicsChemistryResponse,gradePhysicsChemistryStudentResponse} from "../app/lib/physicsChemistryEngine.js";
 
 const openItems=PHYSICS_CHEMISTRY_A_CONSTRUCTED_ITEMS.filter(item=>item.responseType==="restricted-response");
 assert.equal(openItems.length,7,"A tranche de fundação deve continuar a cobrir sete respostas científicas abertas.");
@@ -19,15 +19,25 @@ const mini=readFileSync(new URL("../app/components/PhysicsChemistryMiniExam.js",
 const full=readFileSync(new URL("../app/components/PhysicsChemistryExam.js",import.meta.url),"utf8");
 const progress=readFileSync(new URL("../app/lib/subjectProgress.js",import.meta.url),"utf8");
 
+// O corretor acima continua a ser medido (e, com consentimento, registado no dispositivo),
+// mas desde 2026-12-14 o aluno não vê a nota das explicações escritas.
+// Decisão do product owner (2026-12-14): as explicações escritas de FQ A não têm nota.
+const engine=readFileSync(new URL("../app/lib/physicsChemistryEngine.js",import.meta.url),"utf8");
+const rubric=readFileSync(new URL("../app/lib/physicsChemistryRubric.js",import.meta.url),"utf8");
+assert.match(rubric,/export const PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING=false;/u,"a correção automática das explicações escritas tem de continuar desligada");
+assert.match(engine,/export function gradePhysicsChemistryStudentResponse/u,"o aluno recebe a versão sem nota");
+const sample=openItems[0];
+const studentResult=gradePhysicsChemistryStudentResponse(sample,sample.criteria.join(" "));
+assert.equal(studentResult.gradingMode,"unscored-written",sample.id+": o aluno não recebe nota numa explicação escrita");
+assert.equal(studentResult.provisionalPoints,null,sample.id+": sem pontos provisórios");
+assert.equal(studentResult.criteria,undefined,sample.id+": sem critérios marcados");
+assert.equal(gradePhysicsChemistryStudentResponse(sample,"porque sim").status,"unanswered",sample.id+": menos de 8 palavras não conta como resposta");
 for(const [label,source] of [["Treino/Missão",subject],["Mini-exame",mini],["Exame Completo",full]]){
-  assert.match(source,/gradePhysicsChemistryResponse/u,label+": deve usar o motor automático específico de FQ A.");
+  assert.match(source,/gradePhysicsChemistryStudentResponse/u,label+": deve usar o motor de FQ A do lado do aluno.");
+  assert.match(source,/PhysicsChemistryWrittenReview/u,label+": deve mostrar a grelha das explicações escritas.");
+  assert.doesNotMatch(source,/autoAssessmentConfidence|feedbackSummary|result\.criteria/u,label+": não pode mostrar nota, confiança nem critérios marcados automaticamente.");
   assert.doesNotMatch(source,/PhysicsChemistryRubricReview/u,label+": não deve pedir ao aluno a antiga grelha manual de autoavaliação.");
 }
-assert.match(subject,/feedbackSummary/u,"Treino/Missão deve devolver feedback pedagógico automático nas respostas abertas.");
-assert.match(mini,/result\.criteria/u,"Mini-exame deve explicar a avaliação automática por critérios.");
-assert.match(full,/result\.criteria/u,"Exame Completo deve explicar a avaliação automática por critérios.");
-assert.match(mini,/autoAssessmentConfidence/u,"Mini-exame deve mostrar confiança da avaliação.");
-assert.match(full,/autoAssessmentConfidence/u,"Exame Completo deve mostrar confiança da avaliação.");
 assert.match(progress,/requiresReview/u,"o progresso deve preservar sinalização de resultados que exigem revisão/confiança reduzida.");
 
-console.log("✓ FQ A automatic criteria: pontuação provisória · confiança · critérios explicados · sem autoavaliação manual");
+console.log("✓ FQ A explicações escritas: corretor medido em separado · aluno sem nota · grelha visível · mínimo de 8 palavras · sem autoavaliação manual");

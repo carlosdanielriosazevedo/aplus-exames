@@ -1094,6 +1094,15 @@ button,input,select,textarea{max-width:100%}
 .fqaStepReview.ok{border-color:#b9dec8}.fqaStepReview.review{border-color:#edd5a3}
 .fqaConstructedReview ul{margin:0;padding-left:22px;display:grid;gap:7px}
 @media(max-width:820px){.fqaStep{grid-template-columns:1fr}}
+/* Explicações escritas de FQ A «sem nota» (2026-12-14) e mínimo de 8 palavras */
+.fqaWrittenReview{display:grid;gap:12px}
+.fqaWrittenAnswer{margin:0;white-space:pre-wrap}
+.fqaWrittenGuide{display:grid;gap:8px;padding:14px 16px;border:1px solid #e1e6eb;border-radius:14px;background:#fff}
+.fqaWrittenGuide ol{margin:0;padding-left:22px;display:grid;gap:8px}
+.fqaWrittenGuide ol ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;color:#475467}
+.fqaWrittenGuide small{color:#667085}
+.writtenMinimumHint{display:block;margin-top:6px;color:#9a5b00;font-size:13px}
+.writtenUnscoredNote{display:block;margin-top:6px;color:#667085;font-size:12px}
 
 
 .fqaStimulus{overflow-x:auto;margin:14px 0 18px;border:1px solid #e2e7eb;border-radius:14px;background:#fff}
@@ -1115,7 +1124,7 @@ button,input,select,textarea{max-width:100%}
 .fqaExamDots button.current{outline:2px solid currentColor;outline-offset:1px}
 .fqaExamText{width:100%;min-height:190px;padding:14px;border:1px solid #cfd6df;border-radius:12px;font:inherit;line-height:1.55;resize:vertical}
 .fqaExamRule{text-align:center;margin-top:12px}
-.fqaExamScoreGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.fqaExamScoreGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
 .fqaExamScoreGrid>div{display:grid;gap:5px;padding:16px;border:1px solid #e1e6eb;border-radius:14px;background:#fff}
 .fqaExamScoreGrid small{color:#667085}.fqaExamScoreGrid b{font-size:22px}.fqaExamScoreGrid span{font-size:12px;color:#667085}
 .fqaExamReviewList{display:grid;gap:10px;margin-top:20px}

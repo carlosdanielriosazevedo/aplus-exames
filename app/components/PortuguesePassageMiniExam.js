@@ -10,13 +10,15 @@ import {classifyPortugueseFullExamResults} from "../lib/portugueseFullExamClassi
 import {portugueseCriterionLevelResult} from "../lib/portugueseEngine";
 import {useKeyboardAwareness} from "../lib/keyboardAwareness";
 import {clearExamElapsed,useExamClock} from "../lib/examClock";
+import {textAnswerGiven,writtenAnswerMinimumHint,writtenAnswerTooShort,requiresWrittenMinimum} from "../lib/writtenAnswerMinimum";
 
 const PortugueseWritingCycleSummary=dynamic(()=>import("./PortugueseWritingCycleSummary"),{ssr:false});
 const ExamSubmissionCheck=dynamic(()=>import("./ExamSubmissionCheck"),{ssr:false});
 
 function answerFilled(item,value){
   if(item.responseType==="multiple-choice")return Number.isInteger(value);
-  return String(value||"").trim().length>0;
+  // Respostas escritas: pelo menos 8 palavras (decisão de 2026-12-14).
+  return textAnswerGiven(item,value);
 }
 
 function resultFor(item,value){
@@ -265,7 +267,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
             const rowRevisions=revisions[row.id]||[];
             const editing=Object.prototype.hasOwnProperty.call(revisionDrafts,row.id);
             const priorPattern=writingMemoryInsight(writingMemory,row,{excludeAttemptId:attemptId});
-            const openStatus=row.responseType==="multiple-choice"?null:!answerFilled(row,value)?"Sem resposta":summary.complete?"Revisão concluída":"Por rever";
+            const openStatus=row.responseType==="multiple-choice"?null:!answerFilled(row,value)?(requiresWrittenMinimum(row)&&writtenAnswerTooShort(value)?"Curta demais":"Sem resposta"):summary.complete?"Revisão concluída":"Por rever";
             return <article id={"ptx-review-"+row.id} className="ptx-review-item" key={row.id}>
               <div className="ptx-review-top"><span>{row.id.split("-").at(-1)}</span>{row.responseType==="multiple-choice"?<strong className={result.correct?"is-correct":"is-wrong"}>{answerFilled(row,value)?(result.correct?"Correta":"A rever"):"Sem resposta"}</strong>:<strong className={summary.complete?"is-correct":"is-pending"}>{openStatus}</strong>}</div>
               {reviewBlock.type==="single-item"&&row.stimulus&&<p className="ptx-review-stimulus">{row.stimulus}</p>}<h3>{row.prompt}</h3>
@@ -340,7 +342,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
             <p>Este lembrete vem do histórico de avaliações e revisões anteriores no mesmo domínio. Pontos que deixaram de ser atenção recorrente nas tentativas recentes deixam de aparecer aqui.</p>
             <ul>{activeWritingFocus.rows.map(focus=><li key={focus.criterionId}><b>{focus.prompt}</b><span>{focus.message}</span></li>)}</ul>
           </aside>}
-          <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={9}/><div className="ptx-word-row"><span>{String(answers[item.id]||"").trim()?String(answers[item.id]).trim().split(/\s+/u).length:0} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div><p>As respostas abertas não têm nota automática: no fim, comparas a tua resposta com a grelha de critérios.</p></div>}
+          <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={9}/><div className="ptx-word-row"><span>{String(answers[item.id]||"").trim()?String(answers[item.id]).trim().split(/\s+/u).length:0} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div>{requiresWrittenMinimum(item)&&writtenAnswerMinimumHint(answers[item.id])&&<small className="writtenMinimumHint">{writtenAnswerMinimumHint(answers[item.id])}</small>}<p>As respostas abertas não têm nota automática: no fim, comparas a tua resposta com a grelha de critérios.</p></div>}
         <button type="button" className={"examMarkButton "+(markedForReview.includes(item.id)?"is-marked":"")} onClick={()=>toggleMarked(item.id)}>{markedForReview.includes(item.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
         <div className="ptx-actions questionActionBar"><button className="ptx-ghost" onClick={()=>goTo(index-1)} disabled={index===0}>Anterior</button>{index<exam.itemCount-1?<button className="ptx-primary" onClick={()=>goTo(index+1)}>Seguinte</button>:<button className="ptx-primary" onClick={()=>setSubmitCheck(true)}>Terminar e rever o exame</button>}</div>
       </section>

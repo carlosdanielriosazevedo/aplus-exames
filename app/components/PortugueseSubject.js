@@ -31,6 +31,7 @@ import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRevealFeedback} from "../lib/revealFeedback";
 import {COLLECTING_OVERALL_COPY,PARTIAL_OVERALL_COPY,PRUDENT_ESTIMATE_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 import {capturePortugueseValidationCase,graderValidationConsent} from "../lib/graderValidationCapture";
+import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
 const PORTUGUESE_DOMAIN_LABELS={leitura:"Leitura","educacao-literaria":"Educação Literária",escrita:"Escrita",gramatica:"Gramática"};
 
 const SCHOOL_YEARS=["10.º","11.º","12.º"];
@@ -455,7 +456,10 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const item=session.items[session.current];
   const isChoice=item.responseType==="multiple-choice";
   const isShort=item.responseType==="short-answer";
-  const answered=isChoice?Number.isInteger(answer):String(answer??"").trim().length>0;
+  // Respostas escritas: pelo menos 8 palavras (decisão de 2026-12-14). As respostas curtas
+  // (um recurso expressivo, uma função sintática) só precisam de texto.
+  const answered=isChoice?Number.isInteger(answer):textAnswerGiven(item,answer);
+  const minimumHint=!isChoice&&!isShort&&!feedback?writtenAnswerMinimumHint(answer):null;
   const rubricGuidance=feedback&&!feedback.final&&feedback.rubricCompleted?portugueseRubricGuidance(feedback):null;
   const wordLimitFeedback=!isChoice&&!isShort?portugueseWordLimitFeedback(item,answer):null;
 
@@ -498,7 +502,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     <article className="portugueseQuestion"><div className="portugueseStimulus">{item.stimulus}</div><h2>{item.prompt}</h2>
       {isChoice?<div className="portugueseOptions">{item.options.map((option,index)=><button type="button" disabled={!!feedback} key={option} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>
       :isShort?<input className="portugueseShortAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>
-      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}</div></>}
+      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}</div>{minimumHint&&<small className="writtenMinimumHint">{minimumHint}</small>}</>}
     </article>
     {feedback&&<div data-feedback-start className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.gradingMode===PORTUGUESE_SELF_ASSESSMENT_MODE?(feedback.rubricCompleted?"Autoavaliação concluída":"Compara a tua resposta com a grelha"):feedback.rubricCompleted?"Avaliação automática provisória":"A app está a avaliar a tua resposta"}</b>
       {feedback.final&&<><span className="portugueseCorrectAnswer"><b>Resposta certa: {isChoice?`${String.fromCharCode(65+item.answerIndex)} — ${item.options[item.answerIndex]}`:isShort?(item.acceptedAnswers?.[0]||""):item.referenceAnswer||""}</b></span><span className="portugueseAnswerExplanation">{item.explanation}</span></>}

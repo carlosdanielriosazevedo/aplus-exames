@@ -65,7 +65,7 @@ const competence=fields({domainId:nullable(text),label:nullable(text),attempts:c
   deterministicAttempts:count,structuredAttempts:count,structuredScoredAttempts:count,
   structuredNormalizedEarned:count,structuredNeedsReview:count,structuredType1:count,structuredType2:count,
   pendingRubrics:count,rubricReviews:count,rubricNeedsReview:count,rubricObserved:count,
-  rubricEvidenceByObservation:dictionary(row),lastAnsweredAt:stamp});
+  rubricEvidenceByObservation:dictionary(row),writtenAnswers:count,lastAnsweredAt:stamp});
 const domainEvidence=fields({deterministicAttempts:count,correct:count,lastAnsweredAt:stamp});
 const errors=fields({...common,count:count,recoveryEvidence:count,itemIds:strings});
 const progress=fields({subjectId:text,version:version(4),diagnosticDone:boolean,diagnosticCompletedAt:stamp,

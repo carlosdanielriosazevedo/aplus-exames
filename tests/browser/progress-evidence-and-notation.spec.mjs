@@ -36,7 +36,7 @@ function legacyPhysicsChemistryState(){
       "fqa-problems":{domainId:"f10-energy",label:"Resolução de problemas",attempts:2,correct:2,deterministicAttempts:2},
       "fqa-data":{domainId:"q10-elements",label:"Interpretação de dados",attempts:1,correct:0,deterministicAttempts:1},
       // Respostas abertas com critérios marcados pela correção automática: não entram na percentagem.
-      "fqa-communication":{domainId:"q10-elements",label:"Comunicação científica",attempts:6,correct:0,deterministicAttempts:0,rubricReviews:6,rubricObserved:18,rubricNeedsReview:2}
+      "fqa-communication":{domainId:"q10-elements",label:"Comunicação científica",attempts:6,correct:0,deterministicAttempts:0,rubricReviews:6,rubricObserved:18,rubricNeedsReview:2,writtenAnswers:3}
     }
   });
 }
@@ -71,7 +71,10 @@ test("FQ A · cada área tem a sua evidência e só mostra índice com 5 respost
   await expect(communication.locator("strong")).toHaveCount(0);
   await expect(communication.locator(".bar")).toHaveCount(0);
   await expect(communication).toContainText("Sem percentagem");
-  await expect(communication.locator(".fqaOpenEvidence")).toContainText("18 critérios encontrados · 2 parciais ou em falta");
+  // Explicações escritas sem nota (2026-12-14): só a contagem. Os critérios que a antiga
+  // correção por palavras-chave assinalou (18 e 2 neste progresso antigo) deixam de aparecer.
+  await expect(communication.locator(".fqaOpenEvidence")).toContainText("3 respostas escritas · sem nota");
+  await expect(communication).not.toContainText("critérios encontrados");
   await expect(cards.filter({hasText:"Conhecimento científico"}).locator(".fqaOpenEvidence")).toHaveCount(0);
   await page.screenshot({path:"test-results/progress-fqa-360.png",fullPage:true});
 });

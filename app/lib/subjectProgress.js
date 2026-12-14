@@ -51,6 +51,8 @@ function normalizeCompetenceRow(row){
     rubricNeedsReview:Number.isFinite(source.rubricNeedsReview)?source.rubricNeedsReview:0,
     rubricObserved:Number.isFinite(source.rubricObserved)?source.rubricObserved:0,
     rubricEvidenceByObservation:source.rubricEvidenceByObservation&&typeof source.rubricEvidenceByObservation==="object"?source.rubricEvidenceByObservation:{},
+    // Respostas escritas de FQ A sem nota (2026-12-14): só a contagem, nunca evidência.
+    writtenAnswers:Number.isFinite(source.writtenAnswers)?source.writtenAnswers:0,
     lastAnsweredAt:source.lastAnsweredAt||null
   };
 }
@@ -131,6 +133,7 @@ function mergeCompetenceRows(left={},right={}){
       rubricNeedsReview:Math.max(a.rubricNeedsReview,b.rubricNeedsReview),
       rubricObserved:Math.max(a.rubricObserved,b.rubricObserved),
       rubricEvidenceByObservation:{...a.rubricEvidenceByObservation,...b.rubricEvidenceByObservation},
+      writtenAnswers:Math.max(a.writtenAnswers,b.writtenAnswers),
       lastAnsweredAt:Math.max(a.lastAnsweredAt||0,b.lastAnsweredAt||0)||null
     };
   }
@@ -207,6 +210,8 @@ function compactResult(result){
   if(!result)return null;
   const compact={status:result.status,final:!!result.final,correct:result.correct??null,points:Number.isFinite(result.points)?result.points:null,maxPoints:Number.isFinite(result.maxPoints)?result.maxPoints:null,provisionalPoints:Number.isFinite(result.provisionalPoints)?result.provisionalPoints:null,penalty:Number.isFinite(result.penalty)?result.penalty:0,type1Count:Number.isFinite(result.type1Count)?result.type1Count:0,type2Count:Number.isFinite(result.type2Count)?result.type2Count:0,requiresReview:!!result.requiresReview,gradingMode:result.gradingMode||null,classificationMode:result.classificationMode||null,countsForExamScore:typeof result.countsForExamScore==="boolean"?result.countsForExamScore:null,responseText:result.responseText||""};
   if(result.final)return compact;
+  // Resposta escrita sem nota: guarda-se o texto, sem critérios nem pontos.
+  if(result.gradingMode==="unscored-written")return compact;
   if(result.gradingMode==="structured-provisional")return {...compact,steps:Array.isArray(result.steps)?result.steps.map(step=>({id:step.id,status:step.status,points:Number.isFinite(step.points)?step.points:null,maxPoints:Number.isFinite(step.maxPoints)?step.maxPoints:null,errorType:step.errorType||null})):[]};
   return {...compact,rubricId:result.rubricId||null,rubricCompleted:!!result.rubricCompleted,revisionCount:Number.isFinite(result.revisionCount)?result.revisionCount:0,previousResponseText:result.previousResponseText||"",revisionHistory:Array.isArray(result.revisionHistory)?result.revisionHistory.map(row=>({revision:Number.isFinite(row?.revision)?row.revision:0,responseText:String(row?.responseText||""),rubricCompleted:!!row?.rubricCompleted,rubricObservationEvidence:Array.isArray(row?.rubricObservationEvidence)?row.rubricObservationEvidence.map(observation=>({criterionId:observation.criterionId,observationId:observation.observationId,evidence:observation.evidence||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})):[]})):[],rubricEvidence:(result.criteria||[]).map(criterion=>({criterionId:criterion.id,evidence:criterion.status||"pending"})),rubricObservationEvidence:(result.criteria||[]).flatMap(criterion=>(criterion.observations||[]).map(observation=>({criterionId:criterion.id,observationId:observation.id,evidence:observation.status||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})))};}
 
@@ -326,6 +331,11 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
         structuredType2:previous.structuredType2+(result.type2Count||0),
         lastAnsweredAt:completedAt
       };
+      return;
+    }
+    // Explicação escrita de FQ A sem nota (2026-12-14): conta-se, mas não é evidência.
+    if(result.gradingMode==="unscored-written"){
+      competence[id]={...previous,domainId:item.domain||previous.domainId,label:item.competencyLabel||previous.label,writtenAnswers:previous.writtenAnswers+1,lastAnsweredAt:completedAt};
       return;
     }
     const evidence=recordRubricEvidence(previous,result,completedAt);

@@ -11,10 +11,11 @@ const fqaExam=readFileSync(new URL("../app/components/PhysicsChemistryMiniExam.j
 assert.doesNotMatch(portuguese,/errorDiagnosis/u,"os exames de Português não podem mostrar um diagnóstico automático");
 assert.match(portuguese,/criterionFeedback\(\{criterion,status:evidence\.status/u,"Português deve explicar cada critério a partir da autoavaliação");
 
-assert.match(fqaSubject,/feedbackSummary\.errorDiagnosis/u,"FQ A deve mostrar o diagnóstico pedagógico em missão/treino");
-assert.match(fqaExam,/feedbackSummary\.errorDiagnosis/u,"FQ A deve mostrar o diagnóstico pedagógico na revisão de exame");
-assert.match(fqaSubject,/errorDiagnosis\.label/u);
-assert.match(fqaSubject,/errorDiagnosis\.message/u);
+// FQ A (2026-12-14): as explicações escritas deixaram de ter nota, logo também não há
+// diagnóstico automático; o aluno compara a resposta com a grelha.
+assert.doesNotMatch(fqaSubject,/errorDiagnosis/u,"FQ A não pode mostrar um diagnóstico automático das explicações escritas em missão/treino");
+assert.doesNotMatch(fqaExam,/errorDiagnosis/u,"FQ A não pode mostrar um diagnóstico automático das explicações escritas na revisão de exame");
+assert.match(fqaSubject,/PhysicsChemistryWrittenReview/u,"FQ A deve mostrar a grelha das explicações escritas");
 
 assert.match(page,/feedback\.errorDiagnosis/u,"Matemática A deve mostrar o diagnóstico pedagógico no treino");
 assert.match(page,/grade\?\.errorDiagnosis/u,"Matemática A deve mostrar o diagnóstico pedagógico na revisão de mini-exame");

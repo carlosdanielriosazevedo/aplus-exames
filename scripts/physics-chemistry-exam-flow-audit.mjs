@@ -50,16 +50,20 @@ assert.match(examClock,/setInterval/u,"o cronómetro deve atualizar em tempo rea
 assert.match(component,/timeExpired/u,"o fluxo deve detetar o fim do tempo total.");
 assert.match(component,/recordedRef/u,"o fim manual ou automático não pode gravar a sessão duas vezes.");
 assert.match(component,/Terminar e rever/u,"o fluxo deve terminar em revisão");
-assert.match(component,/Contam os 4 melhores/u,"a revisão deve explicar a regra dos opcionais");
-assert.match(component,/Subtotal provisório já corrigível/u,"a revisão deve distinguir explicitamente a estimativa automática da classificação final");
-assert.match(component,/estimativa provisória/u,"a pontuação de respostas construídas deve ser apresentada como provisória");
-assert.match(component,/confiança reduzida/u,"o aluno deve ser avisado quando a interpretação automática é incerta");
-assert.match(component,/provisionalPoints/u,"respostas construídas devem aproveitar pontuação automática provisória");
-assert.match(component,/autoAssessmentConfidence/u,"a revisão deve expor a confiança da correção automática");
-assert.match(component,/feedbackSummary/u,"a revisão deve explicar forças, lacunas e próximo passo");
-assert.match(component,/gradePhysicsChemistryResponse/u,"o Exame Completo deve reutilizar o motor específico da disciplina");
+assert.match(component,/"Contam os "\+blueprint\.optionalCounted\+" melhores entre os que a app corrige\."/u,"a revisão deve explicar a regra dos opcionais");
+// Decisão do product owner (2026-12-14): as explicações escritas de FQ A não têm nota.
+// A nota é só sobre os pontos que a app corrige; as explicações escritas ficam de fora, com a grelha.
+assert.match(component,/function physicsChemistryExamScorable\(item\)\{\s*return item\?\.responseType!=="restricted-response";/u,"as explicações escritas ficam fora da nota do exame");
+assert.match(component,/Pontos que a app corrige: /u,"a revisão deve mostrar só os pontos que a app corrige");
+assert.match(component,/não é uma nota de exame em 200 pontos/u,"a revisão não pode apresentar o resultado como nota de exame");
+assert.match(component,/estimativa provisória/u,"a pontuação dos problemas por etapas deve ser apresentada como provisória");
+assert.match(component,/confiança reduzida/u,"o aluno deve ser avisado quando a correção automática dos problemas por etapas é incerta");
+assert.match(component,/provisionalPoints/u,"os problemas por etapas devem aproveitar pontuação automática provisória");
+assert.doesNotMatch(component,/autoAssessmentConfidence|feedbackSummary/u,"as explicações escritas não podem mostrar nota, confiança nem feedback automático");
+assert.match(component,/PhysicsChemistryWrittenReview/u,"as explicações escritas devem mostrar a grelha");
+assert.match(component,/gradePhysicsChemistryStudentResponse/u,"o Exame Completo deve reutilizar o motor específico da disciplina");
 assert.match(component,/recordSubjectSession/u,"o Exame Completo deve entrar no progresso partilhado");
 assert.doesNotMatch(component,/PhysicsChemistryRubricReview/u,"o aluno não deve voltar a preencher uma grelha manual de autoavaliação");
 assert.doesNotMatch(component,/Resposta certa:[\s\S]{0,120}Seguinte/u,"não deve haver correção imediata antes do fim");
 
-console.log("✓ FQ A exam flow: 23 itens · 15+8/4 · 120+30 min · revisão automática provisória · confiança explícita · sem feedback imediato");
+console.log("✓ FQ A exam flow: 23 itens · 15+8/4 · 120+30 min · explicações escritas sem nota · confiança explícita nas etapas · sem feedback imediato");

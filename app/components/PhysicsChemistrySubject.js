@@ -15,13 +15,15 @@ import {PHYSICS_CHEMISTRY_A_DOMAINS,PHYSICS_CHEMISTRY_A_ITEMS,physicsChemistryDo
 import {physicsChemistrySubtopicById,physicsChemistrySubtopicsForDomain} from "../data/physicsChemistryTaxonomy";
 import {physicsChemistryMiniExamById} from "../data/physicsChemistryMiniExams";
 import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistrySessionItemById} from "../data/physicsChemistryExams";
-import {buildAdaptivePhysicsChemistryMission,buildPhysicsChemistryDiagnostic,gradePhysicsChemistryResponse,physicsChemistryCoverage,physicsChemistryScope} from "../lib/physicsChemistryEngine";
+import {buildAdaptivePhysicsChemistryMission,buildPhysicsChemistryDiagnostic,gradePhysicsChemistryStudentResponse,physicsChemistryCoverage,physicsChemistryScope} from "../lib/physicsChemistryEngine";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectDomainEvidence,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
 import {subjectMissionCompletedToday} from "../lib/engagement";
 import {loadPhysicsChemistryExamDraft,physicsChemistryDraftAgeLabel} from "../lib/physicsChemistryExamDraft";
 import {answerOptionState} from "../lib/feedbackCopy";
 import ScoreLossExplanation from "./ScoreLossExplanation";
+import PhysicsChemistryWrittenReview from "./PhysicsChemistryWrittenReview";
+import {writtenAnswerLongEnough,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
 import ContentReportButton from "./ContentReportButton";
 import ScienceText from "./ScienceText";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
@@ -168,14 +170,15 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   function answerReady(item){
     if(item.responseType==="multiple-choice")return Number.isInteger(answer);
     if(item.responseType==="stepwise")return Object.values(answer?.steps||{}).some(value=>value&&typeof value==="object"?Object.values(value).some(part=>String(part??"").trim().length>0):String(value??"").trim().length>0);
-    return String(answer??"").trim().length>0;
+    // Explicação escrita: pelo menos 8 palavras (decisão de 2026-12-14).
+    return writtenAnswerLongEnough(answer);
   }
 
   function submit(){
     if(feedback)return;
     const item=session.items[session.current];
     if(!answerReady(item))return;
-    const result=gradePhysicsChemistryResponse(item,answer);
+    const result=gradePhysicsChemistryStudentResponse(item,answer);
     const nextResults=[...results,result];
     setFeedback(result);setResults(nextResults);
     setS(prev=>advanceSubjectSession(prev,SUBJECT_ID,{sessionId:session.sessionId,current:session.current,results:nextResults,currentResult:result,currentAnswer:answer}));
@@ -231,7 +234,11 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   if(session?.finished){
     const deterministic=results.filter(result=>result?.final===true&&typeof result.correct==="boolean");
     const correct=deterministic.filter(result=>result.correct).length;
-    const pending=results.filter(result=>result&&result.final!==true&&result.status!=="unanswered").length;
+    // Explicações escritas sem nota (2026-12-14) contam à parte: não ficam «por corrigir».
+    // Conta-se pelo tipo de pergunta, para uma sessão começada antes da mudança também ficar certa.
+    const isWritten=index=>session.items[index]?.responseType==="restricted-response";
+    const written=results.filter((result,index)=>isWritten(index)&&result&&result.status!=="unanswered").length;
+    const pending=results.filter((result,index)=>!isWritten(index)&&result&&result.final!==true&&result.status!=="unanswered").length;
     const unanswered=results.filter(result=>result?.status==="unanswered").length;
     const title=session.kind==="mission"?"Missão concluída":session.kind==="diagnostic"?"Diagnóstico concluído":"Treino concluído";
     const primaryLabel=session.kind==="diagnostic"?"Ir para o menu inicial":"Voltar ao menu inicial";
@@ -246,9 +253,11 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       <div className="subjectStats">
         <div><b>{session.items.length}</b><span>itens</span></div>
         <div><b>{deterministic.length?correct+"/"+deterministic.length:"—"}</b><span>respostas objetivas corretas</span></div>
-        <div><b>{pending}</b><span>respostas ainda por critérios</span></div>
+        {pending>0&&<div><b>{pending}</b><span>problemas por etapas com correção provisória</span></div>}
+        {written>0&&<div><b>{written}</b><span>{written===1?"resposta escrita sem nota":"respostas escritas sem nota"}</span></div>}
       </div>
-      {pending>0&&<div className="notice warning"><b>Resultado académico incompleto</b><span>A app avaliou automaticamente o que conseguiu nas respostas abertas e por etapas. Quando a app não tem a certeza da correção, o resultado aparece como provisório e com indicação de confiança.</span></div>}
+      {pending>0&&<div className="notice warning"><b>Resultado académico incompleto</b><span>A app corrigiu automaticamente o que conseguiu nos problemas por etapas. Quando não tem a certeza da correção, o resultado aparece como provisório e com indicação de confiança.</span></div>}
+      {written>0&&<div className="notice"><b>Respostas escritas sem nota</b><span>A app não dá nota a explicações escritas nem as usa no teu progresso. Servem para treinar: compara-as com a grelha.</span></div>}
       {unanswered>0&&<div className="notice"><b>{unanswered+" "+(unanswered===1?"resposta em branco":"respostas em branco")}</b><span>Ficam registadas como ausência de resposta, sem inventar evidência de domínio.</span></div>}
       {session.kind==="diagnostic"&&<SaveProgressPrompt s={s} setS={setS} go={go} place="diagResult"/>}
       <button className="primary" onClick={()=>{setSession(null);setAnswer(null);setFeedback(null);setResults([]);setRubricAssessment({});go(primaryTarget)}}>{primaryLabel}</button>
@@ -270,23 +279,11 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         <h2><ScienceText text={item.prompt}/></h2>
         {item.responseType==="multiple-choice"&&<div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={!!feedback} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><b>{String.fromCharCode(65+index)}</b><ScienceText text={option}/></button>)}</div>}
         {item.responseType==="stepwise"&&<PhysicsChemistryStepwiseEditor item={item} value={answer} onChange={setAnswer} disabled={!!feedback}/>} 
-        {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta científica</b><span>Explica o raciocínio com linguagem científica e articula os elementos pedidos.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/></div>}
+        {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta escrita · sem nota</b><span>Explica o raciocínio com linguagem científica. A app não dá nota a esta resposta: no fim, comparas com a grelha.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/>{!feedback&&writtenAnswerMinimumHint(answer)&&<small className="writtenMinimumHint">{writtenAnswerMinimumHint(answer)}</small>}</div>}
         {!feedback?<div className="questionActionBar"><button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button></div>:<>
           {item.responseType==="multiple-choice"&&<div data-feedback-start className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?<ScienceText text={item.explanation}/>:<>A resposta correta é:<strong><ScienceText text={item.options[item.answerIndex]}/></strong>{item.explanation&&<small><ScienceText text={item.explanation}/></small>}</>}</span></div>}
           {item.responseType==="stepwise"&&<><div data-feedback-start/><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
-          {item.responseType==="restricted-response"&&<div data-feedback-start className="fqaConstructedReview">
-            <div className="notice"><b>Avaliação automática provisória</b><span><ScienceText text={feedback.note}/></span></div>
-            {Number.isFinite(feedback.provisionalPoints)&&<><div className="autoAssessmentScore"><b>{String(feedback.provisionalPoints).replace(".",",")} / {feedback.maxPoints} pontos</b><small>estimativa provisória · confiança {feedback.autoAssessmentConfidence??"—"}%</small></div><ScoreLossExplanation result={feedback}/></>}
-            {feedback.feedbackSummary&&<div className="automaticFeedbackPanel">
-              {feedback.feedbackSummary.strengths.length>0&&<section className="automaticFeedbackGood"><b>O que fizeste bem</b>{feedback.feedbackSummary.strengths.map(row=><div key={row.id}><strong>✓ {row.label}</strong>{row.evidence&&<blockquote>“{row.evidence}”</blockquote>}<span>{row.message}</span></div>)}</section>}
-              {feedback.feedbackSummary.gaps.length>0&&<section className="automaticFeedbackImprove"><b>O que falta melhorar</b>{feedback.feedbackSummary.gaps.map(row=><div key={row.id}><strong>{row.message}</strong><span>{row.label}</span>{row.evidence&&<blockquote>Na tua resposta: “{row.evidence}”</blockquote>}</div>)}</section>}
-              {feedback.feedbackSummary.errorDiagnosis&&feedback.feedbackSummary.errorDiagnosis.code!=="correct_or_near_correct"&&<p className="automaticFeedbackNext"><b>{feedback.feedbackSummary.errorDiagnosis.label}:</b> {feedback.feedbackSummary.errorDiagnosis.message}</p>}
-              {feedback.feedbackSummary.diagnosticCard?.preserveCorrectWork&&<p className="automaticFeedbackNext"><b>Mantém:</b> {feedback.feedbackSummary.diagnosticCard.whatYouKnow}</p>}
-              <p className="automaticFeedbackNext"><b>Para subir este resultado:</b> {feedback.feedbackSummary.nextAction}</p>
-            </div>}
-            <details className="automaticCriteriaDetails"><summary>Ver critérios detalhados</summary><div className="automaticCriteriaList">{(feedback.criteria||[]).map(criterion=><div key={criterion.id} className={"automaticCriterion "+criterion.status}><div><b><ScienceText text={criterion.label}/></b><span>{criterion.status==="observed"?"✓ Detetado":criterion.status==="partial"?"◐ Parcial":"○ Não detetado"}</span></div>{(criterion.observations||[]).map(observation=><small key={observation.id}>{observation.status==="observed"?"✓":observation.status==="partial"?"◐":"○"} <ScienceText text={observation.label}/></small>)}</div>)}</div></details>
-            <p className="muted">A resposta fica fechada depois de submetida. Lê a correção com atenção e usa o feedback para responder melhor numa próxima questão. Uma formulação diferente pode estar correta; por isso, respostas abertas continuam assinaladas como provisórias quando a confiança não é suficiente.</p>
-          </div>}
+          {item.responseType==="restricted-response"&&<div data-feedback-start className="fqaConstructedReview"><PhysicsChemistryWrittenReview item={item}/></div>}
           <ContentReportButton item={item} s={s} setS={setS} subjectId="physics-chemistry-a" compact/>
           <div className="questionActionBar"><button className="primary" onClick={next}>{position===session.items.length?"Ver resultado":"Seguinte"}</button></div>
         </>}
@@ -413,18 +410,18 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       const evidence=dimension.competencies.map(id=>progress.competence[id]).filter(Boolean);
       const deterministic=evidence.reduce((sum,row)=>sum+(row.deterministicAttempts||0),0);
       const correct=evidence.reduce((sum,row)=>sum+(row.correct||0),0);
-      const observed=evidence.reduce((sum,row)=>sum+(row.rubricObserved||0),0);
-      const needsReview=evidence.reduce((sum,row)=>sum+(row.rubricNeedsReview||0),0);
-      const reviewed=evidence.reduce((sum,row)=>sum+(row.rubricReviews||0),0);
+      // Explicações escritas sem nota (2026-12-14): só a contagem. Os critérios que a antiga
+      // correção por palavras-chave assinalou deixaram de ser mostrados.
+      const written=evidence.reduce((sum,row)=>sum+(row.writtenAnswers||0),0);
       const structuredScored=evidence.reduce((sum,row)=>sum+(row.structuredScoredAttempts||0),0);
       const structuredEarned=evidence.reduce((sum,row)=>sum+(row.structuredNormalizedEarned||0),0);
       const structuredNeedsReview=evidence.reduce((sum,row)=>sum+(row.structuredNeedsReview||0),0);
       // Decisão do product owner (2026-12-13): a percentagem usa só o que a app verifica
       // sozinha (respostas objetivas e problemas por etapas). Os critérios assinalados nas
-      // respostas abertas (observed, needsReview) aparecem à parte e não entram na conta.
+      // respostas escritas não entram na conta.
       const objective=deterministic+structuredScored;
       const positive=correct+structuredEarned;
-      return {...dimension,objective,positive,deterministic,correct,observed,needsReview,reviewed,structuredScored,structuredEarned,structuredNeedsReview,percent:dimension.countsOnly?null:areaEvidencePercent({positive,signals:objective,answers:objective})};
+      return {...dimension,objective,positive,deterministic,correct,written,structuredScored,structuredEarned,structuredNeedsReview,percent:dimension.countsOnly?null:areaEvidencePercent({positive,signals:objective,answers:objective})};
     });
     // D2 (2026-12-12) e decisão de 2026-12-13: o índice usa as mesmas áreas que o aluno vê
     // nas linhas (só respostas objetivas), e só as que já têm pelo menos 5 respostas.
@@ -437,11 +434,11 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         <p className="muted">Consulta domínio, evidência e competências científicas quando precisares de perceber melhor o resultado.</p>
         <section className="fqaCompetencyProgress"><div className="fqaCompetencyProgressHead"><div><small>COMPETÊNCIAS DE FQ A</small><h2>O que o teu trabalho já mostra</h2></div><span>Não é uma nota.</span></div>
           <p className="muted">A percentagem usa só respostas objetivas e problemas por etapas, que a app verifica sozinha. A correção automática das respostas abertas é provisória: aparece à parte e não entra na percentagem.</p>
-          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id} className={row.countsOnly?"countsOnly":undefined}><div><b>{row.label}</b><small>{row.note}</small></div>{row.countsOnly?<small className="countsOnlyNote">Sem percentagem: esta competência vê-se sobretudo nas respostas abertas, que a app ainda não corrige com segurança.</small>:<><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.objective)}</small>}</>}<footer><span>{wholeEvidence(row.deterministic)} respostas objetivas</span><span>{row.structuredScored} problemas por etapas{row.structuredNeedsReview>0?` · ${row.structuredNeedsReview} a rever`:""}</span></footer>{row.observed+row.needsReview>0&&<p className="fqaOpenEvidence"><b>Respostas abertas · correção automática provisória{row.countsOnly?"":", fora da percentagem"}</b><span>{row.observed} critérios encontrados · {row.needsReview} parciais ou em falta</span></p>}</article>)}</div>
+          <div className="fqaCompetencyGrid">{dimensions.map(row=><article key={row.id} className={row.countsOnly?"countsOnly":undefined}><div><b>{row.label}</b><small>{row.note}</small></div>{row.countsOnly?<small className="countsOnlyNote">Sem percentagem: esta competência vê-se sobretudo nas respostas escritas, que a app não corrige.</small>:<><strong>{row.percent===null?"—":row.percent+"%"}</strong><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div>{row.percent===null&&<small className="collectingNote">A recolher dados · {collectingEvidenceLabel(row.objective)}</small>}</>}<footer><span>{wholeEvidence(row.deterministic)} respostas objetivas</span><span>{row.structuredScored} problemas por etapas{row.structuredNeedsReview>0?` · ${row.structuredNeedsReview} a rever`:""}</span></footer>{row.written>0&&<p className="fqaOpenEvidence"><b>{row.written===1?"1 resposta escrita":row.written+" respostas escritas"} · sem nota</b><span>Treino de escrita, fora da percentagem.</span></p>}</article>)}</div>
         </section>
-        {rows.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.id}><div className="progHead"><b>{row.shortTitle}</b><small>{row.area} · {row.year}</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência objetiva</span><b>{wholeEvidence(row.attempts)} respostas</b><small>As respostas científicas abertas e os problemas por etapas mantêm a sua evidência separada.</small></div></>}</div>)}
+        {rows.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.id}><div className="progHead"><b>{row.shortTitle}</b><small>{row.area} · {row.year}</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência objetiva</span><b>{wholeEvidence(row.attempts)} respostas</b><small>As respostas escritas não contam e os problemas por etapas têm evidência separada.</small></div></>}</div>)}
       </details>
-      <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Preparação ≠ nota de exame</b><span>O índice resume apenas a evidência disponível nesta disciplina e pode mudar com novas respostas.</span></div><div className="notice"><b>Estimativa prudente</b><span>{PRUDENT_ESTIMATE_COPY}</span></div><div className="notice"><b>Respostas científicas</b><span>A evidência por critérios e os problemas por etapas não são convertidos automaticamente numa classificação final.</span></div></details>
+      <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Preparação ≠ nota de exame</b><span>O índice resume apenas a evidência disponível nesta disciplina e pode mudar com novas respostas.</span></div><div className="notice"><b>Estimativa prudente</b><span>{PRUDENT_ESTIMATE_COPY}</span></div><div className="notice"><b>Respostas escritas</b><span>A app não dá nota às explicações escritas e não as usa no progresso: contam só as respostas objetivas e os problemas por etapas.</span></div></details>
       {progress.lastPosition&&<><PausedSessionStatus kind={progress.lastPosition.kind} position={pausedPosition(progress.lastPosition.current||0,progress.lastPosition.itemIds?.length)}/><button className="primary" onClick={resume}>Retomar sessão em pausa</button></>}{sharedNav}</Shell>;
   }
 

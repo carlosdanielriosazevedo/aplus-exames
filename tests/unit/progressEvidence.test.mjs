@@ -226,16 +226,19 @@ describe("ecrãs de Progresso de Português e FQ A",()=>{
     expect(source).not.toMatch(/structuredEarned\+observed/u);
     expect(source).not.toMatch(/structuredScored\+observed/u);
     expect(source).not.toMatch(/Combina respostas objetivas com evidência que tu próprio assinalaste/u);
-    // Continuam visíveis, à parte, com o nome certo: quem os marca é a correção automática.
-    expect(source).toMatch(/Respostas abertas · correção automática provisória/u);
-    expect(source).toMatch(/critérios encontrados · \{row\.needsReview\} parciais ou em falta/u);
+    // Desde 2026-12-14 as explicações escritas não têm nota: aparece só a contagem, à parte,
+    // e os critérios que a antiga correção por palavras-chave assinalou deixaram de ser mostrados.
+    expect(source).toMatch(/const written=evidence\.reduce\(\(sum,row\)=>sum\+\(row\.writtenAnswers\|\|0\),0\);/u);
+    expect(source).toMatch(/respostas escritas"\} · sem nota<\/b><span>Treino de escrita, fora da percentagem\./u);
+    expect(source).not.toMatch(/Respostas abertas · correção automática provisória/u);
+    expect(source).not.toMatch(/critérios encontrados/u);
     expect(source).not.toMatch(/critérios que assinalaste/u);
   });
   it("FQ A: Comunicação científica só mostra contagens (opção c, 2026-12-13)",()=>{
     const source=read("PhysicsChemistrySubject.js");
     expect(source).toMatch(/label:"Comunicação científica",competencies:\["fqa-communication"\],note:"[^"]+",countsOnly:true\}/u);
     expect(source).toMatch(/percent:dimension\.countsOnly\?null:areaEvidencePercent/u);
-    expect(source).toMatch(/Sem percentagem: esta competência vê-se sobretudo nas respostas abertas/u);
+    expect(source).toMatch(/Sem percentagem: esta competência vê-se sobretudo nas respostas escritas, que a app não corrige/u);
   });
   it("o índice global não aparece quando nenhuma área tem 5 respostas, mesmo com 5 no total",()=>{
     // 5 respostas espalhadas por 5 áreas: cada linha está a recolher dados, logo o índice também.
