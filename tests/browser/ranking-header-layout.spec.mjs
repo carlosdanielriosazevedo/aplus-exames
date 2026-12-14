@@ -1,17 +1,26 @@
 import {test,expect} from "@playwright/test";
 import {mkdirSync} from "node:fs";
+import {emptyCompetition,weekKey} from "../../app/lib/competition.js";
+import {localDayKey} from "../../app/lib/engagement.js";
 mkdirSync("/tmp/audit-ranking",{recursive:true});
+const SUBJECTS=["math-a","portuguese","physics-chemistry-a"];
+// XP competitivo diferente em cada disciplina: uma competição por disciplina, sem somas
+// (decisão do product owner, 2026-12-13). A soma (5934) nunca pode aparecer.
+const WEEK_XP={"math-a":1234,"portuguese":4321,"physics-chemistry-a":379};
+const SUBJECT_LABEL={"math-a":"Matemática A","portuguese":"Português","physics-chemistry-a":"Física e Química A"};
 function configuredState(subjectId){
  const now=Date.now();
+ const progress=id=>({subjectId:id,version:4,diagnosticDone:true,diagnosticCompletedAt:now,sessions:[],missionHistory:[],competence:{},errorPatterns:{},errorMemoryVersion:1,lastPosition:null,lastActivityAt:now});
  return {
-  goal:17,xp:123456,diagnosticDone:subjectId==="math-a",diagnosticAnswers:0,
-  selectedSubjectIds:[subjectId],activeSubjectId:subjectId,
+  goal:17,xp:123456,diagnosticDone:true,diagnosticAnswers:0,
+  selectedSubjectIds:SUBJECTS,activeSubjectId:subjectId,
   firstUseTourCompleted:true,onboardingSharedProfileDone:true,onboardingSubjectIds:[],
   onboardingReturnSubjectId:null,subjectOnboardingMode:"initial",
-  subjectSettings:{[subjectId]:{profileConfigured:true,recentGrade:"",examTiming:"thisYear",goal:17}},
-  subjectProgress:subjectId==="math-a"?{}:{[subjectId]:{subjectId,version:4,diagnosticDone:true,diagnosticCompletedAt:now,sessions:[],missionHistory:[],competence:{},errorPatterns:{},errorMemoryVersion:1,lastPosition:null,lastActivityAt:now}},
+  subjectSettings:Object.fromEntries(SUBJECTS.map(id=>[id,{profileConfigured:true,curriculumConfigured:true,recentGrade:"",examTiming:"thisYear",goal:17}])),
+  subjectProgress:{portuguese:progress("portuguese"),"physics-chemistry-a":progress("physics-chemistry-a")},
   subjectProgressModelVersion:4,pedagogicalIdVersion:1,betaMode:"internal",
   profile:{schoolYear:"11.º",recentGrade:"",syllabus:"most",examTiming:"thisYear",optionalTopics:[],taughtSubtopicIds:[]},
+  competition:{...emptyCompetition(),weeks:{[weekKey(now)]:{activities:SUBJECTS.map(id=>({key:`seed-${id}`,kind:"training",subjectId:id,rankedXp:WEEK_XP[id],at:now,day:localDayKey(now)}))}}},
   _stateVersion:31,_savedAt:now
  };
 }
@@ -41,13 +50,20 @@ for(const subjectId of ['math-a','portuguese','physics-chemistry-a'])for(const w
   // Apronso não desce (sem movimento entre separadores, 2026-11-21).
   else {expect(Math.abs(layout.owl.bottom-(layout.title.top+layout.titleLineHeight))).toBeLessThanOrEqual(1)}
   for(const line of layout.titleText)expect(line.right).toBeLessThanOrEqual(layout.owl.left);
-  const total=await badge.locator('small').first().innerText(),division=await badge.locator('b').innerText();
   const filter=page.getByLabel('Escolher disciplina',{exact:true});
-  for(const id of ['math-a','portuguese','physics-chemistry-a']){
-   await filter.selectOption(id);await expect(badge.locator('small').first()).toHaveText(total);await expect(badge.locator('b')).toHaveText(division);
+  await expect(filter).toHaveValue(subjectId);
+  await expect(filter.locator('option')).toHaveText(['Matemática A','Português','Física e Química A']);
+  await expect(page.locator('#rankingSubjectFilter option[value="all"]')).toHaveCount(0);
+  // O cabeçalho mostra o XP da disciplina ativa, nunca a soma.
+  await expect(page.getByRole('button',{name:`${WEEK_XP[subjectId]} XP esta semana em ${SUBJECT_LABEL[subjectId]}`,exact:true})).toBeVisible();
+  for(const id of SUBJECTS){
+   await filter.selectOption(id);
+   await expect(badge).toContainText(`${WEEK_XP[id]} XP`);
+   await expect(badge).toContainText(SUBJECT_LABEL[id]);
+   await expect(badge).not.toContainText('5934');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   }
-  await filter.selectOption('all');await page.evaluate(()=>document.fonts.ready);
+  await filter.selectOption(subjectId);await page.evaluate(()=>document.fonts.ready);
   const path=`/tmp/audit-ranking/${subjectId}-${width}.png`;await page.screenshot({path,animations:'disabled'});
   await testInfo.attach('Ranking',{path,contentType:'image/png'});console.log(JSON.stringify({subjectId,width,layout}));
  });

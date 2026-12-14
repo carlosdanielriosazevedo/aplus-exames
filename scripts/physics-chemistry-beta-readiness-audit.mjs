@@ -50,7 +50,9 @@ const stepwise=readFileSync(new URL("../app/components/PhysicsChemistryStepwise.
 
 for(const [label,source] of [["Treino/Missão",subject],["Mini-exame",mini],["Exame Completo",full]]){
   assert.match(source,/PhysicsChemistryStepwiseEditor/u,label+": deve reutilizar o editor partilhado por etapas.");
-  assert.match(source,/gradePhysicsChemistryResponse/u,label+": deve usar o corretor automático específico de FQ A.");
+  assert.match(source,/gradePhysicsChemistryStudentResponse/u,label+": deve usar o corretor de FQ A do lado do aluno (explicações escritas sem nota).");
+  assert.match(source,/PhysicsChemistryWrittenReview/u,label+": as explicações escritas devem mostrar a grelha, sem nota.");
+  assert.doesNotMatch(source,/autoAssessmentConfidence|feedbackSummary/u,label+": as explicações escritas não podem mostrar nota, confiança nem feedback automático.");
   assert.doesNotMatch(source,/PhysicsChemistryRubricReview/u,label+": a antiga autoavaliação manual não pode regressar.");
 }
 assert.match(subject,/StudentTop/u,"FQ A deve permanecer no workspace comum.");
@@ -61,12 +63,11 @@ assert.match(subject,/Começar treino/u,"Treino Livre deve estar operacional.");
 assert.match(subject,/Atualizar matéria dada/u,"Progresso deve permitir atualizar matéria lecionada.");
 assert.match(learn,/Aqui não há perguntas, pontuação nem avaliação/u,"Rever Matéria deve permanecer estudo passivo.");
 assert.match(stepwise,/Indicação provisória/u,"Problemas por etapas não podem apresentar a classificação como oficial.");
-assert.match(subject,/feedbackSummary/u,"respostas abertas em treino/missão devem receber feedback pedagógico automático.");
-assert.match(mini,/Correção automática maximizada/u,"Mini-exame deve aplicar correção automática com incerteza explícita.");
-assert.match(mini,/autoAssessmentConfidence/u,"Mini-exame deve mostrar confiança nas respostas abertas.");
-assert.match(full,/autoAssessmentConfidence/u,"Exame Completo deve mostrar confiança nas respostas abertas.");
+// Decisão do product owner (2026-12-14): as explicações escritas de FQ A não têm nota.
+assert.match(mini,/As explicações escritas não têm nota/u,"Mini-exame deve dizer o que a app corrige e o que fica sem nota.");
 assert.match(mini,/não mostra a correção durante o mini-exame/u,"Mini-exame não deve revelar feedback imediato.");
 assert.match(full,/Durante o Exame Completo não mostramos correções/u,"Exame Completo não deve revelar feedback imediato.");
-assert.match(full,/Subtotal provisório já corrigível/u,"Exame Completo deve distinguir subtotal automático provisório de classificação final.");
+assert.match(full,/Pontos que a app corrige: /u,"Exame Completo deve mostrar só os pontos que a app corrige.");
+assert.match(full,/não é uma nota de exame em 200 pontos/u,"Exame Completo não pode apresentar o resultado como nota de exame.");
 
-console.log(`✓ FQ A beta readiness: 7 domínios · 43 submatérias · ${PHYSICS_CHEMISTRY_A_ITEMS.length} itens ativos limpos · 13+ por submatéria · 2 mini-exames · Exame Completo 715 · correção automática provisória`);
+console.log(`✓ FQ A beta readiness: 7 domínios · 43 submatérias · ${PHYSICS_CHEMISTRY_A_ITEMS.length} itens ativos limpos · 13+ por submatéria · 2 mini-exames · Exame Completo 715 · explicações escritas sem nota`);

@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import {Back,BrandName,Shell,StudentNav,StudentTop} from "./chrome";
 import {AVAILABLE_SUBJECT_IDS,SECONDARY_EXAM_SUBJECTS,examCodesLabel} from "../data/subjects";
 import {subjectProgressFor} from "../lib/subjectProgress";
+import {areaEvidencePercent} from "../lib/progressEvidence";
 import {subjectGoal,uniqueSubjectIds} from "../lib/subjectWorkspace";
 import {ROLES,normalizeIdentity,can,defaultScreenForRole,createParentInvite,activeParentLink,requestLinkRemoval,confirmLinkRemoval,demoIdentity} from "../lib/identity";
 import {engagementSummary} from "../lib/engagement";
@@ -14,8 +15,10 @@ const DEFAULT_SUBJECT_ID="math-a";
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
 
 export function Ranking({s,setS,go}){
-  const summary=competitionSummary(s);
-  const projection=leagueProjection(s);
+  // Cópia antiga (a app usa RankingScreen): também por disciplina, sem somar disciplinas.
+  const subjectId=s.activeSubjectId||DEFAULT_SUBJECT_ID;
+  const summary=competitionSummary(s,Date.now(),{subjectId});
+  const projection=leagueProjection(s,Date.now(),subjectId);
   const profile=summary.profile||{};
   const [scope,setScope]=useState("league");
   const [nickname,setNickname]=useState(profile.nickname||"");
@@ -31,10 +34,10 @@ export function Ranking({s,setS,go}){
   const [districtOptIn,setDistrictOptIn]=useState(!!profile.districtOptIn);
   const [schoolOptIn,setSchoolOptIn]=useState(!!profile.schoolOptIn);
   const availability=scopeAvailability(s,scope);
-  const allRows=availability.available?demoLeaderboard(s,{scope}):[];
+  const allRows=availability.available?demoLeaderboard(s,{scope,subjectId}):[];
   const rows=scope==="league"?allRows:leaderboardAroundUser(allRows,3);
   const self=allRows.find(x=>x.self);
-  const latest=latestCompetitiveActivity(s);
+  const latest=latestCompetitiveActivity(s,Date.now(),subjectId);
 
   const scopeLabel={
     league:`Divisão ${summary.division.label}`,
@@ -109,7 +112,7 @@ export function Ranking({s,setS,go}){
         <div><b>🧭 +30</b><span>1.º Diagnóstico</span><small>Conta uma vez.</small></div>
       </div>
       {latest&&<div className="lastRankXp"><b>Último ganho: +{latest.rankedXp} XP</b><span>{latest.reason}</span></div>}
-      <p className="muted">O teu <b>XP total</b> continua acumulado para sempre. O <b>XP competitivo</b> reinicia semanalmente para que um aluno novo possa competir desde a primeira semana.</p>
+      <p className="muted">O <b>XP de cada disciplina</b> fica acumulado para sempre e nunca se soma ao de outra. O <b>XP competitivo</b> reinicia semanalmente para que um aluno novo possa competir desde a primeira semana.</p>
     </section>
 
     <section className="divisionLadder">
@@ -226,9 +229,13 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
   const parentAccess=identity.activeRole==="parent";
   const weekly=engagementSummary(s);
   const activeDaysWeek=weekly.last7.filter(day=>day.active).length;
-  const weeklyXp=weekly.last7.reduce((sum,day)=>sum+(day.xp||0),0);
   const selectedSubjects=uniqueSubjectIds(s.selectedSubjectIds||[],AVAILABLE_SUBJECT_IDS);
   const visibleSubjectIds=selectedSubjects.length?selectedSubjects:[DEFAULT_SUBJECT_ID];
+  // XP de cada disciplina nos últimos 7 dias. Nunca somado entre disciplinas (decisão de 2026-12-13).
+  const weeklyXpBySubject=visibleSubjectIds.map(id=>{
+    const subject=SECONDARY_EXAM_SUBJECTS.find(row=>row.id===id);
+    return {id,label:subject?.shortName||subject?.name||id,xp:weekly.last7.reduce((sum,day)=>sum+(Number(day.xpBySubject?.[id])||0),0)};
+  });
 
   function createInvite(){
     if(!email.trim())return;
@@ -284,11 +291,13 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
   visibleSubjectIds.filter(id=>id!==DEFAULT_SUBJECT_ID).forEach(id=>{
     const progress=subjectProgressFor(s,id);
     const subject=subjectById(id)?.shortName||subjectById(id)?.name||id;
+    // D2 (2026-12-12): só áreas com pelo menos 5 respostas objetivas. «correct» só conta
+    // respostas objetivas, por isso o denominador também (antes misturava respostas abertas).
     Object.values(progress.competence||{}).forEach(row=>{
-      const attempts=Number(row.attempts)||0;
-      if(!attempts)return;
-      const correct=Number(row.correct)||0;
-      evidenceRows.push({subject,label:row.label||row.domainId||"Competência",value:Math.round(correct/attempts*100),attempts});
+      const attempts=Number(row.deterministicAttempts)||0;
+      const value=areaEvidencePercent({positive:row.correct,signals:attempts});
+      if(value===null)return;
+      evidenceRows.push({subject,label:row.label||row.domainId||"Competência",value,attempts});
     });
   });
   const strongest=[...evidenceRows].sort((a,b)=>b.value-a.value||b.attempts-a.attempts)[0]||null;
@@ -301,19 +310,18 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
   const engagementDays=s.engagement?.days||{};
   const studyTrend=Array.from({length:4},(_,reverseIndex)=>{
     const weeksAgo=3-reverseIndex;
-    let activeDays=0,xp=0;
+    let activeDays=0;
     for(let offset=0;offset<7;offset++){
       const d=new Date();
       d.setHours(12,0,0,0);
       d.setDate(d.getDate()-(weeksAgo*7+6-offset));
       const row=engagementDays[localStudyDayKey(d.getTime())];
       if(row&&Object.values(row.activities||{}).some(value=>value>0))activeDays+=1;
-      xp+=Number(row?.xp)||0;
     }
     const end=new Date();end.setHours(12,0,0,0);end.setDate(end.getDate()-weeksAgo*7);
     const start=new Date(end);start.setDate(start.getDate()-6);
     return {
-      key:`week-${weeksAgo}`,activeDays,xp,
+      key:`week-${weeksAgo}`,activeDays,
       label:weeksAgo===0?"Esta semana":`${start.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"})}–${end.toLocaleDateString("pt-PT",{day:"2-digit",month:"2-digit"})}`
     };
   });
@@ -323,9 +331,13 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
     const results=Array.isArray(session?.results)?session.results:[];
     const answered=results.filter(result=>result?.status&&result.status!=="unanswered").length;
     const final=results.filter(result=>result?.final).length;
-    const pending=results.filter(result=>result?.requiresReview||(!result?.final&&result?.status&&result.status!=="unanswered")).length;
+    // Explicações escritas de FQ A sem nota (2026-12-14): não ficam «por rever».
+    const written=results.filter(result=>result?.gradingMode==="unscored-written").length;
+    const pending=results.filter(result=>result?.gradingMode!=="unscored-written"&&(result?.requiresReview||(!result?.final&&result?.status&&result.status!=="unanswered"))).length;
+    const writtenNote=written?` · ${written} ${written===1?"escrita":"escritas"} sem nota`:"";
     if(!results.length)return "Sessão concluída";
-    if(pending)return `${answered}/${results.length} respostas registadas · ${pending} por rever`;
+    if(pending)return `${answered}/${results.length} respostas registadas · ${pending} por rever${writtenNote}`;
+    if(written)return `${answered}/${results.length} respostas registadas${writtenNote}`;
     if(final)return `${final}/${results.length} respostas com correção concluída`;
     return `${answered}/${results.length} respostas registadas`;
   }
@@ -402,14 +414,14 @@ export function Parent({s,setS,go,prepIndex,measuredThemes}){
       <div className="parentWeeklyGrid">
         <div><small>ESTA SEMANA</small><b>{activeDaysWeek}</b><span>{activeDaysWeek===1?"dia ativo":"dias ativos"}</span></div>
         <div><small>RITMO ATUAL</small><b>🔥 {weekly.streak}</b><span>{weekly.streak===1?"dia em sequência":"dias em sequência"}</span></div>
-        <div><small>ATIVIDADE</small><b>{weeklyXp} XP</b><span>nos últimos 7 dias</span></div>
+        <div className="parentXpBySubject"><small>ATIVIDADE · ÚLTIMOS 7 DIAS</small><ul>{weeklyXpBySubject.map(row=><li key={row.id}><i>{row.label}</i><b>{row.xp} XP</b></li>)}</ul><span>cada disciplina conta à parte</span></div>
       </div>
 
       <section className="parentDashboardSection parentTrendSection">
         <div className="parentSectionHead"><div><small>EVOLUÇÃO</small><h3>Regularidade de estudo nas últimas 4 semanas</h3></div><span>dias ativos por semana</span></div>
         <div className="parentTrendChart">{studyTrend.map(row=><div className="parentTrendWeek" key={row.key}>
           <div className="parentTrendBarTrack"><span style={{height:`${Math.max(8,Math.round(row.activeDays/maxTrendDays*100))}%`}}/></div>
-          <b>{row.activeDays}/7</b><small>{row.label}</small><em>{row.xp} XP</em>
+          <b>{row.activeDays}/7</b><small>{row.label}</small>
         </div>)}</div>
         <p className="parentTrendNote">Esta evolução mede consistência de estudo, não “qualidade” do aluno. Uma semana com menos dias pode resultar de férias, escola ou outros fatores que a app não conhece.</p>
       </section>

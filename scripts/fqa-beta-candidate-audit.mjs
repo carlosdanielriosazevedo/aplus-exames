@@ -30,8 +30,11 @@ assert.match(subject,/Exame Completo · 715/u,"FQ A: Exame Completo 715 deve est
 assert.match(subject,/PausedActivityEyebrow kind=\{[^}]*"review"/u,"FQ A: a Home deve permitir retomar revisão de prova.");
 assert.match(mini,/não mostra a correção durante o mini-exame/u,"FQ A: Mini-exame não pode revelar correção durante a prova.");
 assert.match(full,/Durante o Exame Completo não mostramos correções/u,"FQ A: Exame Completo não pode revelar correção durante a prova.");
-assert.match(mini,/autoAssessmentConfidence/u,"FQ A: Mini-exame deve expor confiança da correção automática.");
-assert.match(full,/autoAssessmentConfidence/u,"FQ A: Exame Completo deve expor confiança da correção automática.");
+// Decisão do product owner (2026-12-14): as explicações escritas de FQ A não têm nota.
+for(const [label,source] of [["Mini-exame",mini],["Exame Completo",full]]){
+  assert.match(source,/PhysicsChemistryWrittenReview/u,"FQ A: "+label+" deve mostrar a grelha das explicações escritas.");
+  assert.doesNotMatch(source,/autoAssessmentConfidence/u,"FQ A: "+label+" não pode mostrar confiança de uma correção desligada.");
+}
 
 // 4. Pós-prova e progresso: a beta precisa de revisão, progresso e distinção clara entre
 // preparação e nota de exame.

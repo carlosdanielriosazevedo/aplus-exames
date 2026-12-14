@@ -5,6 +5,7 @@ import {
 } from "../data/content.js";
 import {generateVariants,hasGenerator} from "./generators.js";
 import {effortXp} from "./competition.js";
+import {addSubjectXp} from "./subjectXp.js";
 import {isEligibleForContext,effectiveEditorialItem} from "./quality.js";
 import {academicScopeThemes,isThemeInAcademicScope,isQuestionInAcademicScope,isEvidenceInAcademicScope,isSubtopicInAcademicScope,normalizeTaughtSubtopics} from "./curriculumScope.js";
 import {CURRICULUM_SUBTOPIC_BY_ID,curriculumSubtopicForItem} from "../data/curriculumVnext.js";
@@ -1073,9 +1074,8 @@ export function applyMiniExam(s,questions,answers,elapsedSeconds=0){
   };
 
   return {
-    ...s,
+    ...addSubjectXp(s,"math-a",effortXp("mini_exam",{total:questions.length,answered:answeredCount})),
     scores,
-    xp:s.xp+effortXp("mini_exam",{total:questions.length,answered:answeredCount}),
     lastExam:result,
     examHistory:[...(s.examHistory||[]),result]
   };

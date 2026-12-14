@@ -56,11 +56,31 @@ function activityKey(event){
   return event?.activityId || event?.sessionId || `${event?.kind||"study"}:${event?.at||Date.now()}`;
 }
 
-function completedDailyGoal(day,goalXp){
-  return (day?.activities?.mission||0)>0
-    ||(day?.activities?.mini_exam||0)>0
-    ||(day?.activities?.diagnostic||0)>0
-    ||(day?.xp||0)>=goalXp;
+// Os fluxos de Matemática A anteriores à etiqueta de disciplina não indicam subjectId.
+const LEGACY_ACTIVITY_SUBJECT_ID="math-a";
+function eventSubjectId(event={}){
+  if(typeof event.subjectId==="string"&&event.subjectId)return event.subjectId;
+  if(["mission","training","mini_exam","diagnostic","full_exam"].includes(event.kind))return LEGACY_ACTIVITY_SUBJECT_ID;
+  return null;
+}
+
+// XP de uma disciplina num dia. O XP de disciplinas diferentes nunca se soma
+// (decisão do product owner, 2026-12-13).
+export function dayXpForSubject(day,subjectId){
+  return Math.max(0,Number(day?.xpBySubject?.[subjectId])||0);
+}
+
+// Objetivo diário (decisão do product owner, 2026-12-13): cumpre-se com a Missão principal
+// de cada disciplina, que dá sempre pelo menos DEFAULT_DAILY_GOAL_XP (missionEffortXp em
+// subjectXp.js). O XP de Treino Livre, Mini-exames e Exames é XP extra: não cumpre o
+// objetivo. O Diagnóstico conta para a sequência, não para o objetivo.
+// Ao nível do dia (estatística goalDays), o dia cumpre-se com a Missão de qualquer disciplina.
+function completedDailyGoal(day){
+  return (day?.activities?.mission||0)>0;
+}
+
+export function dayMissionDoneForSubject(day,subjectId){
+  return (Number(day?.missionsBySubject?.[subjectId])||0)>0;
 }
 
 export function recordStudyActivity(state,event={}){
@@ -69,7 +89,7 @@ export function recordStudyActivity(state,event={}){
   const engagement=normalizeEngagement(state);
   const key=activityKey(event);
   const previousDay=engagement.days?.[day]||{
-    xp:0,
+    xpBySubject:{},
     activities:{},
     activityIds:[],
     firstAt:at,
@@ -86,20 +106,28 @@ export function recordStudyActivity(state,event={}){
   }
 
   const kind=event.kind||"study";
-  const xpEarned=Math.max(0,Number(event.xpEarned)||0);
+  const xpEarned=Math.max(0,Math.round(Number(event.xpEarned)||0));
+  const subjectId=eventSubjectId(event);
   const activities={
     ...(previousDay.activities||{}),
     [kind]:(previousDay.activities?.[kind]||0)+1
   };
+  const xpBySubject={...(previousDay.xpBySubject||{})};
+  if(subjectId)xpBySubject[subjectId]=dayXpForSubject(previousDay,subjectId)+xpEarned;
+  const missionsBySubject={...(previousDay.missionsBySubject||{})};
+  if(subjectId&&kind==="mission")missionsBySubject[subjectId]=(Number(missionsBySubject[subjectId])||0)+1;
+  // day.xp (total do dia) é um campo antigo: deixa de ser atualizado e não é mostrado.
   const nextDay={
     ...previousDay,
-    xp:(previousDay.xp||0)+xpEarned,
+    xpBySubject,
+    missionsBySubject,
     activities,
     activityIds:[...(previousDay.activityIds||[]),key].slice(-50),
     firstAt:Math.min(previousDay.firstAt||at,at),
     lastAt:Math.max(previousDay.lastAt||at,at)
   };
-  nextDay.goalComplete=completedDailyGoal(nextDay,engagement.dailyGoalXp);
+  // Monótono no dia: um dia já cumprido (também pela regra antiga) continua cumprido.
+  nextDay.goalComplete=previousDay.goalComplete===true||completedDailyGoal(nextDay);
 
   const alreadyActive=engagement.lastActiveDay===day;
   let streak=engagement.streak||0;
@@ -149,12 +177,15 @@ export function effectiveStreak(state,now=Date.now()){
 }
 
 
-export function missionCompletedToday(state,now=Date.now()){
+export const MATH_SUBJECT_ID="math-a";
+
+// Uma Missão principal por disciplina por dia (decisão do product owner, 2026-12-13).
+// A Missão de uma disciplina nunca fecha a de outra. Matemática A guarda as Missões em
+// state.missionHistory (campo `at`); as outras disciplinas no seu progresso (`completedAt`).
+export function subjectMissionCompletedToday(state,subjectId,now=Date.now()){
   const today=localDayKey(now);
-  const historyHit=(state?.missionHistory||[]).some(m=>localDayKey(m?.at||0)===today);
-  if(historyHit)return true;
-  const e=normalizeEngagement(state);
-  return (e.days?.[today]?.activities?.mission||0)>0;
+  if(subjectId===MATH_SUBJECT_ID)return (state?.missionHistory||[]).some(m=>localDayKey(m?.at||0)===today);
+  return (state?.subjectProgress?.[subjectId]?.missionHistory||[]).some(row=>localDayKey(row?.completedAt||0)===today);
 }
 
 export function todayMissionRecord(state,now=Date.now()){
@@ -164,29 +195,28 @@ export function todayMissionRecord(state,now=Date.now()){
     .sort((a,b)=>(b.at||0)-(a.at||0))[0]||null;
 }
 
-export function engagementSummary(state,now=Date.now()){
+// O XP do resumo é sempre de uma só disciplina: a indicada, ou a ativa.
+export function engagementSummary(state,now=Date.now(),subjectId=null){
   const e=normalizeEngagement(state);
+  const xpSubjectId=subjectId||state?.activeSubjectId||LEGACY_ACTIVITY_SUBJECT_ID;
   const todayKey=localDayKey(now);
-  const today=e.days?.[todayKey]||{xp:0,activities:{},goalComplete:false};
+  const today=e.days?.[todayKey]||{xpBySubject:{},activities:{},goalComplete:false};
   const streak=effectiveStreak(state,now);
   const goalXp=e.dailyGoalXp||DEFAULT_DAILY_GOAL_XP;
-  const xpRemaining=Math.max(0,goalXp-(today.xp||0));
-  const missionDone=(today.activities?.mission||0)>0;
-  const examDone=(today.activities?.mini_exam||0)>0;
-  const diagnosticDone=(today.activities?.diagnostic||0)>0;
+  const xpToday=dayXpForSubject(today,xpSubjectId);
+  // O objetivo diário é de cada disciplina: a Missão dessa disciplina hoje.
+  const missionDone=dayMissionDoneForSubject(today,xpSubjectId)||subjectMissionCompletedToday(state,xpSubjectId,now);
   const activeToday=(Object.values(today.activities||{}).reduce((a,b)=>a+b,0)>0);
-  const dailyGoalComplete=completedDailyGoal(today,goalXp);
+  const dailyGoalComplete=missionDone;
 
   let nudge;
   if(dailyGoalComplete){
-    nudge={state:"complete",title:"Objetivo de hoje concluído",detail:"A sequência está protegida por hoje."};
+    nudge={state:"complete",title:"Objetivo de hoje concluído",detail:"A Missão de hoje está feita. O que fizeres a mais dá XP extra."};
   }else if(activeToday){
     nudge={
       state:"progress",
       title:"Já estudaste hoje",
-      detail:missionDone||examDone||diagnosticDone
-        ?"A atividade principal de hoje já está concluída."
-        :`Faltam ${xpRemaining} XP ou uma Missão para completares o objetivo diário.`
+      detail:"A sequência está protegida. O objetivo diário completa-se com a Missão de hoje."
     };
   }else if(streak>0){
     nudge={
@@ -209,7 +239,8 @@ export function engagementSummary(state,now=Date.now()){
       key,
       active:!!row && Object.values(row.activities||{}).some(v=>v>0),
       goalComplete:!!row?.goalComplete,
-      xp:row?.xp||0
+      xp:dayXpForSubject(row,xpSubjectId),
+      xpBySubject:{...(row?.xpBySubject||{})}
     });
   }
 
@@ -221,8 +252,8 @@ export function engagementSummary(state,now=Date.now()){
     activeDays:e.activeDays||0,
     goalDays:e.goalDays||0,
     dailyGoalXp:goalXp,
-    xpToday:today.xp||0,
-    xpRemaining,
+    xpSubjectId,
+    xpToday,
     dailyGoalComplete,
     activeToday,
     missionDone,

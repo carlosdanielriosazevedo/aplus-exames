@@ -1,8 +1,10 @@
 "use client";
 import "../lib/recurringErrorRuntime.js";
+import ScienceText from "./ScienceText";
+import {scienceAccessibleText} from "../lib/scienceNotation";
 
 function TableStimulus({stimulus}){
-  return <div className="fqaStimulus"><table><thead><tr>{stimulus.columns.map(column=><th key={column}>{column}</th>)}</tr></thead><tbody>{stimulus.rows.map((row,rowIndex)=><tr key={rowIndex}>{row.map((cell,cellIndex)=><td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="fqaStimulus"><table><thead><tr>{stimulus.columns.map(column=><th key={column}><ScienceText text={column}/></th>)}</tr></thead><tbody>{stimulus.rows.map((row,rowIndex)=><tr key={rowIndex}>{row.map((cell,cellIndex)=><td key={cellIndex}><ScienceText text={cell}/></td>)}</tr>)}</tbody></table></div>;
 }
 
 function LineChartStimulus({stimulus}){
@@ -17,8 +19,8 @@ function LineChartStimulus({stimulus}){
   const xTicks=stimulus.xTicks||[minX,(minX+maxX)/2,maxX];
   const yTicks=stimulus.yTicks||[minY,(minY+maxY)/2,maxY];
   return <figure className="fqaChartStimulus">
-    {stimulus.caption&&<figcaption>{stimulus.caption}</figcaption>}
-    <svg viewBox={"0 0 "+width+" "+height} role="img" aria-label={stimulus.ariaLabel||stimulus.caption||"Gráfico de dados"}>
+    {stimulus.caption&&<figcaption><ScienceText text={stimulus.caption}/></figcaption>}
+    <svg viewBox={"0 0 "+width+" "+height} role="img" aria-label={scienceAccessibleText(stimulus.ariaLabel||stimulus.caption||"Gráfico de dados")}>
       <line x1={pad.left} y1={height-pad.bottom} x2={width-pad.right} y2={height-pad.bottom} className="axis"/>
       <line x1={pad.left} y1={pad.top} x2={pad.left} y2={height-pad.bottom} className="axis"/>
       {xTicks.map(value=><g key={"x"+value}><line x1={sx(value)} y1={height-pad.bottom} x2={sx(value)} y2={height-pad.bottom+6} className="axis"/><text x={sx(value)} y={height-pad.bottom+22} textAnchor="middle">{value}</text></g>)}
@@ -33,8 +35,8 @@ function LineChartStimulus({stimulus}){
 
 function DiagramStimulus({stimulus}){
   return <figure className="fqaDiagramStimulus">
-    {stimulus.caption&&<figcaption>{stimulus.caption}</figcaption>}
-    <div className="fqaDiagramFlow">{(stimulus.nodes||[]).map((node,index)=><div key={node.id||index} className="fqaDiagramNode"><b>{node.label}</b>{node.note&&<small>{node.note}</small>}{index<(stimulus.nodes.length-1)&&<span aria-hidden="true">→</span>}</div>)}</div>
+    {stimulus.caption&&<figcaption><ScienceText text={stimulus.caption}/></figcaption>}
+    <div className="fqaDiagramFlow">{(stimulus.nodes||[]).map((node,index)=><div key={node.id||index} className="fqaDiagramNode"><b><ScienceText text={node.label}/></b>{node.note&&<small><ScienceText text={node.note}/></small>}{index<(stimulus.nodes.length-1)&&<span aria-hidden="true">→</span>}</div>)}</div>
   </figure>;
 }
 

@@ -1,5 +1,5 @@
 
-import {localDayKey,missionCompletedToday} from "./engagement.js";
+import {localDayKey,subjectMissionCompletedToday,MATH_SUBJECT_ID} from "./engagement.js";
 import {TAXONOMY} from "../data/content.js";
 import {isThemeInAcademicScope,isSubtopicInAcademicScope} from "./curriculumScope.js";
 
@@ -114,7 +114,8 @@ export function dailyMissionPromptDecision(state,{
   const dailyMission=normalizeDailyMission(state);
 
   if(!diagnosticDone)return {show:false,reason:"diagnostic_not_done"};
-  if(missionCompletedToday(state,at))return {show:false,reason:"mission_done"};
+  // Este convite é o da Missão de Matemática A; as outras disciplinas têm a sua Missão.
+  if(subjectMissionCompletedToday(state,MATH_SUBJECT_ID,at))return {show:false,reason:"mission_done"};
   if(pausedDraft && pausedDraft.kind!=="mission")return {show:false,reason:"other_session_paused"};
 
   if(pausedDraft?.kind==="mission"){

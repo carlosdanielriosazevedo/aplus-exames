@@ -13,7 +13,7 @@ import {
   DAILY_MISSION_MIN_SECONDS,DAILY_MISSION_MAX_SECONDS
 } from "../app/lib/engine.js";
 import {emptyEngagement,recordStudyActivity,localDayKey} from "../app/lib/engagement.js";
-import {recordCompetitiveActivity,normalizeCompetition} from "../app/lib/competition.js";
+import {recordCompetitiveActivity,normalizeCompetition,weeklyCompetitiveXp} from "../app/lib/competition.js";
 import {saveSessionDraft,loadSessionDraft,clearSessionDraft,draftScreen} from "../app/lib/sessionDraft.js";
 
 const at=(y,m,d,h=12)=>new Date(y,m-1,d,h,0,0,0).getTime();
@@ -83,6 +83,14 @@ completed=recordStudyActivity(completed,{
 d=dailyMissionPromptDecision(completed,{plan:planB,at:at(2026,8,24,20)});
 assert.equal(d.show,false);
 assert.equal(d.reason,"mission_done");
+
+// The popup is the Math A Mission: a Mission done in another subject does not suppress it.
+const otherSubjectDone={
+  ...s,
+  subjectProgress:{portuguese:{subjectId:"portuguese",missionHistory:[{sessionId:"pt-m",kind:"mission",completedAt:at(2026,8,24,9)}]}}
+};
+d=dailyMissionPromptDecision(otherSubjectDone,{plan:planB,at:at(2026,8,24,20)});
+assert.notEqual(d.reason,"mission_done");
 
 // Before diagnostic there is no daily Mission popup.
 d=dailyMissionPromptDecision({...s,diagnosticDone:false},{plan:planB,at:at(2026,8,25)});
@@ -177,10 +185,11 @@ const activityAt=at(2026,8,25,14),activity={kind:"mission",sessionId:"mission-id
 let activityState={engagement:emptyEngagement(),competition:null,streak:0};
 activityState=recordStudyActivity(activityState,activity);activityState=recordStudyActivity(activityState,activity);
 const activityDay=activityState.engagement.days[localDayKey(activityAt)];
-assert.equal(activityDay.xp,75);assert.equal(activityDay.activities.mission,1);assert.equal(activityState.engagement.streak,1);
+// XP do dia por disciplina, nunca somado (2026-12-13); uma Missão sem etiqueta é de Matemática A.
+assert.equal(activityDay.xpBySubject["math-a"],75);assert.equal(activityDay.xp,undefined);assert.equal(activityDay.activities.mission,1);assert.equal(activityState.engagement.streak,1);
 activityState=recordCompetitiveActivity(activityState,{kind:"mission",sessionId:"mission-idempotent",total:3,at:activityAt});
 activityState=recordCompetitiveActivity(activityState,{kind:"mission",sessionId:"mission-idempotent",total:3,at:activityAt});
 const competition=normalizeCompetition(activityState),week=Object.values(competition.weeks)[0];
-assert.equal(week.activities.filter(x=>x.kind==="mission").length,1);assert.equal(week.xp,50);
+assert.equal(week.activities.filter(x=>x.kind==="mission").length,1);assert.equal(weeklyCompetitiveXp(activityState,activityAt,"math-a"),50);
 
 console.log("✓ daily mission: assignment, minimum 7 interactions, 3–5 minute budget, detour, recovery and idempotency validated");

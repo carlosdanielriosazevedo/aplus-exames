@@ -30,7 +30,12 @@ for(const [label,source] of [["Matemática A",math],["Português",portuguese],["
   assert.match(source,/OBJETIVO/u,label+": Progresso deve mostrar o objetivo do aluno.");
   assert.match(source,/O índice não prevê a tua nota de exame/u,label+": o índice deve manter o aviso de não previsão.");
 }
-assert.match(fqa,/const overall=totalSignals\?Math\.round\(positiveSignals\/totalSignals\*100\):null/u,"o resumo de FQ A deve ser derivado da evidência disponível, não de uma nota inventada.");
+// D2 (2026-12-12): o resumo só usa áreas com pelo menos 5 respostas (app/lib/progressEvidence.js).
+assert.match(fqa,/const overall=overallEvidencePercent\(rows\.map\(row=>\(\{positive:row\.correct,signals:row\.attempts\}\)\)\)/u,"o resumo de FQ A deve ser derivado da evidência objetiva das áreas que o aluno vê, não de uma nota inventada.");
+for(const [label,source] of [["Português",portuguese],["FQ A",fqa]]){
+  assert.match(source,/overallEvidencePercent\(/u,label+": o índice deve aplicar a regra dos 5 respostas por área.");
+  assert.doesNotMatch(source,/attempts\?Math\.round\(/u,label+": nenhuma área pode mostrar percentagem sem a regra dos 5 respostas.");
+}
 assert.match(fqa,/Não é uma nota/u,"as competências de FQ A devem continuar explicitamente separadas de uma classificação.");
 
 assert.match(math,/pendingSelectedDiagnostics/u,"Matemática A deve impedir o modal automático da Missão enquanto houver diagnósticos de outras disciplinas por concluir.");
@@ -41,4 +46,4 @@ assert.match(fqa,/Ir para o menu inicial/u,"o pós-diagnóstico de FQ A deve dev
 // Auditoria externa 2026-11-23 (E-01): arrancar a Missão no ecrã de resultado contornava a conta obrigatória.
 assert.doesNotMatch(portuguese,/setTimeout\(\(\)=>startRecommendedMission\(\)/u,"o resultado do diagnóstico de Português não pode arrancar a Missão diretamente; tem de regressar à Home, que aplica a conta obrigatória.");
 
-console.log("✓ percurso pré-teste: diagnósticos multi-disciplina antes de prompt automático · Missão única/dia · Treino 7–10 · retoma no Home · Progresso coerente");
+console.log("✓ percurso pré-teste: diagnósticos multi-disciplina antes de prompt automático · Missão principal por disciplina/dia · Treino 7–10 · retoma no Home · Progresso coerente");

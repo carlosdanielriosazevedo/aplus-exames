@@ -231,7 +231,7 @@
   }
   /* Especificidade reforçada (html body): não pode depender da ordem dos ficheiros
      CSS, que o Next.js altera quando surgem novas rotas. */
-  html body .studentTop .studentTopActions>button[aria-label$=" XP"]{
+  html body .studentTop .studentTopActions>button.studentTopXp{
     flex:0 0 auto;width:auto;min-width:72px;max-width:none;padding:0 6px!important;
   }
 }

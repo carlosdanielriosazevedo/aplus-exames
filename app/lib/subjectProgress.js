@@ -1,7 +1,8 @@
 import {canonicalSubjectId} from "./subjectWorkspace.js";
 import {OPTION_ORDER_VERSION,legacyOptionIndex} from "./optionOrder.js";
-import {missionCompletedToday,recordStudyActivity} from "./engagement.js";
-import {recordCompetitiveActivity,effortXp} from "./competition.js";
+import {localDayKey,subjectMissionCompletedToday,recordStudyActivity} from "./engagement.js";
+import {recordCompetitiveActivity} from "./competition.js";
+import {addSubjectXp,subjectSessionXp,missionEffortXp} from "./subjectXp.js";
 
 const MODEL_VERSION=4;
 const MAX_SESSIONS=100;
@@ -50,8 +51,47 @@ function normalizeCompetenceRow(row){
     rubricNeedsReview:Number.isFinite(source.rubricNeedsReview)?source.rubricNeedsReview:0,
     rubricObserved:Number.isFinite(source.rubricObserved)?source.rubricObserved:0,
     rubricEvidenceByObservation:source.rubricEvidenceByObservation&&typeof source.rubricEvidenceByObservation==="object"?source.rubricEvidenceByObservation:{},
+    // Respostas escritas de FQ A sem nota (2026-12-14): só a contagem, nunca evidência.
+    writtenAnswers:Number.isFinite(source.writtenAnswers)?source.writtenAnswers:0,
     lastAnsweredAt:source.lastAnsweredAt||null
   };
+}
+
+// Evidência objetiva por domínio (2026-12-12). Em FQ A cada competência atravessa todos os
+// domínios, por isso somar as linhas de competência por domínio misturava áreas: o campo
+// domainId de cada linha fica com o domínio da última pergunta. Esta evidência usa o mesmo
+// peso e as mesmas exclusões da evidência por competência (sem Treino Livre, sem segunda
+// Missão no mesmo dia, repetições com peso decrescente) e só respostas com correção final.
+// Ausente (undefined) = progresso anterior a esta regra: reconstrói-se das sessões guardadas.
+function normalizeDomainEvidenceRow(row){
+  const source=row&&typeof row==="object"?row:{};
+  const amount=value=>Number.isFinite(value)&&value>=0?value:0;
+  return {
+    deterministicAttempts:amount(source.deterministicAttempts),
+    correct:Math.min(amount(source.correct),amount(source.deterministicAttempts)),
+    lastAnsweredAt:Number.isFinite(source.lastAnsweredAt)?source.lastAnsweredAt:null
+  };
+}
+
+function normalizeDomainEvidence(map){
+  if(!map||typeof map!=="object"||Array.isArray(map))return undefined;
+  return Object.fromEntries(Object.entries(map).filter(([id])=>id).map(([id,row])=>[id,normalizeDomainEvidenceRow(row)]));
+}
+
+function mergeDomainEvidence(left,right){
+  if(!left&&!right)return undefined;
+  const merged={...(left||{})};
+  for(const [id,row] of Object.entries(right||{})){
+    const a=normalizeDomainEvidenceRow(merged[id]),b=normalizeDomainEvidenceRow(row);
+    merged[id]={deterministicAttempts:Math.max(a.deterministicAttempts,b.deterministicAttempts),correct:Math.max(a.correct,b.correct),lastAnsweredAt:Math.max(a.lastAnsweredAt||0,b.lastAnsweredAt||0)||null};
+  }
+  return normalizeDomainEvidence(merged);
+}
+
+function addDomainEvidence(domainEvidence,domainId,weight,correct,at){
+  if(!domainId)return;
+  const previous=normalizeDomainEvidenceRow(domainEvidence[domainId]);
+  domainEvidence[domainId]={deterministicAttempts:previous.deterministicAttempts+weight,correct:previous.correct+(correct?weight:0),lastAnsweredAt:at};
 }
 
 export function emptySubjectProgress(subjectId){
@@ -93,6 +133,7 @@ function mergeCompetenceRows(left={},right={}){
       rubricNeedsReview:Math.max(a.rubricNeedsReview,b.rubricNeedsReview),
       rubricObserved:Math.max(a.rubricObserved,b.rubricObserved),
       rubricEvidenceByObservation:{...a.rubricEvidenceByObservation,...b.rubricEvidenceByObservation},
+      writtenAnswers:Math.max(a.writtenAnswers,b.writtenAnswers),
       lastAnsweredAt:Math.max(a.lastAnsweredAt||0,b.lastAnsweredAt||0)||null
     };
   }
@@ -130,6 +171,7 @@ function mergeProgress(left,right,subjectId){
     missionHistory:mergeUniqueRows(a.missionHistory,b.missionHistory),
     interruptedTechnicalSessions:mergeUniqueRows(a.interruptedTechnicalSessions,b.interruptedTechnicalSessions),
     competence:mergeCompetenceRows(a.competence,b.competence),
+    domainEvidence:mergeDomainEvidence(a.domainEvidence,b.domainEvidence),
     evidenceExposures:Object.fromEntries([...new Set([...Object.keys(a.evidenceExposures||{}),...Object.keys(b.evidenceExposures||{})])].map(key=>[key,Math.max(a.evidenceExposures?.[key]||0,b.evidenceExposures?.[key]||0)])),
     errorPatterns:mergeErrorPatterns(a.errorPatterns,b.errorPatterns),
     errorMemoryVersion:1,
@@ -141,7 +183,11 @@ function mergeProgress(left,right,subjectId){
 function normalizeProgress(progress,subjectId){
   const empty=emptySubjectProgress(subjectId);
   const competence=Object.fromEntries(Object.entries(progress?.competence&&typeof progress.competence==="object"?progress.competence:{}).map(([id,row])=>[id,normalizeCompetenceRow(row)]));
-  return {...empty,...(progress||{}),subjectId,version:MODEL_VERSION,sessions:Array.isArray(progress?.sessions)?progress.sessions.slice(-MAX_SESSIONS):[],missionHistory:Array.isArray(progress?.missionHistory)?progress.missionHistory.slice(-MAX_SESSIONS):[],competence,errorPatterns:normalizeErrorPatterns(progress?.errorPatterns),errorMemoryVersion:1,lastPosition:progress?.lastPosition||null};
+  const normalized={...empty,...(progress||{}),subjectId,version:MODEL_VERSION,sessions:Array.isArray(progress?.sessions)?progress.sessions.slice(-MAX_SESSIONS):[],missionHistory:Array.isArray(progress?.missionHistory)?progress.missionHistory.slice(-MAX_SESSIONS):[],competence,errorPatterns:normalizeErrorPatterns(progress?.errorPatterns),errorMemoryVersion:1,lastPosition:progress?.lastPosition||null};
+  const domainEvidence=normalizeDomainEvidence(progress?.domainEvidence);
+  if(domainEvidence)normalized.domainEvidence=domainEvidence;
+  else delete normalized.domainEvidence;
+  return normalized;
 }
 
 export function migrateSubjectProgress(state){
@@ -164,6 +210,8 @@ function compactResult(result){
   if(!result)return null;
   const compact={status:result.status,final:!!result.final,correct:result.correct??null,points:Number.isFinite(result.points)?result.points:null,maxPoints:Number.isFinite(result.maxPoints)?result.maxPoints:null,provisionalPoints:Number.isFinite(result.provisionalPoints)?result.provisionalPoints:null,penalty:Number.isFinite(result.penalty)?result.penalty:0,type1Count:Number.isFinite(result.type1Count)?result.type1Count:0,type2Count:Number.isFinite(result.type2Count)?result.type2Count:0,requiresReview:!!result.requiresReview,gradingMode:result.gradingMode||null,classificationMode:result.classificationMode||null,countsForExamScore:typeof result.countsForExamScore==="boolean"?result.countsForExamScore:null,responseText:result.responseText||""};
   if(result.final)return compact;
+  // Resposta escrita sem nota: guarda-se o texto, sem critérios nem pontos.
+  if(result.gradingMode==="unscored-written")return compact;
   if(result.gradingMode==="structured-provisional")return {...compact,steps:Array.isArray(result.steps)?result.steps.map(step=>({id:step.id,status:step.status,points:Number.isFinite(step.points)?step.points:null,maxPoints:Number.isFinite(step.maxPoints)?step.maxPoints:null,errorType:step.errorType||null})):[]};
   return {...compact,rubricId:result.rubricId||null,rubricCompleted:!!result.rubricCompleted,revisionCount:Number.isFinite(result.revisionCount)?result.revisionCount:0,previousResponseText:result.previousResponseText||"",revisionHistory:Array.isArray(result.revisionHistory)?result.revisionHistory.map(row=>({revision:Number.isFinite(row?.revision)?row.revision:0,responseText:String(row?.responseText||""),rubricCompleted:!!row?.rubricCompleted,rubricObservationEvidence:Array.isArray(row?.rubricObservationEvidence)?row.rubricObservationEvidence.map(observation=>({criterionId:observation.criterionId,observationId:observation.observationId,evidence:observation.evidence||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})):[]})):[],rubricEvidence:(result.criteria||[]).map(criterion=>({criterionId:criterion.id,evidence:criterion.status||"pending"})),rubricObservationEvidence:(result.criteria||[]).flatMap(criterion=>(criterion.observations||[]).map(observation=>({criterionId:criterion.id,observationId:observation.id,evidence:observation.status||"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})))};}
 
@@ -205,13 +253,6 @@ export function advanceSubjectSession(state,subjectId,{sessionId=null,current,re
   return putProgress(state,subjectId,{...progress,lastPosition:{...progress.lastPosition,current,results:results.map(compactResult),currentResult:compactResult(currentResult),currentAnswer,optionOrder:OPTION_ORDER_VERSION,updatedAt},lastActivityAt:updatedAt});
 }
 
-// XP por esforço: perguntas respondidas e sessões concluídas, nunca acertos.
-function subjectSessionXp(kind,results=[],total=results.length){
-  const answered=results.filter(result=>result&&result.status!=="unanswered").length;
-  if(kind==="mission")return answered*25;
-  return effortXp(kind,{total,answered});
-}
-
 // Missão diária congelada: a primeira missão recomendada do dia fica guardada e é
 // repetida tal e qual se o aluno a voltar a abrir nesse dia.
 export function todaysMissionAssignment(state,subjectId,day){
@@ -239,7 +280,9 @@ function pruneExposures(exposures,max=800){
   return Object.fromEntries(entries.slice(-max));
 }
 
-export function recordSubjectSession(state,{subjectId,kind,label,domain=null,items,results,sessionId=null,completedAt=Date.now()}){
+// `itemById` (opcional) permite reconstruir a evidência por domínio de um progresso anterior
+// a essa regra. Sem ele, a evidência por domínio só é atualizada se já existir.
+export function recordSubjectSession(state,{subjectId,kind,label,domain=null,items,results,sessionId=null,completedAt=Date.now(),itemById=null}){
   const progress=subjectProgressFor(state,subjectId);
   const completionId=sessionId||progress.lastPosition?.sessionId||null;
   // Sessões arquivadas por erro técnico nunca podem receber recompensa tardia.
@@ -248,10 +291,12 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
   if(progress.lastPosition&&completionId!==progress.lastPosition.sessionId)return state;
   if(completionId&&((progress.completedSessionIds||[]).includes(completionId)||progress.sessions.some(row=>row.sessionId===completionId)))return state;
   const competence={...progress.competence};
+  const domainEvidence=progress.domainEvidence?{...progress.domainEvidence}:typeof itemById==="function"?rebuildDomainEvidence(state,subjectId,itemById):null;
   let errorPatterns=normalizeErrorPatterns(progress.errorPatterns);
-  // Só uma Missão principal por dia: uma segunda conclusão conta como treino,
-  // também para a evidência académica (não só para o XP).
-  const repeatedMissionToday=kind==="mission"&&missionCompletedToday(state,completedAt);
+  // Uma Missão principal por disciplina por dia (decisão de 2026-12-13): uma segunda
+  // conclusão nesta disciplina conta como treino, também para a evidência académica.
+  // A Missão de outra disciplina não interfere.
+  const repeatedMissionToday=kind==="mission"&&subjectMissionCompletedToday(state,subjectId,completedAt);
   const recordsAcademicEvidence=kind!=="training"&&!repeatedMissionToday;
   // Regra do produto: a mesma pergunta (ou uma variante quase idêntica) não conta
   // como evidência independente. Cada repetição vale metade da anterior.
@@ -268,6 +313,7 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
       const weight=evidenceWeight(exposures[key]);
       exposures[key]=(exposures[key]||0)+1;
       competence[id]={...previous,domainId:item.domain||previous.domainId,label:item.competencyLabel||previous.label,attempts:previous.attempts+weight,correct:previous.correct+(result.correct?weight:0),deterministicAttempts:previous.deterministicAttempts+weight,points:previous.points+(Number.isFinite(result.points)?result.points:0),maxPoints:previous.maxPoints+(Number.isFinite(result.maxPoints)?result.maxPoints:0),lastAnsweredAt:completedAt};
+      if(domainEvidence)addDomainEvidence(domainEvidence,item.domain,weight,!!result.correct,completedAt);
       return;
     }
     if(result.gradingMode==="structured-provisional"){
@@ -287,6 +333,11 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
       };
       return;
     }
+    // Explicação escrita de FQ A sem nota (2026-12-14): conta-se, mas não é evidência.
+    if(result.gradingMode==="unscored-written"){
+      competence[id]={...previous,domainId:item.domain||previous.domainId,label:item.competencyLabel||previous.label,writtenAnswers:previous.writtenAnswers+1,lastAnsweredAt:completedAt};
+      return;
+    }
     const evidence=recordRubricEvidence(previous,result,completedAt);
     competence[id]={
       ...previous,
@@ -301,18 +352,74 @@ export function recordSubjectSession(state,{subjectId,kind,label,domain=null,ite
       lastAnsweredAt:completedAt
     };
   });
-  const session={sessionId:completionId,kind,label,domain,itemIds:items.map(item=>item.id),results:results.map(compactResult),completedAt};
-  let completed=putProgress(state,subjectId,{...progress,evidenceExposures:pruneExposures(exposures),completedSessionIds:[...new Set([...(progress.completedSessionIds||[]),...progress.sessions.map(row=>row.sessionId).filter(Boolean),...(completionId?[completionId]:[])])],diagnosticDone:progress.diagnosticDone||kind==="diagnostic",diagnosticCompletedAt:kind==="diagnostic"?completedAt:progress.diagnosticCompletedAt,sessions:[...progress.sessions,session].slice(-MAX_SESSIONS),missionHistory:kind==="mission"?[...progress.missionHistory,session].slice(-MAX_SESSIONS):progress.missionHistory,competence,errorPatterns,errorMemoryVersion:1,lastPosition:null,lastActivityAt:completedAt});
-  const alreadyCompletedMission=kind==="mission"&&missionCompletedToday(state,completedAt);
-  const activityKind=alreadyCompletedMission?"training":kind;
-  const xpEarned=subjectSessionXp(activityKind,results,items.length);
+  // academicEvidence regista se a sessão contou como evidência, para que uma reconstrução
+  // futura (rebuildDomainEvidence) siga exatamente a regra em vigor quando ela aconteceu.
+  const session={sessionId:completionId,kind,label,domain,itemIds:items.map(item=>item.id),results:results.map(compactResult),completedAt,academicEvidence:recordsAcademicEvidence};
+  let completed=putProgress(state,subjectId,{...progress,evidenceExposures:pruneExposures(exposures),completedSessionIds:[...new Set([...(progress.completedSessionIds||[]),...progress.sessions.map(row=>row.sessionId).filter(Boolean),...(completionId?[completionId]:[])])],diagnosticDone:progress.diagnosticDone||kind==="diagnostic",diagnosticCompletedAt:kind==="diagnostic"?completedAt:progress.diagnosticCompletedAt,sessions:[...progress.sessions,session].slice(-MAX_SESSIONS),missionHistory:kind==="mission"?[...progress.missionHistory,session].slice(-MAX_SESSIONS):progress.missionHistory,competence,...(domainEvidence?{domainEvidence}:{}),errorPatterns,errorMemoryVersion:1,lastPosition:null,lastActivityAt:completedAt});
+  const activityKind=repeatedMissionToday?"training":kind;
   const answered=results.filter(result=>result&&result.status!=="unanswered").length;
-  completed={...completed,xp:(Number(completed.xp)||0)+xpEarned};
-  completed=recordStudyActivity(completed,{kind:activityKind,xpEarned,sessionId:completionId,activityId:completionId||undefined,at:completedAt});
+  // A Missão principal dá sempre pelo menos o objetivo diário (decisão de 2026-12-13).
+  const xpEarned=activityKind==="mission"?missionEffortXp(answered):subjectSessionXp(activityKind,results,items.length);
+  // XP da disciplina, nunca somado ao de outra (decisão de 2026-12-13).
+  completed=addSubjectXp(completed,subjectId,xpEarned);
+  completed=recordStudyActivity(completed,{kind:activityKind,subjectId,xpEarned,sessionId:completionId,activityId:completionId||undefined,at:completedAt});
   completed=recordCompetitiveActivity(completed,{kind:activityKind,subjectId,total:items.length,answered,focusKey:`${subjectId}:${domain||label||"general"}`,sessionId:completionId,activityId:completionId||undefined,at:completedAt});
   return completed;
 }
 
+
+// Regra anterior a 2026-12-13 (uma Missão principal por dia em toda a app): para cada dia,
+// a primeira Missão concluída em qualquer disciplina. Só serve para sessões antigas, que não
+// têm academicEvidence; as novas dizem se contaram.
+function firstMissionCompletionByDay(state){
+  const firsts=new Map();
+  const note=(at,sessionId)=>{
+    if(!Number.isFinite(at)||at<=0)return;
+    const day=localDayKey(at);
+    const current=firsts.get(day);
+    if(!current||at<current.at)firsts.set(day,{at,sessionId:sessionId||null});
+  };
+  (state?.missionHistory||[]).forEach(row=>note(Number(row?.at),row?.sessionId));
+  Object.values(state?.subjectProgress||{}).forEach(progress=>(progress?.missionHistory||[]).forEach(row=>note(Number(row?.completedAt),row?.sessionId)));
+  return firsts;
+}
+
+// Reconstrói a evidência por domínio a partir das sessões guardadas (as últimas 100 da
+// disciplina), com as regras em vigor quando cada sessão aconteceu. Usada uma vez, para o
+// progresso anterior a 2026-12-12; a partir daí a evidência é registada em cada sessão.
+export function rebuildDomainEvidence(state,subjectId,itemById){
+  const progress=subjectProgressFor(state,subjectId);
+  const firstMissions=firstMissionCompletionByDay(state);
+  const domainEvidence={};
+  const exposures={};
+  const sessions=[...progress.sessions].filter(row=>Number.isFinite(row?.completedAt)).sort((a,b)=>a.completedAt-b.completedAt);
+  for(const session of sessions){
+    if(typeof session.academicEvidence==="boolean"){
+      if(!session.academicEvidence)continue;
+    }else if(session.kind==="training")continue;
+    else if(session.kind==="mission"){
+      const first=firstMissions.get(localDayKey(session.completedAt));
+      if(first&&(first.at<session.completedAt||(first.at===session.completedAt&&first.sessionId&&session.sessionId&&first.sessionId!==session.sessionId)))continue;
+    }
+    (session.itemIds||[]).forEach((itemId,index)=>{
+      const result=session.results?.[index];
+      if(!result||result.status==="unanswered"||!result.final)return;
+      const item=itemById(itemId);
+      if(!item)return;
+      const key=evidenceExposureKey(item);
+      const weight=evidenceWeight(exposures[key]);
+      exposures[key]=(exposures[key]||0)+1;
+      addDomainEvidence(domainEvidence,item.domain,weight,!!result.correct,session.completedAt);
+    });
+  }
+  return domainEvidence;
+}
+
+// Evidência por domínio para mostrar: a registada ou, se ainda não existir, a reconstruída.
+export function subjectDomainEvidence(state,subjectId,itemById){
+  const progress=subjectProgressFor(state,subjectId);
+  return progress.domainEvidence||rebuildDomainEvidence(state,subjectId,itemById);
+}
 
 /**
  * Desbloqueio estritamente técnico: só quando faltam itens necessários à retoma.

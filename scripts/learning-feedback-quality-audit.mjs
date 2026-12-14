@@ -65,12 +65,16 @@ assert.match(mathSlip.errorDiagnosis?.nextAction||"",/Mantém/i);
 
 // Os exames de Português deixaram de ter correção automática nas respostas abertas
 // (decisão do product owner, 2026-12-06): não há diagnóstico automático a mostrar.
+// O mesmo vale para as explicações escritas de FQ A desde 2026-12-14: sem nota, logo sem
+// diagnóstico automático. Os ecrãs de FQ A não podem voltar a mostrá-lo.
 const uiFiles=[
-  "app/components/PortugueseSubject.js",
-  "app/components/PhysicsChemistrySubject.js",
-  "app/components/PhysicsChemistryMiniExam.js",
-  "app/components/PhysicsChemistryExam.js"
+  "app/components/PortugueseSubject.js"
 ];
+for(const file of ["app/components/PhysicsChemistrySubject.js","app/components/PhysicsChemistryMiniExam.js","app/components/PhysicsChemistryExam.js"]){
+  const source=fs.readFileSync(file,"utf8");
+  assert.ok(!source.includes("errorDiagnosis"),file+": FQ A written answers must not show an automatic diagnosis");
+  assert.ok(source.includes("PhysicsChemistryWrittenReview"),file+": FQ A written answers must show the grid");
+}
 for(const file of uiFiles){
   const source=fs.readFileSync(file,"utf8");
   assert.ok(source.includes("errorDiagnosis"),file+": diagnosis is not rendered");

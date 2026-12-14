@@ -17,7 +17,7 @@ import {portugueseObservationGuidance} from "../lib/portugueseObservationGuidanc
 import {portugueseWordLimitFeedback} from "../lib/portugueseWordLimit";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {clearPortugueseMiniExamDraft} from "../lib/portugueseMiniExamDraft";
-import {engagementSummary,missionCompletedToday} from "../lib/engagement";
+import {engagementSummary,subjectMissionCompletedToday} from "../lib/engagement";
 import {STUDY_MODE_COPY,practiceModeCopy} from "../lib/studyModeCopy";
 import {answerOptionState} from "../lib/feedbackCopy";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
@@ -29,7 +29,9 @@ import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRevealFeedback} from "../lib/revealFeedback";
+import {COLLECTING_OVERALL_COPY,PARTIAL_OVERALL_COPY,PRUDENT_ESTIMATE_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 import {capturePortugueseValidationCase,graderValidationConsent} from "../lib/graderValidationCapture";
+import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
 const PORTUGUESE_DOMAIN_LABELS={leitura:"Leitura","educacao-literaria":"Educação Literária",escrita:"Escrita",gramatica:"Gramática"};
 
 const SCHOOL_YEARS=["10.º","11.º","12.º"];
@@ -159,13 +161,10 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const onboardingStep=subjectOnboardingStep(s,"portuguese");
   const onboardingDoneScreen="home";
   const competenceRows=Object.entries(progress.competence);
-  const deterministicAttempts=competenceRows.reduce((sum,[,row])=>sum+(row.deterministicAttempts||0),0);
-  const correctAnswers=competenceRows.reduce((sum,[,row])=>sum+(row.correct||0),0);
   const pendingRubrics=competenceRows.reduce((sum,[,row])=>sum+(row.pendingRubrics||0),0);
-  // A Missão do dia é global (uma por dia), mas o diagnóstico é de cada disciplina:
-  // enquanto o desta disciplina não estiver feito, ele é a ação dominante, mesmo que
-  // a Missão de hoje já tenha sido feita noutra disciplina.
-  const missionDone=missionCompletedToday(s)&&!!progress.diagnosticDone;
+  // Uma Missão principal por disciplina por dia: a de outra disciplina não fecha esta.
+  // Enquanto o diagnóstico desta disciplina não estiver feito, ele é a ação dominante.
+  const missionDone=subjectMissionCompletedToday(s,"portuguese")&&!!progress.diagnosticDone;
   // Missão feita e exame em pausa: retomá-lo passa a ser a ação principal da Home.
   const promoteExamDraft=!!(missionDone&&!progress.lastPosition&&miniExamDraft);
   const continueMiniExamDraft=()=>{setS(prev=>({...prev,subjectSettings:{...(prev.subjectSettings||{}),portuguese:{...(prev.subjectSettings?.portuguese||{}),selectedMiniExamId:miniExamDraft.examId}}}));go("portugueseMiniExam")};
@@ -388,16 +387,17 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
       const rows=competenceRows.filter(([,row])=>row.domain===domain||row.domainId===domain);
       const attempts=rows.reduce((sum,[,row])=>sum+(row.deterministicAttempts||0),0);
       const correct=rows.reduce((sum,[,row])=>sum+(row.correct||0),0);
-      return {domain,label,attempts,correct,percent:attempts?Math.round(correct/attempts*100):null};
+      return {domain,label,attempts,correct,percent:areaEvidencePercent({positive:correct,signals:attempts})};
     });
-    const overall=deterministicAttempts?Math.round(correctAnswers/deterministicAttempts*100):null;
+    // D2 (2026-12-12): sem 5 respostas numa área, a área e o índice mostram «A recolher dados».
+    const overall=overallEvidencePercent(overview.map(row=>({positive:row.correct,signals:row.attempts})));
     return <Shell className="wideStudentShell progressPage">{sharedTop}<div className="sectionIntro progressIntro"><div className="mobileMainTitle"><p className="eyebrow">PROGRESSO</p><h1>Como estás a evoluir.</h1><Apronso className="mobileHeadingApronso" pose="progress" alt="Apronso acompanha o teu progresso"/></div></div>
-      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>Índice parcial</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,"portuguese")} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
-      <div className="progressOverview">{overview.map(row=><div key={row.domain}><span>{row.label}</span><div className="bar"><i style={{width:(row.percent??0)+"%"}}/></div><b>{row.percent??"—"}</b></div>)}</div>
+      <div className="progressHero"><div><small>PREPARAÇÃO</small><b>{overall??"—"}<em>{overall!==null?"/100":""}</em></b><div className="bar"><i style={{width:(overall??0)+"%"}}/></div><span>{overall===null?COLLECTING_OVERALL_COPY:PARTIAL_OVERALL_COPY}</span></div><p><small>OBJETIVO</small><b>{subjectGoal(s,"portuguese")} valores</b><span>O índice não prevê a tua nota de exame.</span></p></div>
+      <div className="progressOverview">{overview.map(row=><div key={row.domain} className={row.percent===null?"collecting":undefined}><span>{row.label}</span>{row.percent===null?<small>A recolher dados<em>{collectingEvidenceLabel(row.attempts)}</em></small>:<><div className="bar"><i style={{width:row.percent+"%"}}/></div><b>{row.percent}</b></>}</div>)}</div>
       <div className="progressActions"><button className="secondary" onClick={()=>go("curriculumSettings")}>Atualizar matéria dada</button><button className="secondary" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button></div>
       <details className="progressDetails"><summary>Ver detalhe por matéria →</summary><p className="muted">Consulta domínio, evidência e respostas abertas quando precisares de perceber melhor o resultado.</p>
-      {overview.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.domain}><div className="progHead"><b>{row.label}</b><small>Domínio de Português</small></div>{row.percent===null?<div className="noEvidence"><b>Ainda sem estimativa</b><span>A app vai recolher evidência quando praticares esta área.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência da app</span><b>{row.attempts} respostas objetivas</b><small>As respostas abertas são acompanhadas por critérios observáveis e não recebem uma classificação automática final.</small></div><div className="focusMap"><b>Competências dentro deste domínio</b>{competenceRows.filter(([,r])=>r.domain===row.domain||r.domainId===row.domain).map(([id,r])=><div key={id}><span>{r.label||id}</span><div className="focusMiniBar"><i style={{width:(r.deterministicAttempts?Math.round((r.correct||0)/r.deterministicAttempts*100):0)+"%"}}/></div><strong>{r.deterministicAttempts?Math.round((r.correct||0)/r.deterministicAttempts*100):"—"}</strong><small>{r.deterministicAttempts?(r.correct||0)+"/"+r.deterministicAttempts+" corretas":"Sem evidência"}</small></div>)}</div></>}</div>)}</details>
-      <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Domínio ≠ certeza da app</b><span>O Domínio resume a evidência disponível. A app mantém separadas as respostas objetivas e a evidência das grelhas de respostas abertas.</span></div><div className="notice"><b>Respostas abertas</b><span>As respostas abertas não têm nota automática. Comparas a tua resposta com a grelha, critério a critério, e a app usa essa autoavaliação só para escolher o que treinar a seguir.</span></div></details>{sharedNav}</Shell>;
+      {overview.map(row=><div className={"prog "+(row.percent===null?"unmeasured":"")} key={row.domain}><div className="progHead"><b>{row.label}</b><small>Domínio de Português</small></div>{row.percent===null?<div className="noEvidence"><b>A recolher dados</b><span>{collectingEvidenceLabel(row.attempts)} objetivas nesta área. A app mostra uma estimativa quando houver 5.</span></div>:<><span>Domínio estimado: {row.percent}/100</span><div className="bar"><i style={{width:row.percent+"%"}}/></div><div className="certaintyRow"><span>Evidência da app</span><b>{wholeEvidence(row.attempts)} respostas objetivas</b><small>As respostas abertas são acompanhadas por critérios observáveis e não recebem uma classificação automática final.</small></div><div className="focusMap"><b>Competências dentro deste domínio</b>{competenceRows.filter(([,r])=>r.domain===row.domain||r.domainId===row.domain).map(([id,r])=>{const percent=areaEvidencePercent({positive:r.correct,signals:r.deterministicAttempts});return <div key={id}><span>{r.label||id}</span><div className="focusMiniBar"><i style={{width:(percent??0)+"%"}}/></div><strong>{percent??"—"}</strong><small>{percent===null?"A recolher dados · "+collectingEvidenceLabel(r.deterministicAttempts):wholeEvidence(r.deterministicAttempts)+" respostas objetivas"}</small></div>})}</div></>}</div>)}</details>
+      <details className="progressHelp"><summary>ⓘ Como interpretar o teu progresso</summary><div className="notice"><b>Domínio ≠ certeza da app</b><span>O Domínio resume a evidência disponível. A app mantém separadas as respostas objetivas e a evidência das grelhas de respostas abertas.</span></div><div className="notice"><b>Estimativa prudente</b><span>{PRUDENT_ESTIMATE_COPY}</span></div><div className="notice"><b>Respostas abertas</b><span>As respostas abertas não têm nota automática. Comparas a tua resposta com a grelha, critério a critério, e a app usa essa autoavaliação só para escolher o que treinar a seguir.</span></div></details>{sharedNav}</Shell>;
   }
 
   if(!session&&view==="exams")return <Shell className="wideStudentShell examHub">
@@ -427,7 +427,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
 
   if(session.finished){
     const finalResults=results;
-    const daily=engagementSummary(s);
+    const daily=engagementSummary(s,Date.now(),"portuguese");
     const deterministic=finalResults.filter(result=>result.final&&result.status!=="unanswered");
     const correct=deterministic.filter(result=>result.correct).length;
     const awaiting=finalResults.filter(result=>!result.final&&result.status!=="unanswered").length;
@@ -447,7 +447,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     }
     return <Shell><div className="centered completionMoment"><Apronso pose="celebrate" className="resultApronso" alt="Apronso celebra a sessão concluída"/><p className="eyebrow">{session.label}</p><h1>Sessão concluída</h1></div><div className="portugueseResultHero"><b>{correct}/{deterministic.length}</b><span>respostas certas nas perguntas de correção automática</span></div>{missionEvidenceFocus.length>0&&<div className="notice"><b>Esta missão foi ajustada ao teu histórico</b><span>Incluiu critérios que ficaram parciais, em falta ou por confirmar em respostas anteriores. Isto orienta o treino; as respostas abertas não têm nota.</span><ul>{missionEvidenceFocus.slice(0,3).map(row=><li key={row.competencyId+row.observationId}>{row.label}</li>)}</ul></div>}
       <div className="portugueseSubjectStats"><div><b>{session.items.length}</b><span>itens</span></div><div><b>{awaiting}</b><span>respostas abertas autoavaliadas</span></div><div><b>{results.filter(result=>result.status==="unanswered").length}</b><span>não respondidas</span></div></div>
-      <div className={`dailyCompletionNote ${daily.dailyGoalComplete?"done":"partial"}`}><b>{daily.dailyGoalComplete?"Objetivo de hoje concluído":"Sessão registada"}</b><span>{daily.dailyGoalComplete?"A tua sequência está protegida por hoje.":`Faltam ${daily.xpRemaining} XP para completares o objetivo diário.`}</span></div>
+      <div className={`dailyCompletionNote ${daily.dailyGoalComplete?"done":"partial"}`}><b>{daily.dailyGoalComplete?"Objetivo de hoje concluído":"Sessão registada"}</b><span>{daily.dailyGoalComplete?"A tua sequência está protegida por hoje.":"O XP desta sessão é extra. O objetivo diário de Português completa-se com a Missão de hoje."}</span></div>
       {awaiting>0&&<div className="notice"><b>Respostas abertas sem nota</b><span>As respostas abertas ficam com a tua autoavaliação e não têm nota. Orientam as próximas missões; o resultado acima conta só as perguntas de correção automática.</span></div>}
       <button className="primary" onClick={()=>{setSession(null);go("home")}}>Voltar à Home</button><button className="secondary" onClick={()=>{setSession(null);go(session.kind==="mission"?"progress":"train")}}>{session.kind==="mission"?"Ver progresso detalhado":"Treinar outra coisa"}</button>
     </Shell>;
@@ -456,7 +456,10 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const item=session.items[session.current];
   const isChoice=item.responseType==="multiple-choice";
   const isShort=item.responseType==="short-answer";
-  const answered=isChoice?Number.isInteger(answer):String(answer??"").trim().length>0;
+  // Respostas escritas: pelo menos 8 palavras (decisão de 2026-12-14). As respostas curtas
+  // (um recurso expressivo, uma função sintática) só precisam de texto.
+  const answered=isChoice?Number.isInteger(answer):textAnswerGiven(item,answer);
+  const minimumHint=!isChoice&&!isShort&&!feedback?writtenAnswerMinimumHint(answer):null;
   const rubricGuidance=feedback&&!feedback.final&&feedback.rubricCompleted?portugueseRubricGuidance(feedback):null;
   const wordLimitFeedback=!isChoice&&!isShort?portugueseWordLimitFeedback(item,answer):null;
 
@@ -499,7 +502,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     <article className="portugueseQuestion"><div className="portugueseStimulus">{item.stimulus}</div><h2>{item.prompt}</h2>
       {isChoice?<div className="portugueseOptions">{item.options.map((option,index)=><button type="button" disabled={!!feedback} key={option} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>
       :isShort?<input className="portugueseShortAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>
-      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}</div></>}
+      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}</div>{minimumHint&&<small className="writtenMinimumHint">{minimumHint}</small>}</>}
     </article>
     {feedback&&<div data-feedback-start className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.gradingMode===PORTUGUESE_SELF_ASSESSMENT_MODE?(feedback.rubricCompleted?"Autoavaliação concluída":"Compara a tua resposta com a grelha"):feedback.rubricCompleted?"Avaliação automática provisória":"A app está a avaliar a tua resposta"}</b>
       {feedback.final&&<><span className="portugueseCorrectAnswer"><b>Resposta certa: {isChoice?`${String.fromCharCode(65+item.answerIndex)} — ${item.options[item.answerIndex]}`:isShort?(item.acceptedAnswers?.[0]||""):item.referenceAnswer||""}</b></span><span className="portugueseAnswerExplanation">{item.explanation}</span></>}

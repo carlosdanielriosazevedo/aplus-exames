@@ -21,16 +21,23 @@ const DEFAULT_SUBJECT_ID="math-a";
 const RANKING_SUBJECT_IDS=["math-a","portuguese","physics-chemistry-a"].filter(id=>AVAILABLE_SUBJECT_IDS.includes(id));
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
 
+// Uma competição por disciplina (decisão do product owner, 2026-12-13): o aluno vê a competição
+// de uma disciplina de cada vez. O XP de disciplinas diferentes nunca se soma.
+function rankingSubjectsFor(s){
+  const selected=RANKING_SUBJECT_IDS.filter(id=>(s.selectedSubjectIds||[]).includes(id));
+  const withActive=RANKING_SUBJECT_IDS.includes(s.activeSubjectId)&&!selected.includes(s.activeSubjectId)?[...selected,s.activeSubjectId]:selected;
+  return withActive.length?RANKING_SUBJECT_IDS.filter(id=>withActive.includes(id)):RANKING_SUBJECT_IDS;
+}
+
 export default function Ranking({s,setS,go}){
-  const globalSummary=competitionSummary(s);
-  const projection=leagueProjection(s);
-  const profile=globalSummary.profile||{};
-  const [subjectFilter,setSubjectFilter]=useState("all");
+  const rankingSubjects=rankingSubjectsFor(s);
+  const [subjectId,setSubjectId]=useState(rankingSubjects.includes(s.activeSubjectId)?s.activeSubjectId:rankingSubjects[0]);
   const [scope,setScope]=useState("league");
-  const subjectId=subjectFilter==="all"?null:subjectFilter;
   const summary=competitionSummary(s,Date.now(),{subjectId});
-  const subjectMeta=subjectId?subjectById(subjectId):null;
-  const subjectLabel=subjectMeta?.shortName||subjectMeta?.name||"Todas";
+  const projection=leagueProjection(s,Date.now(),subjectId);
+  const profile=summary.profile||{};
+  const subjectMeta=subjectById(subjectId);
+  const subjectLabel=subjectMeta?.shortName||subjectMeta?.name||"";
   const [nickname,setNickname]=useState(profile.nickname||"");
   const [region,setRegion]=useState(profile.region||"");
   const initialSchool=schoolsForRegion(profile.region||"").find(row=>row.id===profile.schoolId||row.name===profile.school);
@@ -49,10 +56,10 @@ export default function Ranking({s,setS,go}){
   const self=allRows.find(x=>x.self);
   const latest=latestCompetitiveActivity(s,Date.now(),subjectId);
   const latestGain=latest?.rankedXp>0?latest:null;
-  const divisionMode=scope==="league"&&!subjectId;
+  const divisionMode=scope==="league";
 
   const scopeLabel={
-    league:`Divisão ${globalSummary.division.label}`,
+    league:`Divisão ${summary.division.label}`,
     general:"Geral",
     year:s.profile?.schoolYear||"Meu ano",
     district:profile.region||"Distrito/Região",
@@ -78,9 +85,18 @@ export default function Ranking({s,setS,go}){
       <div className="sectionIntro"><div className="rankingTitle"><p className="eyebrow">🏆 COMPETIÇÃO SEMANAL</p><h1>Treina. Ganha XP. Sobe.</h1><Apronso className="rankingHeadingApronso" pose="celebrate" alt=""/></div>
         <p className="muted">O ranking compara <b>atividade de estudo</b>, nunca Domínio, Certeza, Índice de Preparação ou notas.</p></div>
       {LEAGUES_LIVE
-        ?<div className="divisionBadge" aria-label="Divisão e XP total desta semana"><span aria-hidden="true">{globalSummary.division.icon}</span><b>{globalSummary.division.label}</b><small>{globalSummary.weekXp} XP esta semana</small>{subjectId&&<small>{summary.weekXp} XP · {subjectLabel}</small>}</div>
-        :<div className="divisionBadge" aria-label="XP desta semana"><span aria-hidden="true">⚡</span><b>{globalSummary.weekXp} XP</b><small>esta semana</small></div>}
+        ?<div className="divisionBadge" aria-label={`Divisão e XP desta semana em ${subjectLabel}`}><span aria-hidden="true">{summary.division.icon}</span><b>{summary.division.label}</b><small>{summary.weekXp} XP esta semana · {subjectLabel}</small></div>
+        :<div className="divisionBadge" aria-label={`XP desta semana em ${subjectLabel}`}><span aria-hidden="true">⚡</span><b>{summary.weekXp} XP</b><small>esta semana · {subjectLabel}</small></div>}
     </div>
+
+    {rankingSubjects.length>1&&<section aria-label="Escolher a competição da disciplina">
+      <small className="eyebrow">DISCIPLINA</small>
+      <label className="rankingSubjectSelectLabel" htmlFor="rankingSubjectFilter">Escolher disciplina</label>
+      <select id="rankingSubjectFilter" className="rankingSubjectSelect" value={subjectId} onChange={event=>setSubjectId(event.target.value)}>
+        {rankingSubjects.map(id=>{const subject=subjectById(id);return <option key={id} value={id}>{subject.name}</option>})}
+      </select>
+      <p className="muted">Cada disciplina tem a sua competição. O XP de uma disciplina não se soma ao das outras.</p>
+    </section>}
 
     {!LEAGUES_LIVE&&<section className="leaguesComingSoon" aria-label="Ligas semanais em breve">
       <small className="eyebrow">EM BREVE</small>
@@ -88,7 +104,7 @@ export default function Ranking({s,setS,go}){
       <p>Vais competir num grupo de até 20 alunos reais. No fim de cada semana, os primeiros sobem de divisão e os últimos podem descer.</p>
       <ul>
         <li>Conta só o <b>esforço</b> (XP de estudo), nunca notas, Domínio ou erros.</li>
-        <li>Toda a gente começa em Bronze. Até lá, o XP que ganhas fica guardado no teu total.</li>
+        <li>Cada disciplina terá a sua liga e a sua divisão, e toda a gente começa em Bronze em cada uma.</li>
         <li>Abrimos as ligas quando houver alunos suficientes para grupos reais — sem participantes inventados.</li>
       </ul>
       <button type="button" className="primary leaguesComingSoonAction" onClick={()=>go("home")}>Ganhar XP agora</button>
@@ -97,18 +113,6 @@ export default function Ranking({s,setS,go}){
     {LEAGUES_LIVE&&<>
     <details className="demoRankingDisclosure"><summary>ⓘ Modo de demonstração · participantes simulados</summary><p>Os restantes participantes são simulados nesta fase e não representam outros alunos reais.</p></details>
 
-    <section aria-label="Filtrar ranking por disciplina">
-      <small className="eyebrow">DISCIPLINA</small>
-      <label className="rankingSubjectSelectLabel" htmlFor="rankingSubjectFilter">Escolher disciplina</label>
-      <select id="rankingSubjectFilter" className="rankingSubjectSelect" value={subjectFilter} onChange={event=>setSubjectFilter(event.target.value)}>
-        <option value="all">Todas as disciplinas</option>
-        {RANKING_SUBJECT_IDS.map(id=>{const subject=subjectById(id);return <option key={id} value={id}>{subject.name}</option>})}
-      </select>
-      <p className="muted">{subjectId
-        ?`Estás a comparar apenas o XP ganho em ${subjectLabel}. A tua divisão continua a ser decidida pelo XP total em “Todas”.`
-        :"“Todas” soma o XP das tuas disciplinas. Usa os filtros para comparar a tua atividade numa disciplina específica."}</p>
-    </section>
-
     <div className="rankingTabs" aria-label="Âmbito do ranking">
       {[["league","Divisão"],["general","Geral"],["year","Ano"],["district","Distrito"],["school","Escola"]].map(([id,label])=>
         <button key={id} className={scope===id?"sel":""} onClick={()=>setScope(id)}>{label}</button>
@@ -116,9 +120,9 @@ export default function Ranking({s,setS,go}){
     </div>
 
     {scope==="league"&&<section className="leagueStatus">
-      <div><small>DIVISÃO ATUAL · XP TOTAL</small><h3>{globalSummary.division.icon} {globalSummary.division.label}</h3><p>{projection?.message}</p>{subjectId&&<small>O filtro {subjectLabel} não altera a zona de subida ou descida.</small>}</div>
+      <div><small>DIVISÃO ATUAL · {subjectLabel.toUpperCase()}</small><h3>{summary.division.icon} {summary.division.label}</h3><p>{projection?.message}</p></div>
       <div><b>#{projection?.position||"—"}</b><span>de 20</span></div>
-      <footer><span>↑ Top {PROMOTION_COUNT} sobem</span><span>↓ Últimos {DEMOTION_COUNT} descem</span><span>Termina em ~{globalSummary.daysRemaining} d</span></footer>
+      <footer><span>↑ Top {PROMOTION_COUNT} sobem</span><span>↓ Últimos {DEMOTION_COUNT} descem</span><span>Termina em ~{summary.daysRemaining} d</span></footer>
     </section>}
 
     {!availability.available?<div className="rankingLocked">
@@ -128,7 +132,7 @@ export default function Ranking({s,setS,go}){
         ?`No ranking real, só abriremos uma tabela de escola com pelo menos ${SCHOOL_MIN_PARTICIPANTS} participantes elegíveis, para reduzir risco de identificação.`
         :`No ranking real, o distrito/região terá um limiar mínimo de ${DISTRICT_MIN_PARTICIPANTS} participantes.`}</small>
     </div>:<section className="leaderboard">
-      <div className="leaderboardHead"><div><small>RANKING SEMANAL · {scopeLabel?.toUpperCase()} · {subjectId?subjectLabel.toUpperCase():"TODAS"}</small><h3>{scope==="league"?(subjectId?`A tua liga · ${subjectLabel}`:"A tua liga"):scopeLabel}</h3></div><span>{self?`Tu: #${self.position}`:"—"}</span></div>
+      <div className="leaderboardHead"><div><small>RANKING SEMANAL · {scopeLabel?.toUpperCase()} · {subjectLabel.toUpperCase()}</small><h3>{scope==="league"?`A tua liga · ${subjectLabel}`:scopeLabel}</h3></div><span>{self?`Tu: #${self.position}`:"—"}</span></div>
       <div className="leaderboardRows">{rows.map(row=>{
         const promote=divisionMode&&row.position<=PROMOTION_COUNT;
         const demote=divisionMode&&row.position>allRows.length-DEMOTION_COUNT;
@@ -139,32 +143,30 @@ export default function Ranking({s,setS,go}){
           <em>{row.xp} XP</em>
         </div>;
       })}</div>
-      {subjectId&&<small className="aroundYouNote">Esta classificação por disciplina é comparativa. As promoções e descidas da tua divisão usam sempre o XP total da semana.</small>}
       {scope!=="league"&&<small className="aroundYouNote">Em rankings grandes mostramos a tua posição e os participantes mais próximos.</small>}
     </section>}
 
     </>}
 
     <section className="xpRules">
-      <div><small>{subjectId?`XP COMPETITIVO · ${subjectLabel.toUpperCase()}`:"COMO GANHAS XP COMPETITIVO"}</small><h3>{subjectId?`O que conta em ${subjectLabel}.`:"Mais estudo útil, menos repetição."}</h3></div>
+      <div><small>{`XP COMPETITIVO · ${subjectLabel.toUpperCase()}`}</small><h3>{`O que conta em ${subjectLabel}.`}</h3></div>
       <div className="xpRuleGrid">
-        <div><b>🎯 +50</b><span>Missão diária</span><small>Uma única Missão por dia. O XP fica associado à disciplina dessa Missão.</small></div>
+        <div><b>🎯 +50</b><span>Missão diária</span><small>A primeira Missão do dia desta disciplina.</small></div>
         <div><b>🧠 até +40</b><span>Treino Livre</span><small>Repetir sempre o mesmo foco reduz progressivamente o XP competitivo.</small></div>
         <div><b>📝 até +80</b><span>Mini-exame</span><small>XP pela atividade concluída, não pela nota.</small></div>
         <div><b>⏱️ até +120</b><span>Exame Completo</span><small>Depende da parte da prova respondida, nunca da nota. Uma recompensa por disciplina/dia.</small></div>
-        {!subjectId&&<div><b>🧭 +30</b><span>1.º Diagnóstico</span><small>{LEAGUES_LIVE?"Bónus inicial global: conta uma vez em “Todas” e não entra nos filtros por disciplina.":"Bónus inicial: conta uma única vez."}</small></div>}
+        <div><b>🧭 +30</b><span>1.º Diagnóstico</span><small>Bónus inicial: conta uma vez nesta disciplina.</small></div>
       </div>
-      {subjectId&&<p className="muted">O bónus único do 1.º Diagnóstico pertence apenas ao ranking “Todas”, por isso não aparece nesta lista.</p>}
-      {latestGain&&<div className="lastRankXp"><b>Último ganho{subjectId?` em ${subjectLabel}`:""}: +{latestGain.rankedXp} XP</b><span>{latestGain.reason}</span></div>}
-      <p className="muted">O teu <b>XP total</b> continua acumulado para sempre. O <b>XP competitivo</b> reinicia semanalmente para que um aluno novo possa competir desde a primeira semana.</p>
+      {latestGain&&<div className="lastRankXp"><b>Último ganho em {subjectLabel}: +{latestGain.rankedXp} XP</b><span>{latestGain.reason}</span></div>}
+      <p className="muted">O <b>XP competitivo</b> de cada disciplina reinicia à segunda-feira, para que um aluno novo possa competir desde a primeira semana.</p>
     </section>
 
     <section className="divisionLadder">
       <small>DIVISÕES</small>
-      <div>{DIVISIONS.map(d=><div key={d.id} className={LEAGUES_LIVE&&d.id===globalSummary.division.id?"current":""}><span>{d.icon}</span><b>{d.label}</b></div>)}</div>
+      <div>{DIVISIONS.map(d=><div key={d.id} className={LEAGUES_LIVE&&d.id===summary.division.id?"current":""}><span>{d.icon}</span><b>{d.label}</b></div>)}</div>
       <p>{LEAGUES_LIVE
-        ?"Cada liga junta um pequeno grupo de até 20 alunos. No fim da semana, os primeiros sobem e os últimos podem descer. A divisão usa sempre o XP total, mesmo quando consultas um filtro por disciplina."
-        :"Sobes uma divisão de cada vez, de Bronze até Diamante. Conta o XP de todas as disciplinas."}</p>
+        ?"Cada disciplina tem a sua liga, com um pequeno grupo de até 20 alunos. No fim da semana, os primeiros sobem e os últimos podem descer de divisão nessa disciplina."
+        :"Sobes uma divisão de cada vez, de Bronze até Diamante, em cada disciplina. O XP de uma disciplina só conta na competição dessa disciplina."}</p>
     </section>
 
     {RANKING_PROFILE_ENABLED&&<section className="rankingProfile">

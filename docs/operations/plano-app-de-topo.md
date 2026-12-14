@@ -1,10 +1,10 @@
 # Plano: APProva+ como app de topo (opção B)
 
-**Estado:** proposta de 2026-12-12, à espera de aprovação do product owner. **Nada disto está implementado.**
-Não começar nenhuma fase sem ordem explícita do product owner: a mudança de arquitetura da app e a experiência do aluno
-estão na lista de decisões que exigem confirmação (AGENTS.md).
+**Estado (2026-12-12):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
+A Fase 0 está em curso. As Fases 2, 3 e 4 só começam com ordem explícita do product owner: a mudança de arquitetura da app e
+a experiência do aluno estão na lista de decisões que exigem confirmação (AGENTS.md).
 
-**Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 («Quero um produto top»). A app das lojas abre hoje o
+**Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 (decisão de 2026-12-12: a prioridade é a qualidade). A app das lojas abre hoje o
 site https://approvamais.pt dentro de uma WebView (`server.url` no Capacitor). Este plano leva-a a abrir logo, funcionar sem
 rede, nunca perder progresso e ter o acabamento de uma app de topo, mantendo um único código para o site e para as apps.
 
@@ -61,6 +61,37 @@ testes. As partes difíceis reais são outras:
 2. **Notação em bruto em FQ:** aparecem «W_R», «N_A» com o traço de baixo visível. Corrigir a apresentação.
 
 **Aceitação:** nenhum índice aparece com menos evidência do que a regra aprovada; não há notação em bruto nos ecrãs de FQ.
+
+**Estado (2026-12-13): implementada no ramo, por publicar.**
+- Regra dos 5 respostas em `app/lib/progressEvidence.js`, usada no Progresso de Português e de FQ A e nos destaques da
+  área dos pais. As repetições contam com o peso menor que já tinham na evidência.
+- **Encontrado durante a Fase 0:** em FQ A as áreas do Progresso estavam erradas, não só cedo demais. A evidência era
+  guardada por competência (5 linhas, cada uma usada em 6–7 domínios) e cada linha ficava com o domínio da última pergunta:
+  as respostas de Elementos Químicos podiam aparecer em Energia. Passa a haver evidência por domínio
+  (`domainEvidence` em `app/lib/subjectProgress.js`), com os mesmos pesos e exclusões. O progresso já guardado é
+  reconstruído a partir das sessões (as últimas 100 de FQ A), por isso os testadores não perdem as áreas.
+- Índices de FQ A: `app/lib/scienceNotation.js` e `app/components/ScienceText.js` mostram `N_A` como N com índice A
+  em perguntas, opções, correções, critérios, exames e Rever matéria. O conteúdo não mudou (as impressões digitais
+  editoriais ficam iguais).
+- Testes: `tests/unit/progressEvidence.test.mjs`, `tests/unit/scienceNotation.test.mjs` (contra o banco real) e
+  `tests/browser/progress-evidence-and-notation.spec.mjs`.
+- **Decisões de 2026-12-13, depois da revisão da Fase 0:** uma Missão principal por disciplina por dia (antes, a primeira
+  Missão do dia, em qualquer disciplina, fazia das outras treino sem evidência); o índice global de FQ A passa a usar as
+  áreas das linhas. Cada sessão nova guarda `academicEvidence`, para que uma reconstrução siga a regra em vigor quando a
+  sessão aconteceu. Teste de browser: `tests/browser/mission-per-subject.spec.mjs`.
+- **Mais decisões de 2026-12-13:**
+  - *Estimativa prudente («Opção A»):* depois das 5 respostas, cada área de Português e FQ A mostra
+    (certas+2)/(respostas+4). 5 certas em 5 dão 78, não 100. O índice global é a média das áreas elegíveis, pesada
+    pelas respostas, e fica entre a área mais baixa e a mais alta. Matemática A não muda.
+  - *Cartões de competências de FQ A:* a percentagem usa só respostas objetivas e problemas por etapas. Os critérios
+    que a correção automática marcou nas respostas abertas aparecem à parte. «Comunicação científica» tem só 3
+    perguntas objetivas no banco: por decisão do product owner (opção c), não mostra percentagem, só contagens.
+  - *Competição por disciplina:* o XP competitivo de disciplinas diferentes não se soma; cada disciplina tem a sua
+    liga e a sua divisão (`docs/RANKINGS_DIVISOES.md`).
+  - *XP por disciplina, nunca somado:* também o XP acumulado e o XP do dia são por disciplina. A Conta mostra o XP
+    de cada disciplina escolhida, a área dos pais o XP de cada disciplina. A sequência continua a ser uma só.
+  - *Objetivo diário = a Missão de cada disciplina:* a Missão dá sempre pelo menos 60 XP; o XP de treinos e exames
+    é XP extra e não cumpre o objetivo.
 
 ### Fase 1 — Base sem rede e rapidez (~1 semana). Serve o site e a app atual; nada se perde na Fase 2.
 1. **Dividir o conteúdo por disciplina:** carregar só a disciplina aberta. Medir o antes e o depois com
@@ -160,23 +191,25 @@ testes. As partes difíceis reais são outras:
 | Telemóveis baratos lentos | Dividir conteúdo (Fase 1) e medir; só se continuar mau se reavalia React Native |
 | Apple recusar | iOS só sai empacotado, com funções nativas reais (lembretes, vibração, sem rede) |
 
-## 6. Decisões do product owner (com recomendação)
-- **D1. Aprovar o plano por fases.** Recomendo começar pelas Fases 0 e 1.
-- **D2. Progresso:** «a recolher dados» até pelo menos 5 respostas por área. Recomendo sim.
-- **D3. Lembretes:**
-  - pedir autorização depois da primeira Missão concluída;
-  - hora escolhida pelo aluno, com 19:00 sugerido;
-  - 1 por dia, só se a Missão não estiver feita.
-- **D4. Som e vibração:** recomendo som desligado por defeito (estudam em aulas e transportes) e vibração ligada.
-- **D5. Animações do Apronso:** quem as desenha (animador Rive contratado, IA com revisão, ou versões simples feitas por mim).
-  Pode ter custo.
-- **D6. Medir o tempo de abertura de forma anónima:** só duração e plataforma, sem identificadores. Recomendo sim; é a única
-  forma de saber se o critério 1 está cumprido.
-- **D7. Atualizações diretas de código** (serviço pago). Recomendo não, por agora.
-- **D8. Notificações remotas** (Firebase/APNs, serviço externo). Recomendo não, por agora: os lembretes locais chegam.
+## 6. Decisões do product owner (respondidas em 2026-12-12)
+- **D1. Plano por fases:** aprovado começar pelas Fases 0 e 1. As restantes precisam de nova ordem.
+- **D2. Progresso:** sim. «A recolher dados» até pelo menos 5 respostas por área, em Português e FQ A. Desde
+  2026-12-13, depois desse limiar, o valor é a estimativa prudente (certas+2)/(respostas+4).
+- **D3. Lembretes:** pedir autorização depois da primeira Missão concluída; hora escolhida pelo aluno, com 19:00 sugerido;
+  1 por dia, só se a Missão não estiver feita.
+  *Regra decidida em 2026-12-13 (há uma Missão por disciplina):* o lembrete avisa das Missões por fazer nesse dia nas
+  disciplinas que o aluno escolheu, numa só notificação com as disciplinas em falta; não aparece se estiverem todas
+  feitas. Limite técnico: o lembrete fica agendado no telemóvel, por isso uma Missão feita noutro dispositivo (site)
+  não o cancela até a app voltar a abrir.
+- **D4. Som e vibração:** som desligado por defeito, vibração ligada.
+- **D5. Animações do Apronso:** ainda sem decisão sobre quem as desenha. Nada avança nesta parte sem ordem.
+- **D6. Tempo de abertura:** sim, medido de forma anónima (só duração e plataforma, sem identificadores).
+- **D7. Atualizações diretas de código** (serviço pago): não.
+- **D8. Notificações remotas** (Firebase/APNs): não. Os lembretes locais chegam.
 
 ## 7. O que não muda
-- As regras do produto: XP, sequência e rankings medem esforço; uma Missão por dia, congelada; a sequência nunca sobe por
+- As regras do produto: XP, sequência e rankings medem esforço; uma Missão principal por disciplina por dia (decisão de
+  2026-12-13), congelada; a sequência nunca sobe por
   abrir a app nem por tocar num lembrete.
 - O ícone Android bloqueado e os seus ficheiros.
 - A privacidade: não se recolhe nada novo sem aprovação.

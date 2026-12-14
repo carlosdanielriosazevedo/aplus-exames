@@ -14,11 +14,40 @@ Nunca são públicos:
 
 O único valor competitivo é **XP competitivo semanal**.
 
-## XP total vs XP competitivo
+## Uma competição por disciplina (2026-12-13)
 
-**XP total**
-- acumula ao longo da vida da conta;
-- serve como histórico/gamificação pessoal.
+Decisão do product owner: **cada disciplina tem a sua competição de XP**, e o XP de
+disciplinas diferentes **não se soma**.
+- cada atividade guarda a disciplina (`subjectId`); o XP competitivo só conta na
+  competição dessa disciplina;
+- cada disciplina tem a sua liga semanal, o seu grupo e a sua divisão
+  (`competition.divisions[subjectId]`); toda a gente começa em Bronze em cada uma;
+- não existe XP competitivo total nem divisão global. Sem disciplina, o valor é 0;
+- o 🏆 do cabeçalho mostra o XP competitivo desta semana na disciplina ativa;
+- o ecrã Ranking tem um seletor de disciplina (só aparece com mais de uma), sem a
+  opção «Todas»;
+- o bónus do primeiro diagnóstico (+30) conta uma vez em cada disciplina;
+- a divisão antiga única (`competition.division`) serve só de ponto de partida a
+  todas as disciplinas, para não fazer descer ninguém na migração;
+- os campos públicos do ranking (`publicRankingFields`) passam a ser por disciplina:
+  `subjects:{[subjectId]:{division,weeklyXp}}`.
+
+O XP acumulado também é por disciplina (`state.xpBySubject`, decisão de
+2026-12-13): a Conta mostra o XP da disciplina ativa e nenhum ecrã mostra um total.
+O campo antigo `state.xp` fica só como contador técnico (compatibilidade com cópias
+antigas) e nunca é mostrado. O XP acumulado não entra em nenhuma competição.
+
+**Antes de ligar o ranking real:** as tabelas `ranking_*` em `db/schema.sql` não têm
+coluna de disciplina. Têm de ganhar `subject_id` (e as ligas e o histórico têm de ser
+por disciplina) antes de `NEXT_PUBLIC_APPROVA_RANKING=1` em produção. Ainda não há
+migração.
+
+## XP acumulado vs XP competitivo
+
+**XP acumulado (por disciplina)**
+- acumula ao longo da vida da conta, separado por disciplina;
+- serve como histórico/gamificação pessoal;
+- nunca se soma entre disciplinas.
 
 **XP competitivo**
 - reinicia todas as segundas-feiras;
@@ -33,7 +62,7 @@ quem instalou a app meses antes.
 - Missão diária: **+50 XP**
 - Treino Livre: **até +40 XP por sessão**
 - Mini-exame: **até +80 XP**
-- Primeiro Diagnóstico: **+30 XP uma única vez**
+- Primeiro Diagnóstico: **+30 XP uma única vez em cada disciplina**
 
 O XP competitivo recompensa a conclusão/atividade, não a nota.
 
@@ -52,20 +81,22 @@ Trocar para uma competência diferente volta a permitir valor completo.
 Isto não impede um aluno de continuar a treinar. Apenas reduz a vantagem competitiva
 de repetir infinitamente o caminho mais fácil.
 
-## Uma Missão por dia
+## Uma Missão por disciplina por dia
 
-A v4.6 torna esta regra explícita e técnica:
-- só existe uma Missão principal por dia;
-- depois de concluída, a Home mostra “Missão de hoje concluída”;
+A v4.6 tornou explícita a regra de uma Missão por dia. Desde 2026-12-13 (decisão do
+product owner) a regra é **uma Missão principal por disciplina por dia**:
+- cada disciplina tem a sua Missão principal do dia; a de uma não fecha a de outra;
+- só a primeira Missão do dia de cada disciplina dá XP competitivo de Missão (os rankings são por disciplina);
+- depois de concluída, a Home dessa disciplina mostra “Missão de hoje concluída”;
 - uma segunda abertura direta da área de Missão fica bloqueada;
 - o aluno pode continuar em Treino Livre ou Mini-exames;
 - tudo o que fizer depois pode influenciar a Missão do dia seguinte.
 
 ## Rankings
 
-Estão desenhados cinco contextos:
+Estão desenhados cinco contextos, todos dentro de uma disciplina:
 
-1. **Divisão** — grupo pequeno de ~20 alunos;
+1. **Divisão** — grupo pequeno de ~20 alunos, um por disciplina;
 2. **Geral**;
 3. **Ano escolar**;
 4. **Distrito/Região**;
@@ -82,7 +113,7 @@ ainda ranking real multiutilizador.
 - Platina
 - Diamante
 
-Modelo inicial:
+Modelo inicial (em cada disciplina, de forma independente):
 - 20 alunos por liga;
 - Top 5 sobem;
 - últimos 3 descem;

@@ -33,8 +33,8 @@ Guarda técnica: `tests/unit/androidIconLock.test.mjs` (corre no CI). Se este te
 - XP/streak/rankings measure effort/activity, never knowledge.
 - Domain/competence scores measure learning.
 - Never rank students publicly by Domain, Certainty, grades, weaknesses or exam performance.
-- One principal Daily Mission per calendar day.
-- Daily Mission is frozen once assigned for that day.
+- One principal Daily Mission per subject per calendar day (product owner, 2026-12-13). A Mission in one subject never closes or replaces another subject's Mission; a second Mission in the same subject on the same day counts as training (no academic evidence, training XP).
+- Daily Mission is frozen once assigned for that day (per subject).
 - A Daily Mission is a short study session, normally ~3–5 minutes.
 - A Daily Mission must never have fewer than 5 pedagogically useful interactions.
 - Session duration and academic evidence quantity are separate concepts.
@@ -82,6 +82,36 @@ Machine-only validation is allowed only for the current closed-beta policy. Keep
 3. **Uma revisão por uma única IA não chega antes da Google Play.**
 4. **Os Exames Completos de Matemática A seguem a estrutura de 2027** da Informação-Prova 635: a questão 12 tem três versões, uma por tema opcional (`optionalThemeItems` em `app/data/mathFullExamModel1.js`), e só conta a do tema escolhido. Os itens opcionais são só de temas comuns. Hipótese até haver critérios gerais: o item do tema opcional conta como obrigatório.
 
+## Decisões do product owner — 2026-12-12 (plano «app de topo»)
+Plano em `docs/operations/plano-app-de-topo.md`.
+- **Sem prazo.** O prazo de 7 de janeiro de 2027 deixou de valer. A prioridade é a qualidade.
+- **D1.** Aprovadas as Fases 0 e 1. As Fases 2, 3 e 4 continuam a precisar de ordem explícita.
+- **D2.** Em Português e FQ A, cada área mostra «A recolher dados» até ter pelo menos 5 respostas que contam como evidência (as repetições valem menos, como na evidência académica). O índice global usa só as áreas que já passaram esse limiar. Regra em `app/lib/progressEvidence.js`.
+- **D3** (Fase 3, não começar sem ordem). Lembrete local pedido depois da primeira Missão concluída, nunca ao abrir; hora escolhida pelo aluno (sugestão 19:00); no máximo 1 por dia. Regra decidida em 2026-12-13: o lembrete avisa das Missões por fazer nesse dia nas disciplinas que o aluno escolheu (uma só notificação, com as disciplinas em falta); não aparece se estiverem todas feitas.
+- **D4** (Fase 3). Som desligado por defeito; vibração ligada.
+- **D5.** Ainda não está decidido quem faz as animações do Apronso. Não contratar, comprar nem gerar animações sem ordem.
+- **D6.** Aprovado medir o tempo de abertura da app de forma anónima: só duração e plataforma, sem identificadores.
+- **D7.** Não usar serviços de atualização direta de código.
+- **D8.** Não usar notificações remotas (Firebase/APNs). Só lembretes locais.
+
+## Decisões do product owner — 2026-12-13
+- **Uma Missão principal por disciplina por dia.** Substitui «uma Missão principal por dia» em toda a app. A Missão de uma disciplina não fecha a de outra; conta como evidência e dá o XP de Missão (e o XP competitivo, que é por disciplina). Uma segunda Missão na mesma disciplina, no mesmo dia, conta como treino. Regra em `subjectMissionCompletedToday` (`app/lib/engagement.js`). A sequência continua a subir no máximo uma vez por dia.
+- **Índice global de FQ A pelas áreas.** O número grande do Progresso de FQ A usa as mesmas áreas (domínios) que o aluno vê nas linhas, com a regra dos 5 (D2). As competências continuam no detalhe.
+- **Estimativa prudente em Português e FQ A («Opção A»).** Depois das 5 respostas (D2), cada área mostra (certas+2)/(respostas+4), não a proporção simples: 5 certas em 5 dão 78, não 100. O índice global é a média das áreas que já passaram o limiar, pesada pelo número de respostas, e fica sempre entre a área mais baixa e a mais alta. Matemática A não muda. Regra em `app/lib/progressEvidence.js`.
+- **Cartões de competências de FQ A só com evidência verificável.** A percentagem de cada cartão usa só respostas objetivas e problemas por etapas (verificação numérica). As respostas escritas aparecem à parte, só como contagem («sem nota», desde 2026-12-14), e não entram na percentagem. (Em FQ A não há autoavaliação.) «Comunicação científica» não mostra percentagem, só contagens (opção c).
+- **Uma competição de XP por disciplina.** O XP competitivo de disciplinas diferentes não se soma: cada disciplina tem a sua liga, o seu grupo e a sua divisão, e não existe total nem divisão global. O 🏆 do cabeçalho mostra o XP desta semana da disciplina ativa. O bónus do primeiro diagnóstico conta uma vez por disciplina. Regras em `app/lib/competition.js` e `docs/RANKINGS_DIVISOES.md`. Antes de ligar o ranking real, as tabelas `ranking_*` têm de ganhar `subject_id`.
+- **XP por disciplina em todo o lado, nunca somado.** Cada disciplina acumula o seu XP (`state.xpBySubject`, regras em `app/lib/subjectXp.js`). Nenhum ecrã mostra XP somado entre disciplinas: a Conta mostra o XP de cada disciplina escolhida (sem o índice de preparação, que lá era sempre o de Matemática A), a área dos pais mostra o XP de cada disciplina. O XP do dia guarda-se por disciplina (`engagement.days[dia].xpBySubject`). `state.xp` fica só como contador técnico de compatibilidade e nunca é mostrado. A sequência continua a ser uma só.
+- **Objetivo diário = a Missão de cada disciplina.** A Missão principal dá sempre XP suficiente para o objetivo diário: 25 XP por pergunta respondida e nunca menos de 60 (`missionEffortXp`). O XP de Treino Livre, Mini-exames e Exames Completos é XP extra e não cumpre o objetivo. O Diagnóstico conta para a sequência, não para o objetivo. Regra em `app/lib/engagement.js` (`missionsBySubject` em cada dia).
+- **Correção por IA das respostas abertas: não avançar por agora.** Medição e opções em `docs/content-quality/correcao-respostas-abertas-fqa.md`. (O product owner não quer autoavaliação, por risco de o aluno a adulterar. Em 2026-12-14 as explicações escritas de FQ A passaram a «sem nota»: ver abaixo.)
+
+## Decisões do product owner — 2026-12-14 (respostas abertas)
+Medição e decisão em `docs/content-quality/correcao-respostas-abertas-fqa.md`.
+- **As respostas abertas mantêm-se em todas as disciplinas.** O problema era a nota falsa, não a pergunta aberta. Matemática A não muda (verificação determinística). Português não muda (sem nota desde 2026-12-06).
+- **Explicações escritas de FQ A «sem nota».** Em Missões, Treino, Mini-exames e Exames Completos, a app não dá pontos, não marca critérios, não mostra feedback nem diagnóstico automático e não usa estas respostas como evidência (Domínio, cartões de competências). O aluno vê a grelha ao lado da resposta. Sem autoavaliação. `PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING=false` (`app/lib/physicsChemistryRubric.js`); o aluno recebe `gradePhysicsChemistryStudentResponse`. Não voltar a ligar sem ordem explícita. Os problemas por etapas não mudam.
+- **Exames Completos de FQ A: nota só sobre os pontos que a app corrige** (Modelo 1: 162; Modelo 2: 170), nos opcionais os 4 melhores entre esses. Nunca apresentar este resultado como nota em 200 pontos.
+- **Mínimo de 8 palavras nas respostas escritas** (respostas restritas e textos) de Português e FQ A: com menos, a resposta não conta como dada e não dá XP. Respostas curtas de Português, escolha múltipla, problemas por etapas e Matemática A ficam de fora. Regra em `app/lib/writtenAnswerMinimum.js`.
+- **Correção por IA continua adiada.** Quando vier, entra no lugar do «sem nota».
+
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
 A reviewed question changed later must lose the old approval automatically via version/fingerprint integrity.
@@ -106,7 +136,7 @@ Never commit .env, .env.local, API keys, database passwords, auth secrets or pri
 Never activate paid/external services or create costs without explicit approval.
 
 ## Apps nativas (Google Play e App Store)
-Objetivo do product owner (2026-12-06): publicadas nas duas lojas até 7 de janeiro de 2027.
+Objetivo do product owner: publicadas nas duas lojas. **Sem prazo:** o prazo de 7 de janeiro de 2027 deixou de valer (decisão de 2026-12-12). A prioridade é a qualidade; não cortar qualidade para chegar a uma data.
 - `mobile/` é um projeto Capacitor que abre https://approvamais.pt (`server.url`). Um deploy do site chega logo às apps; só há nova build nas lojas quando muda algo nativo.
 - O site deteta a app em `app/lib/nativeShell.js` (user agent `APProvaApp/1` + `window.Capacitor`). Comportamento nativo em `app/components/NativeShell.js`. No browser nada pode mudar.
 - Ícones nativos: só derivados da arte bloqueada por `mobile/scripts/derive-native-icons.py`; nunca editar os originais.
@@ -114,7 +144,7 @@ Objetivo do product owner (2026-12-06): publicadas nas duas lojas até 7 de jane
 - Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
 - Detalhes: `docs/operations/apps-nativas.md`.
 - **Teste fechado da Google Play (pedido do product owner, 2026-12-12):** sempre que se falar do teste fechado ou dos testadores, lembrar-lhe os passos para adicionar os emails dos testadores (secção «Teste fechado da Google Play — testadores» em `docs/operations/apps-nativas.md`). Sem o email na lista, o testador não consegue instalar.
-- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. É uma proposta: não começar nenhuma fase sem ordem explícita do product owner. O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
+- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. Fases 0 e 1 aprovadas em 2026-12-12; as Fases 2, 3 e 4 só começam com ordem explícita do product owner. Decisões D1–D8 na secção «Decisões do product owner — 2026-12-12». O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
 
 ## Repository / deployment
 Repository: carlosdanielriosazevedo/aplus-exames

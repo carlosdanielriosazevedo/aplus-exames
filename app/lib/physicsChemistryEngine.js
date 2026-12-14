@@ -1,9 +1,10 @@
 import {STUDY_SESSION_MIN_QUESTIONS,STUDY_SESSION_MAX_QUESTIONS,DEFAULT_MISSION_QUESTIONS} from "./sessionPolicy.js";
 import {PHYSICS_CHEMISTRY_A_DOMAINS} from "../data/physicsChemistryFoundation.js";
 import {PHYSICS_CHEMISTRY_A_SUBTOPICS} from "../data/physicsChemistryTaxonomy.js";
-import {automaticPhysicsChemistryRubricResult,physicsChemistryRubricFor} from "./physicsChemistryRubric.js";
+import {PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING,automaticPhysicsChemistryRubricResult,physicsChemistryRubricFor,unscoredPhysicsChemistryWrittenResult} from "./physicsChemistryRubric.js";
 import {gradePhysicsChemistryStepwise} from "./physicsChemistryStepwiseGrader.js";
-import {capturePhysicsChemistryValidationCase} from "./graderValidationCapture.js";
+import {capturePhysicsChemistryValidationCase,graderValidationConsent} from "./graderValidationCapture.js";
+import {requiresWrittenMinimum,writtenAnswerLongEnough} from "./writtenAnswerMinimum.js";
 
 function normalizeScientificNumber(value){
   const normalized=String(value??"").trim().replace(",",".").replace(/[×·]10\^?/iu,"e").replace(/\s+/g,"");
@@ -44,6 +45,22 @@ export function gradePhysicsChemistryResponse(item,value){
   const result=automaticPhysicsChemistryRubricResult(item,text);
   capturePhysicsChemistryValidationCase({item,response:text,result});
   return result;
+}
+
+// O que o aluno recebe. Como em Português (gradePortugueseStudentResponse), a correção
+// automática das explicações escritas fica desligada (decisão do product owner, 2026-12-14):
+// gradePhysicsChemistryResponse continua a ser o corretor medido pelas auditorias, mas o aluno
+// recebe uma resposta «sem nota». A escolha múltipla e os problemas por etapas não mudam.
+export function gradePhysicsChemistryStudentResponse(item,value){
+  if(item?.responseType!=="restricted-response"||PHYSICS_CHEMISTRY_WRITTEN_AUTOMATIC_GRADING)return gradePhysicsChemistryResponse(item,value);
+  const text=String(value??"").trim();
+  if(!text)return {status:"unanswered",final:false,correct:null,points:null,maxPoints:item.maxPoints||10,gradingMode:item.gradingMode};
+  // Menos de 8 palavras não conta como resposta (decisão de 2026-12-14).
+  if(requiresWrittenMinimum(item)&&!writtenAnswerLongEnough(text))return {status:"unanswered",final:false,correct:null,points:null,maxPoints:item.maxPoints||10,gradingMode:item.gradingMode,responseText:text,tooShort:true};
+  // Com consentimento, a correção automática continua a ser registada neste dispositivo,
+  // sem a mostrar, para medir a sua qualidade antes de a voltar a ligar.
+  if(graderValidationConsent())capturePhysicsChemistryValidationCase({item,response:text,result:automaticPhysicsChemistryRubricResult(item,text)});
+  return unscoredPhysicsChemistryWrittenResult(item,text);
 }
 
 export function physicsChemistryCoverage(items=[]){

@@ -4,9 +4,12 @@ import {Shell,StudySessionHeader} from "./chrome";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import ExamSubmissionCheck from "./ExamSubmissionCheck";
 import ScoreLossExplanation from "./ScoreLossExplanation";
+import ScienceText from "./ScienceText";
+import PhysicsChemistryWrittenReview from "./PhysicsChemistryWrittenReview";
+import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
 import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./PhysicsChemistryStepwise";
-import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistryFullExamByExamId} from "../data/physicsChemistryExams";
-import {gradePhysicsChemistryResponse} from "../lib/physicsChemistryEngine";
+import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistryFullExamByExamId,physicsChemistrySessionItemById} from "../data/physicsChemistryExams";
+import {gradePhysicsChemistryStudentResponse} from "../lib/physicsChemistryEngine";
 import {recordSubjectSession} from "../lib/subjectProgress";
 import {hasPhysicsChemistryExamDraft,clearPhysicsChemistryExamDraft,loadPhysicsChemistryExamDraft,savePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraft";
 import {markStoredDraftOrder,physicsChemistryDraftKey,storedDraftInCurrentOrder} from "../lib/optionOrderDrafts";
@@ -17,13 +20,21 @@ const SUBJECT_ID="physics-chemistry-a";
 function answered(item,value){
   if(item.responseType==="multiple-choice")return Number.isInteger(value);
   if(item.responseType==="stepwise")return Object.values(value?.steps||{}).some(row=>row&&typeof row==="object"?Object.values(row).some(part=>String(part??"").trim()):String(row??"").trim());
-  return String(value??"").trim().length>0;
+  // Explicação escrita: pelo menos 8 palavras (decisão de 2026-12-14).
+  return textAnswerGiven(item,value);
+}
+
+// Explicações escritas sem nota (decisão de 2026-12-14): ficam fora da nota do exame, que passa
+// a ser sobre os pontos que a app corrige. Nos opcionais contam os melhores entre esses.
+function physicsChemistryExamScorable(item){
+  return item?.responseType!=="restricted-response";
 }
 
 function examPointsFor(item,result){
+  if(!physicsChemistryExamScorable(item))return {points:0,provisional:false,pending:false,unscored:true};
   if(!result||result.status==="unanswered")return {points:0,provisional:false,pending:false};
   if(item.responseType==="multiple-choice")return {points:result.correct?item.examPoints:0,provisional:false,pending:false};
-  if(["stepwise","restricted-response"].includes(item.responseType)){
+  if(item.responseType==="stepwise"){
     const raw=Number(result.provisionalPoints)||0;
     const max=Number(result.maxPoints)||1;
     return {points:Math.round(raw/max*item.examPoints*10)/10,provisional:true,pending:!!result.requiresReview};
@@ -34,9 +45,10 @@ function examPointsFor(item,result){
 function Stimulus({item}){return <PhysicsChemistryStimulus item={item}/>;}
 
 function ResponseEditor({item,value,onChange,disabled=false}){
-  if(item.responseType==="multiple-choice")return <div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={disabled} className={value===index?"selected":""} onClick={()=>onChange(index)}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>;
+  if(item.responseType==="multiple-choice")return <div className="opts">{item.options.map((option,index)=><button type="button" key={option} disabled={disabled} className={value===index?"selected":""} onClick={()=>onChange(index)}><span>{String.fromCharCode(65+index)}</span><ScienceText text={option}/></button>)}</div>;
   if(item.responseType==="stepwise")return <PhysicsChemistryStepwiseEditor item={item} value={value} onChange={onChange} disabled={disabled}/>;
-  return <textarea className="fqaExamText" disabled={disabled} rows={9} value={typeof value==="string"?value:""} onChange={event=>onChange(event.target.value)} placeholder="Escreve a tua resposta científica..."/>;
+  const hint=disabled?null:writtenAnswerMinimumHint(value);
+  return <><textarea className="fqaExamText" disabled={disabled} rows={9} value={typeof value==="string"?value:""} onChange={event=>onChange(event.target.value)} placeholder="Escreve a tua resposta científica..."/>{hint&&<small className="writtenMinimumHint">{hint}</small>}<small className="writtenUnscoredNote">Resposta escrita · sem nota: no fim, comparas com a grelha. Estes pontos ficam fora da nota da app.</small></>;
 }
 
 export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-715",s,setS,go}){
@@ -60,14 +72,20 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
   const item=rows[current];
   const filled=rows.filter(row=>answered(row,answers[row.id])).length;
 
-  const baseResults=useMemo(()=>rows.map(row=>gradePhysicsChemistryResponse(row,answers[row.id])),[rows,answers]);
+  const baseResults=useMemo(()=>rows.map(row=>gradePhysicsChemistryStudentResponse(row,answers[row.id])),[rows,answers]);
   const results=baseResults;
   const scored=useMemo(()=>rows.map((row,index)=>({...examPointsFor(row,results[index]),item:row,result:results[index]})),[rows,results]);
   const mandatory=scored.slice(0,blueprint.mandatoryItems.length);
   const optional=scored.slice(blueprint.mandatoryItems.length);
   const mandatoryKnown=mandatory.reduce((sum,row)=>sum+row.points,0);
-  const bestOptional=[...optional].sort((a,b)=>b.points-a.points).slice(0,blueprint.optionalCounted);
+  const mandatoryMax=mandatory.filter(row=>!row.unscored).reduce((sum,row)=>sum+row.item.examPoints,0);
+  const scorableOptional=optional.filter(row=>!row.unscored);
+  const bestOptional=[...scorableOptional].sort((a,b)=>b.points-a.points).slice(0,blueprint.optionalCounted);
   const optionalKnown=bestOptional.reduce((sum,row)=>sum+row.points,0);
+  const optionalMax=scorableOptional.map(row=>row.item.examPoints).sort((a,b)=>b-a).slice(0,blueprint.optionalCounted).reduce((sum,points)=>sum+points,0);
+  const scorableMax=mandatoryMax+optionalMax;
+  const writtenMandatoryPoints=mandatory.filter(row=>row.unscored).reduce((sum,row)=>sum+row.item.examPoints,0);
+  const writtenAnswered=scored.filter(row=>row.unscored&&row.result?.status!=="unanswered").length;
   const pendingOpen=scored.filter(row=>row.pending).length;
   const hasProvisional=scored.some(row=>row.provisional);
   const baseSeconds=blueprint.durationMinutes*60;
@@ -99,7 +117,8 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
         label:blueprint.label,
         items:rows,
         results,
-        sessionId:(examId==="fqa-full-715"?"fqa-full-":examId+"-")+startedAt
+        sessionId:(examId==="fqa-full-715"?"fqa-full-":examId+"-")+startedAt,
+        itemById:physicsChemistrySessionItemById
       }));
     }
     clearPhysicsChemistryExamDraft(examId);
@@ -126,40 +145,35 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
     <button className="back" onClick={saveReviewAndExit}>← Guardar revisão e voltar aos exames</button>
     <p className="eyebrow">EXAME COMPLETO · PROVA 715 · {blueprint.label.replace("Exame Completo · ","").toUpperCase()}</p>
     <h1>Revisão do Exame Completo</h1>
-    <div className="notice"><b>{"Subtotal provisório já corrigível: "+(mandatoryKnown+optionalKnown).toFixed(1)+" / 200"}</b><span>{pendingOpen?pendingOpen+" resposta(s) aberta(s) têm confiança reduzida. ":""}{hasProvisional?"As respostas abertas e os problemas por etapas ficam com classificação provisória quando a app não tem a certeza da correção.":""}</span></div>
+    <div className="notice"><b>{"Pontos que a app corrige: "+(mandatoryKnown+optionalKnown).toFixed(1)+" / "+scorableMax}</b><span>{"As explicações escritas não têm nota e ficam fora desta conta"+(writtenMandatoryPoints?" ("+writtenMandatoryPoints+" pontos obrigatórios no exame real)":"")+". "}{pendingOpen?pendingOpen+" problema(s) por etapas têm confiança reduzida. ":""}{hasProvisional?"Os problemas por etapas ficam com classificação provisória quando a app não tem a certeza da correção.":""}</span></div>
     <div className="fqaExamScoreGrid">
-      <div><small>Obrigatórios</small><b>{mandatoryKnown.toFixed(1)} / 160</b></div>
-      <div><small>Opcionais</small><b>{optionalKnown.toFixed(1)} / 40</b><span>Contam os 4 melhores.</span></div>
+      <div><small>Obrigatórios</small><b>{mandatoryKnown.toFixed(1)} / {mandatoryMax}</b><span>Sem as explicações escritas.</span></div>
+      <div><small>Opcionais</small><b>{optionalKnown.toFixed(1)} / {optionalMax}</b><span>{"Contam os "+blueprint.optionalCounted+" melhores entre os que a app corrige."}</span></div>
+      <div><small>Respostas escritas</small><b>{writtenAnswered}</b><span>sem nota</span></div>
       <div><small>Respondidas</small><b>{filled} / {rows.length}</b></div>
     </div>
-    <p className="muted">Este subtotal é uma estimativa provisória sempre que inclui respostas abertas ou etapas em que a app não tem a certeza da correção.</p>
+    <p className="muted">Este resultado não é uma nota de exame em 200 pontos: deixa de fora as explicações escritas e é provisório quando inclui problemas por etapas em que a app não tem a certeza da correção.</p>
     <div className="fqaExamReviewList">{rows.map((row,index)=>{
       const result=results[index],score=scored[index],value=answers[row.id];
-      const resultLabel=row.responseType==="multiple-choice"?(result.correct?"Correto":"A rever"):result.status==="unanswered"?"Sem resposta":"Provisório";
-      return <details id={"fqa-review-"+row.id} key={row.id} className="reviewChapter"><summary><div><small>{row.examSection==="mandatory"?"OBRIGATÓRIO":"OPCIONAL"} · {row.examPoints} pts</small><b>{index+1}. {row.prompt}</b></div><span>{resultLabel}</span></summary><div className="reviewChapterBody">
+      const resultLabel=row.responseType==="multiple-choice"?(result.correct?"Correto":"A rever"):result.tooShort?"Curta demais":result.status==="unanswered"?"Sem resposta":row.responseType==="restricted-response"?"Sem nota":"Provisório";
+      return <details id={"fqa-review-"+row.id} key={row.id} className="reviewChapter"><summary><div><small>{row.examSection==="mandatory"?"OBRIGATÓRIO":"OPCIONAL"} · {row.examPoints} pts</small><b>{index+1}. <ScienceText text={row.prompt}/></b></div><span>{resultLabel}</span></summary><div className="reviewChapterBody">
         <Stimulus item={row}/>
-        {row.responseType==="multiple-choice"&&<><p><b>A tua resposta:</b> {Number.isInteger(value)?row.options[value]:"Sem resposta"}</p><p><b>Resposta correta:</b> {row.options[row.answerIndex]}</p><p>{row.explanation}</p></>}
+        {row.responseType==="multiple-choice"&&<><p><b>A tua resposta:</b> {Number.isInteger(value)?<ScienceText text={row.options[value]}/>:"Sem resposta"}</p><p><b>Resposta correta:</b> <ScienceText text={row.options[row.answerIndex]}/></p><p><ScienceText text={row.explanation}/></p></>}
         {row.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={row} result={result}/><ScoreLossExplanation result={result}/></>} 
-        {row.responseType==="restricted-response"&&<><p><b>A tua resposta:</b> {value||"Sem resposta"}</p>{Number.isFinite(result.provisionalPoints)&&<div className="autoAssessmentScore"><b>{String(result.provisionalPoints).replace(".",",")} / {result.maxPoints} pontos-base</b><small>estimativa provisória · confiança {result.autoAssessmentConfidence??"—"}%</small></div>}<ScoreLossExplanation result={result}/>{result.feedbackSummary&&<div className="automaticFeedbackPanel">
-    {result.feedbackSummary.strengths.length>0&&<section className="automaticFeedbackGood"><b>O que fizeste bem</b>{result.feedbackSummary.strengths.map(row=><div key={row.id}><strong>✓ {row.label}</strong>{row.evidence&&<blockquote>“{row.evidence}”</blockquote>}</div>)}</section>}
-    {result.feedbackSummary.gaps.length>0&&<section className="automaticFeedbackImprove"><b>O que faltou</b>{result.feedbackSummary.gaps.map(row=><div key={row.id}><strong>{row.message}</strong><span>{row.label}</span></div>)}</section>}
-    {result.feedbackSummary.errorDiagnosis&&result.feedbackSummary.errorDiagnosis.code!=="correct_or_near_correct"&&<p className="automaticFeedbackNext"><b>{result.feedbackSummary.errorDiagnosis.label}:</b> {result.feedbackSummary.errorDiagnosis.message}</p>}
-    {result.feedbackSummary.diagnosticCard?.preserveCorrectWork&&<p className="automaticFeedbackNext"><b>Mantém:</b> {result.feedbackSummary.diagnosticCard.whatYouKnow}</p>}
-    <p className="automaticFeedbackNext"><b>Próximo passo:</b> {result.feedbackSummary.nextAction}</p>
-  </div>}<div className="automaticCriteriaList">{(result.criteria||[]).map(criterion=><div className={"automaticCriterion "+criterion.status} key={criterion.id}><div><b>{criterion.label}</b><span>{criterion.status==="observed"?"✓ Detetado":criterion.status==="partial"?"◐ Parcial":"○ Não detetado"}</span></div></div>)}</div></>}
+        {row.responseType==="restricted-response"&&<PhysicsChemistryWrittenReview item={row} responseText={value} compact/>}
       </div></details>;
     })}</div>
-    {pendingOpen>0&&<div className="notice warning"><b>{pendingOpen} resposta(s) com confiança reduzida</b><span>A app já atribuiu uma estimativa provisória. Não é necessário o aluno preencher uma grelha de autoavaliação.</span></div>}
+    {pendingOpen>0&&<div className="notice warning"><b>{pendingOpen} {pendingOpen===1?"problema por etapas com correção":"problemas por etapas com correção"} de confiança reduzida</b><span>A app já atribuiu uma estimativa provisória. Não precisas de preencher nenhuma grelha.</span></div>}
     <button className="primary" onClick={saveReviewAndExit}>Guardar revisão e terminar</button>
   </Shell>;
 
   return <Shell className="wideStudentShell fqaFullExamPage">
     <StudySessionHeader progress={(current+1)/rows.length*100} label={(current+1)+"/"+rows.length} onExit={()=>{savePhysicsChemistryExamDraft(examId,{itemIds,index:current,answers,startedAt,review,rubricAssessments,markedForReview});go("exams")}} exitLabel="Guardar e sair"/>
     {resumeNotice&&<div className="notice"><b>Rascunho retomado</b><span>As respostas e o tempo de início foram recuperados deste dispositivo.</span></div>}
-    <div className="fqaExamMeta"><span>{item.examSection==="mandatory"?"ITEM OBRIGATÓRIO":"ITEM OPCIONAL"}</span><b>{item.examPoints} pontos</b><small>{item.year}</small><strong className={inTolerance?"is-tolerance":""}>{inTolerance?"Tolerância · ":"Tempo · "}{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")}</strong></div>
+    <div className="fqaExamMeta"><span>{item.examSection==="mandatory"?"ITEM OBRIGATÓRIO":"ITEM OPCIONAL"}</span><b>{item.examPoints} pontos{physicsChemistryExamScorable(item)?"":" · sem nota"}</b><small>{item.year}</small><strong className={inTolerance?"is-tolerance":""}>{inTolerance?"Tolerância · ":"Tempo · "}{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")}</strong></div>
     <Stimulus item={item}/>
     <div className="questionCard">
-      <h2>{item.prompt}</h2>
+      <h2><ScienceText text={item.prompt}/></h2>
       <ResponseEditor item={item} value={answers[item.id]} onChange={value=>{setResumeNotice(false);setAnswers(prev=>({...prev,[item.id]:value}))}}/>
       <button type="button" className={"examMarkButton "+(markedForReview.includes(item.id)?"is-marked":"")} onClick={()=>toggleMarked(item.id)}>{markedForReview.includes(item.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
     </div>
