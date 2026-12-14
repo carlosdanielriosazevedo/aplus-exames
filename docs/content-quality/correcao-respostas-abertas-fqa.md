@@ -148,3 +148,11 @@ que as têm.
 Limitação: os alunos tendem a sobrestimar-se quando se autoavaliam, sobretudo sem uma
 resposta de exemplo. Por isso a autoavaliação serve para o aluno ver o que faltou, e não
 para medir o que sabe.
+
+## Decisão final (2026-12-14): sem custos extras de IA
+
+O product owner não quer custos extras de IA: o aluno apenas se autoavalia. A correção por
+IA (opção C) deixa de estar adiada e não se faz. Também não se escrevem respostas de
+referência nem guias «conta / não chega» para as explicações escritas de FQ A, porque
+precisariam de uma segunda revisão por outra IA (decisão de 2026-12-06, ponto 3).
+
