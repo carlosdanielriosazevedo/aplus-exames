@@ -1,7 +1,7 @@
 # Plano: APProva+ como app de topo (opção B)
 
-**Estado (2026-12-12):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
-A Fase 0 está em curso. As Fases 2, 3 e 4 só começam com ordem explícita do product owner: a mudança de arquitetura da app e
+**Estado (2026-12-14):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
+A Fase 0 está feita e publicada; a Fase 1 está em curso (ponto 1 feito). As Fases 2, 3 e 4 só começam com ordem explícita do product owner: a mudança de arquitetura da app e
 a experiência do aluno estão na lista de decisões que exigem confirmação (AGENTS.md).
 
 **Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 (decisão de 2026-12-12: a prioridade é a qualidade). A app das lojas abre hoje o
@@ -62,7 +62,7 @@ testes. As partes difíceis reais são outras:
 
 **Aceitação:** nenhum índice aparece com menos evidência do que a regra aprovada; não há notação em bruto nos ecrãs de FQ.
 
-**Estado (2026-12-13): implementada no ramo, por publicar.**
+**Estado (2026-12-14): feita e publicada.**
 - Regra dos 5 respostas em `app/lib/progressEvidence.js`, usada no Progresso de Português e de FQ A e nos destaques da
   área dos pais. As repetições contam com o peso menor que já tinham na evidência.
 - **Encontrado durante a Fase 0:** em FQ A as áreas do Progresso estavam erradas, não só cedo demais. A evidência era
@@ -118,6 +118,31 @@ testes. As partes difíceis reais são outras:
 - ao voltar a rede, o progresso fica na conta;
 - o JavaScript do arranque desce de forma medida (meta: metade);
 - `TECHNICAL GATE: GO`.
+
+**Estado (2026-12-14): ponto 1 feito; pontos 2–5 por fazer.**
+- A divisão por disciplina já existia: quem abre FQ A não descarrega Português nem Matemática A, e vice-versa.
+  A medição no browser (build de produção, 390 px, todo o JavaScript descarregado até a página ficar parada)
+  mostrou dois desperdícios, agora corrigidos:
+  - **Com conta**, Português e FQ A descarregavam o motor e o banco de Matemática A (~1,3 MB), porque a
+    sincronização da conta (`CloudSyncLayer` → `cloudApply`) importava o motor. Agora o motor só se carrega
+    quando é preciso juntar progresso vindo de outro dispositivo (`loadCloudMathEngine` em
+    `app/lib/cloudApply.js`); o resultado da junção é o mesmo.
+  - **«Rever matéria»** de Português e FQ A vinha com o ecrã inicial. Agora só se descarrega quando o aluno a abre.
+- Medição (JavaScript descarregado ao abrir; script de medição fora do repositório, guarda em
+  `tests/browser/startup-subject-bundles.spec.mjs`):
+
+  | Ao abrir | Antes | Depois |
+  |---|---|---|
+  | Português, com conta | 4196 KiB (949 gzip) | 2343 KiB (562 gzip), −44% |
+  | FQ A, com conta | 3120 KiB (723 gzip) | 1658 KiB (444 gzip), −47% |
+  | Português, sem conta | 2441 KiB | 1908 KiB, −22% |
+  | FQ A, sem conta | 1364 KiB | 1224 KiB, −10% |
+  | Matemática A, com conta | 2609 KiB | 2609 KiB (sem mudança) |
+  | Página de entrada | 512 KiB | 512 KiB |
+
+- **Por fazer no ponto 1:** Matemática A continua a descarregar o banco inteiro (Missões, Exames, Diagnóstico e
+  piloto, ~1,2 MB) porque o motor o importa todo. Dividi-lo exige mexer no motor; fica para um passo próprio.
+  Os 404 KiB do login (Neon Auth) são precisos para quem tem conta.
 
 ### Fase 2 — App empacotada (~2–3 semanas; o estudo inicial pode mudar a estimativa)
 1. **Estudo de viabilidade (2 dias, num ambiente de pré-visualização, nunca em produção):**

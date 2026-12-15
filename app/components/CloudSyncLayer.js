@@ -11,7 +11,7 @@ import {
   AUTH_CHANGED_EVENT,decideSync,markAutosynced,bindCloudAccount,payloadFingerprint,
   registerCloudFlush,retryDelayMs,rememberCloudSession
 } from "../lib/cloudAutosync";
-import {normalizeAfterCloud} from "../lib/cloudApply";
+import {cloudMathEngineReady,loadCloudMathEngine,normalizeAfterCloud} from "../lib/cloudApply";
 import {settleDeviceForAccount,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/signInDevice";
 import {completeSocialSignIn} from "../lib/socialSignIn";
 
@@ -101,6 +101,14 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
           setS(prev=>cloudConflict(prev,{remoteRevision:remote?.revision,remoteDeviceId:remote?.last_device_id,remoteUpdatedAt:remote?.updated_at,remoteState:remote?.state_json}));
           const kind=decision.reason==="profile"?"conflict_profile":"conflict";
           setStatus(kind);return {status:kind};
+        }
+        if((decision.action==="apply_remote"||decision.action==="merge_remote")&&!cloudMathEngineReady()){
+          // O motor de Matemática A só é preciso para juntar o progresso da conta:
+          // carrega-se aqui, não no arranque. Depois, a decisão volta a ser tomada
+          // com o estado atual (o aluno pode ter continuado a estudar entretanto).
+          try{await loadCloudMathEngine()}catch{const error=new Error("Não foi possível carregar a sincronização.");error.code="CLOUD_NETWORK_ERROR";throw error}
+          if(accountRef.current?.id!==user.id)return {status:"account_changed"};
+          state=stateRef.current;step--;continue;
         }
         if(decision.action==="apply_remote"){
           saveLocalSnapshot(state,{label:"Antes de aplicar progresso de outro dispositivo"});
