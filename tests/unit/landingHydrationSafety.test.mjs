@@ -6,8 +6,13 @@ const css=readFileSync(new URL("../../app/launch-splash.css",import.meta.url),"u
 
 test("public landing and legal links remain server rendered",()=>{
  expect(source).not.toContain('if(!ready)return <></>');
- expect(source).toContain('if(!ready)return <><LaunchScreen/><Landing onStart={null}/></>;');
- expect(source).toContain('function Loading({failed=false})');
+ // 2026-12-15: antes de hidratar, a página de entrada continua sempre no HTML (navegável sem
+ // JavaScript). Só na app, para quem já tem progresso (.returningStudent, posta em layout.js
+ // exceto com recuperar=inicio), o ecrã de arranque fica no lugar dela, com «Voltar ao início».
+ expect(source).toContain('if(!ready)return <><LaunchScreen/><Landing onStart={null} prehydration/><Loading prehydration/></>;');
+ expect(source).toContain('function Loading({failed=false,prehydration=false})');
+ expect(css).toContain(".prehydrationStartup{display:none}");
+ expect(css).toContain("html.returningStudent .landingPrehydration{display:none}");
  expect(source).toContain('name="recuperar" value="inicio"');
  expect(source).toContain('url.searchParams.get("recuperar")!=="inicio"');
  expect(source).toContain('href="/privacidade"');
@@ -31,7 +36,11 @@ test("Android startup never has a fixed blocking overlay",()=>{
  expect(layout).not.toContain('apronsoLaunchOverlay');
  expect(css).not.toContain('apronsoLaunchOverlay');
  expect(css).not.toContain('apronsoLaunchDismiss');
- expect(source).toContain('if(!ready)return <><LaunchScreen/><Landing onStart={null}/></>;');
+ expect(source).toContain('if(!ready)return <><LaunchScreen/><Landing onStart={null} prehydration/><Loading prehydration/></>;');
+ // O ecrã de arranque antes de hidratar não é uma camada fixa por cima: ocupa o lugar da
+ // página e tem a ligação de recuperação (funciona sem JavaScript).
+ expect(css).not.toMatch(/\.prehydrationStartup\{[^}]*position:fixed/u);
+ expect(css).toContain(".apronsoStartup,.prehydrationStartup{position:relative}");
  expect(source).toContain('loading:({error})=>error?<Loading failed/>:<Loading/>');
  expect(css).toContain('background-size:contain;');
  expect(css).toContain('approva-splash-20261031.png?v=20261031-android-v2');

@@ -8,6 +8,12 @@
 # 3. Code signing identities: gerar/carregar o certificado de distribuição iOS e
 #    obter o perfil App Store de pt.approvamais.app.
 # Depois: Start new build → workflow "iOS · TestFlight".
+#
+# App empacotada (Fase 2 do plano «app de topo», 2026-12-15): o código do site vai dentro da
+# app (scripts/build-mobile-web.mjs) e a configuração deixa de abrir o site
+# (mobile/scripts/packaged-config.mjs). A primeira submissão à Apple já sai assim: uma app
+# que só abre um site arrisca a recusa pela regra 4.2 da Apple. Não há app iOS publicada,
+# por isso não há progresso de testadores a migrar.
 workflows:
   ios-testflight:
     name: iOS · TestFlight
@@ -35,11 +41,26 @@ workflows:
               if(actual!==hash)throw new Error(`${path} foi alterado — ícone bloqueado`);
             }
           '
-      - name: Dependências e sincronização Capacitor
+      - name: Código do site para dentro da app (mobile/www)
+        script: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          APP_API_ORIGIN=https://aplus-exames.vercel.app node scripts/build-mobile-web.mjs
+      - name: Configuração empacotada e sincronização Capacitor
         script: |
           cd mobile
           npm ci --no-audit --no-fund
+          node scripts/packaged-config.mjs
           npx cap sync ios
+          node -e '
+            const c=require("./ios/App/App/capacitor.config.json");
+            const fail=m=>{console.error("Configuração iOS inválida: "+m);process.exit(1)};
+            if(c.server&&c.server.url)fail("ainda abre o site ("+c.server.url+")");
+            if(!c.plugins||!c.plugins.CapacitorHttp||c.plugins.CapacitorHttp.enabled!==true)fail("CapacitorHttp desligado");
+            const fs=require("fs");
+            const shell=JSON.parse(fs.readFileSync("ios/App/App/public/approva-shell.json","utf8"));
+            if(shell.shell!=="packaged")fail("approva-shell.json");
+            console.log("iOS empacotado · API",shell.apiOrigin,"· versão",shell.build);
+          '
       - name: Número da build
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/g" \

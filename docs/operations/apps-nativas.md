@@ -38,7 +38,7 @@ ficheiros bloqueados (AGENTS.md) e escreve cópias em `mobile/android` e `mobile
 
 ## Builds
 ### Android — GitHub Actions (`.github/workflows/android-build.yml`)
-- Corre em PRs/pushes que mexam em `mobile/**` e à mão (Actions → Android build → Run workflow).
+- Corre em PRs/pushes que mexam em `mobile/**` ou no código do site (`app/**`, `public/**`; a app empacotada leva-o) e à mão (Actions → Android build → Run workflow).
 - Gera sempre um APK de depuração (artefacto `approva-android-debug-N`), instalável diretamente.
 - Gera o AAB assinado para a Play (artefacto `approva-android-release-N`) quando existem os
   segredos `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
@@ -74,8 +74,31 @@ CI: o job `android-packaged` de `.github/workflows/android-build.yml` gera o art
 `approva-android-packaged-test-N`: a app «APProva+ Teste» (`pt.approvamais.app.teste`), que se
 instala **ao lado** da app da loja, sem a substituir (dados separados).
 
-**Antes do teste:** o deploy de produção tem de incluir a alteração do servidor (marca da app).
-Sem ele, o estudo sem rede funciona, mas o login e a gravação online falham na app de teste.
+O deploy de produção com a alteração do servidor (marca da app) foi feito em 2026-12-15.
+
+**Teste automático num emulador Android** (job `android-emulator`, `mobile/e2e/android.spec.mjs`):
+corre em cada build Android e verifica, como um aluno faria:
+- **migração:** instala a app que abre o site (como a da loja hoje), guarda progresso, e atualiza
+  para a empacotada com o mesmo pacote e a mesma assinatura (como a atualização da Play); a
+  primeira abertura é **sem rede** e com o service worker antigo ainda registado (o pior caso).
+  O progresso tem de lá estar; com rede, pede para entrar na conta;
+- Missão completa em modo avião e o resultado continua lá depois de fechar a app;
+- tempo de abertura medido no relógio do telemóvel (primeira e segunda abertura);
+- toque real no campo da nota: o teclado do Android não o pode tapar;
+- botão voltar (nunca fecha a app de repente) e regresso pelo ícone;
+- nenhum erro de JavaScript nem crash.
+As capturas de ecrã e o relatório ficam no artefacto `approva-android-emulator-N` (e uma cópia
+reduzida no registo do job, passo «Capturas no registo»).
+
+**Login real contra produção** (`mobile/e2e/android-login.spec.mjs`, só à mão: Actions → Android
+build → Run workflow → marcar «login_e2e»): cria uma conta fictícia (`approva-e2e-…@example.com`,
+palavra-passe gerada em cada execução e nunca guardada), confirma a sessão no servidor, o progresso
+gravado na conta e a sessão depois de fechar e reabrir a app, e elimina a conta pela própria app
+(Conta → Eliminar conta). Se falhar a meio, apaga a conta pelo servidor no fim. Conta uma conta
+criada nas contagens anónimas do dia. Passou pela primeira vez em 2026-12-15 (build 15).
+
+Não substitui o teste no telemóvel (Custom Tabs, Google/Microsoft, telemóvel lento, WebView
+recente), mas apanha as regressões antes de chegarem a ele.
 
 Teste no telemóvel Android:
 1. GitHub → Actions → «Android build» → última execução verde → Artifacts →
@@ -97,6 +120,24 @@ Depois de passar: a build da loja passa a usar a configuração empacotada (muda
 job `android`) e segue para o teste fechado. Nessa atualização pela Play, os testadores mantêm o
 progresso guardado no telemóvel, mas têm de **voltar a entrar na conta uma vez** (a sessão antiga
 era do site).
+
+### Perguntas suspensas e versão mínima
+Na app empacotada, uma correção de conteúdo só chega com uma versão nova na loja. Até lá:
+- **Suspender uma pergunta:** acrescentar o id a `suspendedItemIds` em `app/data/contentStatus.js`
+  (e atualizar `updatedAt`), PR e deploy. Em minutos, a app empacotada deixa de a mostrar no
+  Diagnóstico, nas Missões, no Treino e nos exames gerados, nas três disciplinas. A lista fica
+  guardada no telemóvel e vale sem rede. Aceita o id da pergunta ou o `templateId` das variantes.
+- **Tirar a suspensão:** retirar o id quando a versão corrigida estiver na loja. As versões antigas
+  da app continuam a escondê-la (a cópia que trazem dentro), o que é de propósito: nelas a
+  pergunta ainda tem o erro.
+- **Limite:** uma Missão já atribuída nesse dia (congelada) mantém as perguntas que tinha; a
+  suspensão vale a partir da sessão seguinte.
+- **Versão mínima:** `minAppBuild.android` / `minAppBuild.ios` (número da build da loja; no Android
+  é o `versionCode` = número da execução do workflow). Abaixo dela a app mostra «Atualiza a
+  APProva+» com o botão para a Google Play, e não deixa continuar. Usar só quando for
+  indispensável (por exemplo, o servidor deixar de aceitar uma versão antiga). O progresso fica
+  no telemóvel.
+- Servido em `/api/app/content-status` (público, igual para todos, cache de 5 minutos).
 
 Por fazer: iOS empacotado no Codemagic (mesmos dois scripts antes do `cap sync ios`); a primeira
 submissão à Apple sai já empacotada.

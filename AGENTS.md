@@ -143,6 +143,7 @@ Objetivo do product owner: publicadas nas duas lojas. **Sem prazo:** o prazo de 
 - O site deteta a app em `app/lib/nativeShell.js` (user agent `APProvaApp/1` + `window.Capacitor`). Comportamento nativo em `app/components/NativeShell.js`. No browser nada pode mudar.
 - Ícones nativos: só derivados da arte bloqueada por `mobile/scripts/derive-native-icons.py`; nunca editar os originais.
 - Builds: Android no GitHub Actions (`.github/workflows/android-build.yml`); iOS no Codemagic (`codemagic.yaml`). Chaves e certificados nunca no repositório.
+- Cada build Android testa a app empacotada num emulador (job `android-emulator`, `mobile/e2e/`): migração sem perder progresso, sem rede, teclado, botão voltar, arranque. O login real contra produção, com uma conta fictícia criada e apagada pela app, só corre à mão (input `login_e2e`). Uma regressão aqui bloqueia a passagem da loja para a app empacotada.
 - Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
 - Detalhes: `docs/operations/apps-nativas.md`.
 - **Teste fechado da Google Play (pedido do product owner, 2026-12-12):** sempre que se falar do teste fechado ou dos testadores, lembrar-lhe os passos para adicionar os emails dos testadores (secção «Teste fechado da Google Play — testadores» em `docs/operations/apps-nativas.md`). Sem o email na lista, o testador não consegue instalar.

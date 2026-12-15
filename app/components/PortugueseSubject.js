@@ -12,6 +12,7 @@ import PausedSessionCard from "./PausedSessionCard";
 import StudyModeHub from "./StudyModeHub";
 import {PORTUGUESE_COMPETENCIES} from "../data/portugueseFoundation";
 import {PORTUGUESE_ITEMS,portugueseItemById} from "../data/portugueseContent";
+import {withoutSuspendedItems} from "../lib/contentSuspensions";
 import {portugueseLiteraryWorkById,portugueseLiteraryWorksForYear} from "../data/portugueseLiteraryWorks";
 import {PORTUGUESE_RUBRIC_EVIDENCE,assessPortugueseRubricObservation,buildAdaptivePortugueseMission,buildPortugueseDiagnostic,PORTUGUESE_SELF_ASSESSMENT_MODE,gradePortugueseResponse,gradePortugueseStudentResponse,portugueseCoverage,portugueseRubricGuidance,restorePortugueseRubricEvidence,portugueseRevisionCompare,portugueseRevisionEvidenceCompare,rubricObservationEvidenceSnapshot} from "../lib/portugueseEngine";
 import {portugueseObservationGuidance} from "../lib/portugueseObservationGuidance";
@@ -62,7 +63,7 @@ function yearsThrough(year){
 
 function portugueseScopeRows(year){
   const units=portugueseTaxonomyForYear(year,{includePrevious:false})[0]?.units||[];
-  const availableCompetencies=new Set(PORTUGUESE_ITEMS
+  const availableCompetencies=new Set(withoutSuspendedItems(PORTUGUESE_ITEMS)
     .filter(item=>item.year===year&&item.domain!=="educacao-literaria"&&item.competencyId)
     .map(item=>item.competencyId));
   const general=units
@@ -151,11 +152,13 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const [practiceLiteraryWorkId,setPracticeLiteraryWorkId]=useState(null);
   const [practiceLevel,setPracticeLevel]=useState("auto");
   const allowedYears=yearsThrough(currentYear);
-  const scopedItems=PORTUGUESE_ITEMS.filter(item=>allowedYears.includes(item.year)&&portugueseItemInScope(item,currentYear,taughtUnitIds));
+  // Perguntas suspensas (erro conhecido) ficam de fora de tudo o que o aluno faz.
+  const studentItems=withoutSuspendedItems(PORTUGUESE_ITEMS);
+  const scopedItems=studentItems.filter(item=>allowedYears.includes(item.year)&&portugueseItemInScope(item,currentYear,taughtUnitIds));
   // O diagnóstico e as missões respeitam o percurso e a matéria dada. O Treino
   // Livre é uma escolha explícita do aluno, por isso deixa consultar os três anos.
-  const practiceItems=PORTUGUESE_ITEMS;
-  const coverage=portugueseCoverage(PORTUGUESE_ITEMS);
+  const practiceItems=studentItems;
+  const coverage=portugueseCoverage(studentItems);
   const scopedCoverage=portugueseCoverage(scopedItems);
   const progress=subjectProgressFor(s,"portuguese");
   const miniExamDraft=s.subjectSettings?.portuguese?.miniExamDraft||null;
