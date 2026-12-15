@@ -64,7 +64,14 @@ export const consoleErrors=[];
 // Pedidos que falharam (endereço sem parâmetros e estado): um 404 dentro da app empacotada é
 // quase sempre um ficheiro ou uma rota que não foi para dentro da app.
 export const httpErrors=[];
-const shortUrl=url=>{try{const u=new URL(url);return `${u.origin}${u.pathname}`}catch{return String(url).slice(0,200)}};
+// Os pedidos GET à API passam pelo proxy do Capacitor (/_capacitor_http_interceptor_?u=…):
+// mostra o endereço verdadeiro.
+const shortUrl=url=>{try{
+  let u=new URL(url);
+  const inner=u.pathname==="/_capacitor_http_interceptor_"&&u.searchParams.get("u");
+  if(inner)u=new URL(inner);
+  return `${u.origin}${u.pathname}`;
+}catch{return String(url).slice(0,200)}};
 export function currentDevice(){return device}
 export function watch(page,label){
   page.on("pageerror",error=>pageErrors.push(`${label}: ${error.message}`));

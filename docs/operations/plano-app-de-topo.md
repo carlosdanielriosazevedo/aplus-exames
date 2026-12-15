@@ -191,8 +191,22 @@ testes. As partes difíceis reais são outras:
 - Testado no computador: Missão completa sem rede, conta pedida com sessão terminada, arranque com a API pendurada
   (abre ao fim de 4 s), marca só nos pedidos à API, aviso de conta eliminada; servidor de ponta a ponta com um Neon Auth
   falso; Neon Auth de produção recusa origens desconhecidas e aceita approvamais.pt.
-- Falta: deploy de produção com a alteração do servidor; teste no telemóvel (login, sessão ao reabrir, modo avião);
-  passar a build da loja para a empacotada; iOS no Codemagic; ponto 5 (lista de perguntas suspensas, versão mínima).
+- Deploy de produção com a alteração do servidor: feito em 2026-12-15.
+- **Testado num emulador Android no CI (2026-12-15)** (job `android-emulator`, `mobile/e2e/`): a app que abre o site
+  atualiza para a empacotada sem perder o progresso, incluindo a primeira abertura já sem rede; Missão completa sem
+  rede; arranque a frio; teclado sobre o campo da nota; botão voltar; modo avião; sem erros de JavaScript nem crashes.
+  À mão (`login_e2e`), o **login real contra produção** com uma conta fictícia: criar conta, sessão no servidor,
+  progresso gravado na conta, sessão depois de fechar e reabrir, eliminar a conta pela app (sessão termina e os dados
+  de estudo do telemóvel são apagados). O travão do ponto 1 («se o login não funcionar de forma segura, parar») passou.
+- Corrigido com o que o emulador mostrou: o aviso «Estamos a confirmar o teu progresso» piscava ao começar cada
+  diagnóstico; a página de entrada pública podia aparecer um instante a quem já tinha progresso; «A preparar
+  Matemática A…» ao abrir o diagnóstico (o motor passa a descarregar durante o onboarding).
+- Ponto 5 feito: lista de perguntas suspensas e versão mínima da app (`app/data/contentStatus.js`,
+  `/api/app/content-status`; como usar em `apps-nativas.md`). A rota nova só existe em produção depois do próximo deploy;
+  até lá a app usa a lista que leva dentro.
+- iOS: `codemagic.yaml` já gera a app empacotada (primeira submissão à TestFlight sai assim). Falta a conta Apple
+  Developer e a configuração do Codemagic pelo product owner.
+- Falta: teste do product owner no telemóvel; depois, passar a build da loja Android para a empacotada.
 - Na migração, a sessão não passa (era do site): cada testador volta a entrar uma vez. O progresso local fica.
 
 ### Fase 3 — Hábito e prazer (~1–2 semanas; partes podem avançar em paralelo com a Fase 2)

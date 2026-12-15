@@ -1,7 +1,7 @@
 "use client";
 import {pendingPhysicsChemistryAssessment} from "./lib/physicsChemistryFullExamDraft";
 import {hasPendingAssessment} from "./lib/pendingAssessment";
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {AUTH_CHANGED_EVENT,cloudSessionHinted} from "./lib/cloudSessionHint";
 import {SaveProgressPrompt} from "./components/SaveProgressPrompt";
 import {flushFunnel} from "./lib/funnelClient";
@@ -131,10 +131,11 @@ let mathEngineModule=null;
 let mathEnginePromise=null;
 function loadMathEngine(){
   if(mathEngineModule)return Promise.resolve(mathEngineModule);
+  // Se o descarregamento falhar (rede, versão nova do site), a próxima tentativa volta a pedir.
   if(!mathEnginePromise)mathEnginePromise=import("./lib/engine").then(module=>{
     mathEngineModule=module;
     return module;
-  });
+  },error=>{mathEnginePromise=null;throw error});
   return mathEnginePromise;
 }
 function mathEngineFn(name){
@@ -152,7 +153,7 @@ function loadDiagnosticRecovery(){
     .then(module=>{
       diagnosticRecoveryModule=module;
       return module;
-    });
+    },error=>{diagnosticRecoveryPromise=null;throw error});
   return diagnosticRecoveryPromise;
 }
 function diagnosticRecoveryFn(name){
@@ -345,6 +346,20 @@ export default function App(){
     const idle=window.requestIdleCallback?window.requestIdleCallback(warm,{timeout:1500}):window.setTimeout(warm,300);
     return ()=>{window.cancelIdleCallback&&window.requestIdleCallback?window.cancelIdleCallback(idle):window.clearTimeout(idle)};
   },[hydrated]);
+
+  // Matemática A escolhida (ou já ativa): o motor descarrega-se em segundo plano enquanto o aluno
+  // ainda está no onboarding ou na Home, para não aparecer «A preparar Matemática A…» ao abrir o
+  // diagnóstico ou a Missão (visto no emulador, 2026-12-15). Quem só estuda Português ou FQ A
+  // continua sem o descarregar.
+  const warmMathEngine=hydrated&&s.activeSubjectId==="math-a";
+  const warmDiagnosticRecovery=warmMathEngine&&!s.diagnosticDone;
+  useEffect(()=>{
+    if(!warmMathEngine||typeof window==="undefined")return;
+    if(mathEngineModule&&(!warmDiagnosticRecovery||diagnosticRecoveryModule))return;
+    const warm=()=>{(warmDiagnosticRecovery?loadDiagnosticRecovery():loadMathEngine()).catch(()=>{})};
+    const idle=window.requestIdleCallback?window.requestIdleCallback(warm,{timeout:2000}):window.setTimeout(warm,400);
+    return ()=>{window.cancelIdleCallback&&window.requestIdleCallback?window.cancelIdleCallback(idle):window.clearTimeout(idle)};
+  },[warmMathEngine,warmDiagnosticRecovery]);
 
   useEffect(()=>{
     if(typeof window==="undefined"||!("scrollRestoration" in window.history))return;
@@ -1031,7 +1046,9 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     setReady(true);setSaveError(false);setS(result.state);setDraft(result.draft);
     if(result.completed)go("diagResult");
   }
-  useEffect(()=>{onRecovered();retryRecovery()},[]);
+  // Antes do primeiro desenho (useLayoutEffect): a verificação é imediata e o aluno não deve
+  // ver o aviso de recuperação a piscar em cada diagnóstico (visto no emulador, 2026-12-15).
+  useLayoutEffect(()=>{onRecovered();retryRecovery()},[]);
   const current=draft.current,sel=draft.sel,fb=draft.fb,difficulty=draft.difficulty;
   const anchorResults=draft.anchorResults,probeCount=draft.probeCount;
   useRevealFeedback(!!fb);
@@ -1074,6 +1091,8 @@ function DiagRun({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     {saveError&&<div className="notice warning"><b>Não foi possível concluir agora</b><span>Tenta novamente sem fechar esta página.</span></div>}
     <button className="primary" onClick={retryRecovery}>Tentar novamente</button></Shell>;
 
+  // O aviso e «Tentar novamente» só aparecem quando a verificação falhou de facto.
+  if(!ready&&!saveError)return <Shell><div className="topline" aria-busy="true"><Logo/><span>Diagnóstico em progresso</span></div></Shell>;
   if(!ready)return <Shell><div className="topline"><Logo/><span>Diagnóstico em progresso</span></div>
     <div className="notice warning"><b>Estamos a confirmar o teu progresso</b><span>Nenhuma resposta será repetida enquanto a sessão não estiver segura.</span></div>
     <button className="primary" onClick={retryRecovery}>Tentar novamente</button></Shell>;

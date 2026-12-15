@@ -32,7 +32,7 @@
 /* APProva+ — a segunda imagem aprovada, reproduzida sem redesenho.
    O Chrome/Android controla o splash nativo anterior ao primeiro paint; este
    ecrã usa a IMAGEM INTEGRAL aprovada na primeira pintura da PWA instalada. */
-.apronsoStartup{
+.apronsoStartup,html.returningStudent .prehydrationStartup{
   width:100%;
   min-height:100vh;
   min-height:100dvh;
@@ -57,7 +57,7 @@
 }
 
 /* A recuperação é navegável mesmo se o JavaScript não arrancar. */
-.apronsoStartup{position:relative}
+.apronsoStartup,.prehydrationStartup{position:relative}
 .apronsoStartupRecovery{
   position:absolute;
   bottom:max(24px,env(safe-area-inset-bottom));
@@ -113,6 +113,13 @@ html.nativeApp{--approva-safe-top:0px}
 html.nativeApp body{padding-top:env(safe-area-inset-top,0px)}
 html.nativeApp .panel,html.nativeApp .dark,html.nativeApp .light{min-height:calc(100dvh - env(safe-area-inset-top,0px))}
 html.nativeApp .focusTop,html.nativeApp .sessionTop,html.nativeApp .friendsBetaRibbon{top:env(safe-area-inset-top,0px)}
+
+/* Antes de a app arrancar (page.js): a página de entrada para quem chega pela primeira vez e,
+   na app, o ecrã de arranque para quem já tem progresso (.returningStudent, layout.js). No
+   browser a classe nunca existe e nada muda. */
+.prehydrationStartup{display:none}
+html.returningStudent .prehydrationStartup{display:block}
+html.returningStudent .landingPrehydration{display:none}
 
 /* App empacotada: pedido para atualizar quando esta versão já não é suportada (AppUpdateGate). */
 .appUpdateGate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:#01133d;color:#fff}

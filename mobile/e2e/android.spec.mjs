@@ -146,11 +146,24 @@ test("instalação nova: abre logo, teclado, botão voltar e sem rede",async()=>
   await expect(page.getByRole("button",{name:"Aprender",exact:true})).toHaveAttribute("aria-current","page",{timeout:30_000});
   shot("12-home-depois-do-onboarding");
 
-  // Diagnóstico: a primeira pergunta.
+  // Diagnóstico: a primeira pergunta. Regista os ecrãs intermédios que chegam a ser desenhados
+  // (o observador corre depois de cada alteração, por isso não vê o que muda antes de pintar).
+  await page.evaluate(()=>{
+    const seen=window.__approvaSeen=[];
+    const check=()=>{
+      const text=document.body.innerText||"";
+      if(text.includes("Estamos a confirmar o teu progresso")&&!seen.includes("aviso de recuperação"))seen.push("aviso de recuperação");
+      if(text.includes("A preparar Matemática A")&&!seen.includes("a preparar Matemática A"))seen.push("a preparar Matemática A");
+    };
+    new MutationObserver(check).observe(document.body,{childList:true,subtree:true,characterData:true});
+  });
   await page.locator(".adaptivePath").getByRole("button",{name:/Começar diagnóstico/iu}).click();
   await page.getByRole("button",{name:"Começar diagnóstico",exact:true}).click();
-  await expect(page.locator(".sessionTop")).toBeVisible({timeout:30_000});
+  await expect(page.locator(".questionContext")).toBeVisible({timeout:30_000});
   shot("13-diagnostico-pergunta");
+  const seen=await page.evaluate(()=>window.__approvaSeen);
+  note("diagnóstico · ecrãs intermédios vistos",seen);
+  expect(seen,"o aviso de recuperação não pode piscar num diagnóstico normal").not.toContain("aviso de recuperação");
 
   // Botão voltar do Android: recua dentro da app, nunca a fecha de repente.
   const backTrail=[];
@@ -178,6 +191,9 @@ test("instalação nova: abre logo, teclado, botão voltar e sem rede",async()=>
   await setOnline(false);
   ({page}=await launch("nova-sem-rede"));
   await expect(page.getByRole("button",{name:"Aprender",exact:true}).or(page.locator(".sessionTop"))).toBeVisible({timeout:60_000});
+  // Quem já tem progresso nunca vê a página de entrada pública ao abrir (layout.js).
+  expect(await page.evaluate(()=>document.documentElement.classList.contains("returningStudent")),"arranque de quem já tem progresso").toBe(true);
+  await sleep(800);
   shot("16-sem-rede-a-frio");
   await setOnline(true);
 });

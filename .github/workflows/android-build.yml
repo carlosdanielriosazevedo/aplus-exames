@@ -27,6 +27,11 @@ on:
         description: "Testar também o login real contra produção (cria e apaga uma conta fictícia)"
         type: boolean
         default: false
+      emulator_api:
+        description: "Versão do Android no emulador (API)"
+        type: choice
+        options: ["35", "36"]
+        default: "35"
   push:
     branches: [main]
     paths:
@@ -371,7 +376,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: App no emulador (Android 15)
+      - name: App no emulador (Android 15 por defeito)
         uses: reactivecircus/android-emulator-runner@v2
         env:
           APPROVA_WEB_APK: /tmp/e2e-apks/web.apk
@@ -379,7 +384,7 @@ jobs:
           APPROVA_E2E_OUT: ${{ github.workspace }}/e2e-android
           APPROVA_LOGIN_E2E: ${{ inputs.login_e2e && 'true' || 'false' }}
         with:
-          api-level: 35
+          api-level: ${{ inputs.emulator_api || '35' }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -402,7 +407,7 @@ jobs:
           for f in e2e-android/*.png; do
             name=$(basename "$f" .png)
             echo "::group::captura $name"
-            convert "$f" -resize 432x -quality 72 jpg:- | base64 -w 0 | fold -w 4000 | sed "s/^/APPROVA-CAPTURA $name /"
+            convert "$f" -resize 432x -quality 72 jpg:- | base64 -w 0 | fold -w 4000 | sed "s/^/APPROVA-CAPTURA $name /"; echo
             echo "::endgroup::"
           done
           [ -f e2e-android/report.json ] && { echo "::group::relatório"; cat e2e-android/report.json; echo "::endgroup::"; }

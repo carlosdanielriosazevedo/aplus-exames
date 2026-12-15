@@ -87,9 +87,18 @@ corre em cada build Android e verifica, como um aluno faria:
 - toque real no campo da nota: o teclado do Android não o pode tapar;
 - botão voltar (nunca fecha a app de repente) e regresso pelo ícone;
 - nenhum erro de JavaScript nem crash.
-As capturas de ecrã e o relatório ficam no artefacto `approva-android-emulator-N`. Não
-substitui o teste no telemóvel (login real, Custom Tabs, telemóvel lento), mas apanha as
-regressões antes de chegarem a ele.
+As capturas de ecrã e o relatório ficam no artefacto `approva-android-emulator-N` (e uma cópia
+reduzida no registo do job, passo «Capturas no registo»).
+
+**Login real contra produção** (`mobile/e2e/android-login.spec.mjs`, só à mão: Actions → Android
+build → Run workflow → marcar «login_e2e»): cria uma conta fictícia (`approva-e2e-…@example.com`,
+palavra-passe gerada em cada execução e nunca guardada), confirma a sessão no servidor, o progresso
+gravado na conta e a sessão depois de fechar e reabrir a app, e elimina a conta pela própria app
+(Conta → Eliminar conta). Se falhar a meio, apaga a conta pelo servidor no fim. Conta uma conta
+criada nas contagens anónimas do dia. Passou pela primeira vez em 2026-12-15 (build 15).
+
+Não substitui o teste no telemóvel (Custom Tabs, Google/Microsoft, telemóvel lento, WebView
+recente), mas apanha as regressões antes de chegarem a ele.
 
 Teste no telemóvel Android:
 1. GitHub → Actions → «Android build» → última execução verde → Artifacts →
