@@ -29,7 +29,10 @@ export function note(key,value){
 
 export function adb(...args){return execFileSync("adb",args,{encoding:"utf8",timeout:180_000})}
 export function adbTry(...args){try{return adb(...args)}catch(error){return `${error.stdout||""}${error.stderr||""}`}}
+// O emulador pinta com algum atraso em relação à página: sem esta espera, a captura mostrava
+// o ecrã anterior.
 export function shot(name){
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,900);
   const png=execFileSync("adb",["exec-out","screencap","-p"],{maxBuffer:64*1024*1024,timeout:60_000});
   fs.writeFileSync(path.join(OUT,`${name}.png`),png);
 }

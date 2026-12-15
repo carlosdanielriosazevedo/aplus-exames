@@ -26,4 +26,9 @@ describe("início do diagnóstico sem aviso de recuperação a piscar",()=>{
     expect(diagRun).toMatch(/setReady\(false\);setSaveError\(true\);setDraft\(result\.draft\);return;/u);
     expect(diagRun).toMatch(/Estamos a confirmar o teu progresso[\s\S]{0,200}Tentar novamente/u);
   });
+  it("com o motor de Matemática A já descarregado, «A preparar Matemática A…» não pisca",()=>{
+    expect(source).toContain("const engineReady=mathEngineReady||!!mathEngineModule;");
+    expect(source).toContain("const recoveryReady=diagnosticRecoveryReady||!!diagnosticRecoveryModule;");
+    expect(source).toMatch(/if\(mathSurface&&\(!engineReady\|\|\(diagnosticSurface&&!recoveryReady\)\)\)return/u);
+  });
 });

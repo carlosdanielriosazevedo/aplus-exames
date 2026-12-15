@@ -628,7 +628,11 @@ export default function App(){
 
   const mathSurface=(s.activeSubjectId==="math-a"||(!s.activeSubjectId&&MATH_ENGINE_SCREENS.has(screen)))&&MATH_ENGINE_SCREENS.has(screen);
   const diagnosticSurface=["diag","diagRun","diagResult"].includes(screen)&&s.activeSubjectId==="math-a";
-  if(mathSurface&&(!mathEngineReady||(diagnosticSurface&&!diagnosticRecoveryReady)))return <Shell><Logo/><div className="cloudLoading">A preparar Matemática A…</div></Shell>;
+  // Módulo já descarregado (por exemplo, durante o onboarding) conta como pronto logo no primeiro
+  // desenho: o estado React só é atualizado depois e o ecrã de espera piscava.
+  const engineReady=mathEngineReady||!!mathEngineModule;
+  const recoveryReady=diagnosticRecoveryReady||!!diagnosticRecoveryModule;
+  if(mathSurface&&(!engineReady||(diagnosticSurface&&!recoveryReady)))return <Shell><Logo/><div className="cloudLoading">A preparar Matemática A…</div></Shell>;
 
   // Retomar a sessão de Matemática A em pausa, seja ela qual for (Missão, treino,
   // diagnóstico ou Mini-exame), sempre por um botão «Continuar sessão» explícito.
