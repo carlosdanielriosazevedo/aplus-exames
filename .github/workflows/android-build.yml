@@ -12,6 +12,11 @@ name: Android build
 #   («APProva+ Teste», pt.approvamais.app.teste), que se instala ao lado da app da
 #   loja. Passa para a loja depois de o product owner a confirmar no telemóvel
 #   (docs/operations/apps-nativas.md, «App empacotada — teste no telemóvel»).
+#   Gera também a app que abre o site com o mesmo nome de pacote e a mesma assinatura,
+#   para o teste de migração.
+# Job "android-emulator" — a app empacotada num emulador Android: migração sem perder o
+#   progresso (incluindo a primeira abertura sem rede), arranque, teclado, botão voltar,
+#   modo avião e capturas de ecrã (mobile/e2e/android.spec.mjs).
 
 on:
   workflow_dispatch:
@@ -20,11 +25,23 @@ on:
     paths:
       - "mobile/**"
       - ".github/workflows/android-build.yml"
+      # A app empacotada leva o código do site: qualquer mudança nele muda a app.
+      - "app/**"
+      - "public/**"
+      - "scripts/build-mobile-web.mjs"
+      - "next.config.mjs"
+      - "package-lock.json"
   pull_request:
     branches: [main]
     paths:
       - "mobile/**"
       - ".github/workflows/android-build.yml"
+      # A app empacotada leva o código do site: qualquer mudança nele muda a app.
+      - "app/**"
+      - "public/**"
+      - "scripts/build-mobile-web.mjs"
+      - "next.config.mjs"
+      - "package-lock.json"
 
 permissions:
   contents: read
@@ -81,12 +98,15 @@ jobs:
             console.log(`${locked.length} ícones bloqueados intactos`);
           '
 
-      # O Maven Central às vezes responde 429 aos runners partilhados: até 3 tentativas.
+      # O Maven Central às vezes falha aos runners partilhados (429, ou peças que «não existem»):
+      # até 3 tentativas. Da segunda em diante, --refresh-dependencies obriga o Gradle a pedir
+      # outra vez o que falhou, em vez de reaproveitar a falha que guardou (falhava em 4 s).
       - name: APK de depuração
         working-directory: mobile/android
         run: |
           for attempt in 1 2 3; do
-            ./gradlew --no-daemon assembleDebug && exit 0
+            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
+            ./gradlew --no-daemon $refresh assembleDebug && exit 0
             echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
             sleep $((attempt * 30))
           done
@@ -136,7 +156,8 @@ jobs:
         working-directory: mobile/android
         run: |
           for attempt in 1 2 3; do
-            ./gradlew --no-daemon bundleRelease && exit 0
+            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
+            ./gradlew --no-daemon $refresh bundleRelease && exit 0
             echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
             sleep $((attempt * 30))
           done
@@ -176,18 +197,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # O site compila com Node 20 (como no beta-ci); o Capacitor pede Node 24.
-      - name: Node 20 (site)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Código do site para dentro da app (mobile/www)
-        run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
-          node scripts/build-mobile-web.mjs
-
       - name: Node 24 (Capacitor)
         uses: actions/setup-node@v4
         with:
@@ -202,10 +211,47 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - name: Configuração empacotada e sincronização Capacitor
+      # A app que abre o site (como a da loja hoje), com o mesmo nome de pacote e a mesma
+      # chave de depuração que a empacotada: o emulador instala uma por cima da outra, como
+      # a atualização da Play, e verifica que o progresso guardado no telemóvel fica.
+      - name: App que abre o site (para o teste de migração)
         working-directory: mobile
         run: |
           npm ci --no-audit --no-fund
+          npx cap sync android
+          cd android
+          ok=0
+          for attempt in 1 2 3; do
+            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
+            if ./gradlew --no-daemon $refresh assembleDebug; then ok=1; break; fi
+            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
+            sleep $((attempt * 30))
+          done
+          [ "$ok" = 1 ]
+          mkdir -p /tmp/e2e-apks
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/e2e-apks/web.apk
+          unzip -p /tmp/e2e-apks/web.apk assets/capacitor.config.json | grep -q '"url": *"https://approvamais.pt"'
+
+      # O site compila com Node 20 (como no beta-ci); o Capacitor pede Node 24.
+      - name: Node 20 (site)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Código do site para dentro da app (mobile/www)
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          node scripts/build-mobile-web.mjs
+
+      - name: Node 24 (Capacitor, outra vez)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Configuração empacotada e sincronização Capacitor
+        working-directory: mobile
+        run: |
           node scripts/packaged-config.mjs
           npx cap sync android
           # Nome no telemóvel, para não se confundir com a app da loja (só no CI).
@@ -231,7 +277,8 @@ jobs:
         working-directory: mobile/android
         run: |
           for attempt in 1 2 3; do
-            ./gradlew --no-daemon assembleDebug && exit 0
+            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
+            ./gradlew --no-daemon $refresh assembleDebug && exit 0
             echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
             sleep $((attempt * 30))
           done
@@ -268,4 +315,74 @@ jobs:
         with:
           name: approva-android-packaged-test-${{ github.run_number }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: APKs para o emulador
+        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk /tmp/e2e-apks/packaged.apk
+
+      - name: Guardar APKs do teste no emulador
+        uses: actions/upload-artifact@v4
+        with:
+          name: approva-android-e2e-apks-${{ github.run_number }}
+          path: /tmp/e2e-apks/
+          retention-days: 3
+
+  android-emulator:
+    needs: android-packaged
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # O teste usa os motores do site para preparar o progresso e o Playwright para falar
+      # com a WebView da app por adb (sem browser).
+      - name: Dependências e Playwright
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm install --prefix /tmp/approva-playwright --no-save --no-package-lock --legacy-peer-deps --no-audit --no-fund @playwright/test@1.55.0
+          ln -sfn /tmp/approva-playwright/node_modules/@playwright node_modules/@playwright
+          ln -sfn /tmp/approva-playwright/node_modules/playwright node_modules/playwright
+          ln -sfn /tmp/approva-playwright/node_modules/playwright-core node_modules/playwright-core
+
+      - name: APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: approva-android-e2e-apks-${{ github.run_number }}
+          path: /tmp/e2e-apks
+
+      - name: Aceleração do emulador (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: App no emulador (Android 15)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APPROVA_WEB_APK: /tmp/e2e-apks/web.apk
+          APPROVA_PACKAGED_APK: /tmp/e2e-apks/packaged.apk
+          APPROVA_E2E_OUT: ${{ github.workspace }}/e2e-android
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/playwright.config.mjs
+
+      - name: Guardar capturas e relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approva-android-emulator-${{ github.run_number }}
+          path: e2e-android/
           retention-days: 14
