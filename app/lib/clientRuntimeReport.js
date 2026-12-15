@@ -1,3 +1,4 @@
+import {apiUrl} from "./appShell.js";
 const MAX_STACK_LINES=12;
 const MAX_VALUE=160;
 const recent=new Map();
@@ -39,7 +40,7 @@ export function reportClientError({kind="runtime",error=null,source="",line=null
     for(const [entry,at] of recent){if(now-at>5*60_000)recent.delete(entry)}
   }
   try{
-    fetch("/api/client-errors",{
+    fetch(apiUrl("/api/client-errors"),{
       method:"POST",
       credentials:"same-origin",
       keepalive:true,

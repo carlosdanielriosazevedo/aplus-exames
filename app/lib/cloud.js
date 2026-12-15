@@ -6,6 +6,7 @@ import {createInternalNeonAuth} from "@neondatabase/neon-js/auth";
 import {BetterAuthReactAdapter} from "@neondatabase/neon-js/auth/react/adapters";
 import {authErrorMessage,isEmailInUse} from "./authErrorCopy.js";
 import {reportClientError} from "./clientRuntimeReport.js";
+import {PACKAGED_APP,apiUrl,cloudAuthAvailable} from "./appShell.js";
 
 // As mensagens ao aluno são genéricas (não revelam se um email tem conta). Para
 // diagnóstico, regista-se só a operação, o código e o estado do erro — nunca o
@@ -25,13 +26,15 @@ export function cloudConfiguration(){
   // autenticação. As leituras/escritas passam por /api/cloud/state.
   const authUrl=process.env.NEXT_PUBLIC_NEON_AUTH_URL;
   return {
-    configured:!!authUrl,
+    configured:cloudAuthAvailable(),
     authUrl:authUrl||null
   };
 }
 
 function browserAuthUrl(fallback){
   if(typeof window==="undefined")return fallback;
+  // App empacotada: o login passa pelo servidor, por endereço absoluto.
+  if(PACKAGED_APP)return apiUrl("/api/auth");
   return `${window.location.origin}/api/auth`;
 }
 
@@ -57,7 +60,7 @@ function unwrap(result){
 
 async function provisionServerIdentity(){
   try{
-    const response=await fetch("/api/auth/session",{
+    const response=await fetch(apiUrl("/api/auth/session"),{
       method:"GET",
       credentials:"include",
       cache:"no-store"
@@ -154,7 +157,7 @@ export async function cloudSignUp({name,email,password}){
 // provider, recentLogin}. Nunca lança: em falha assume palavra-passe.
 export async function cloudDeletionMethod(){
   try{
-    const response=await fetch("/api/account/delete",{method:"GET",credentials:"include",cache:"no-store"});
+    const response=await fetch(apiUrl("/api/account/delete"),{method:"GET",credentials:"include",cache:"no-store"});
     const body=await response.json().catch(()=>null);
     if(response.ok&&body?.ok&&(body.method==="password"||body.method==="recent-login"))return body;
   }catch{}
@@ -175,7 +178,7 @@ export async function cloudReauthenticateSocial(provider){
 // Eliminação definitiva da conta (servidor). Nunca lança: devolve {ok,code}.
 export async function cloudDeleteAccount({password,confirmation}){
   try{
-    const response=await fetch("/api/account/delete",{
+    const response=await fetch(apiUrl("/api/account/delete"),{
       method:"POST",credentials:"include",cache:"no-store",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({password,confirmation})
@@ -289,7 +292,7 @@ export function mergeStudentCloudState(local,remote){
 async function callCloudStateApi(method,payload=null){
   let response;
   try{
-    response=await fetch("/api/cloud/state",{
+    response=await fetch(apiUrl("/api/cloud/state"),{
       method,
       credentials:"include",
       cache:"no-store",

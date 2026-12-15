@@ -3,6 +3,7 @@
 // (sem sessão logo a seguir), por isso o pedido fica pendente neste dispositivo
 // e é enviado na primeira sessão com o MESMO email. Só se guarda o hash do email.
 import {TERMS_VERSION,PRIVACY_VERSION} from "./legalVersions.js";
+import {apiUrl} from "./appShell.js";
 
 export const PENDING_CONSENT_KEY="approva-pending-consent-v1";
 
@@ -25,7 +26,7 @@ export async function flushPendingConsent({storage=globalThis.localStorage,fetch
   if(!pending)return "none";
   let response;
   try{
-    response=await fetchImpl("/api/account/consent",{method:"POST",credentials:"include",cache:"no-store",
+    response=await fetchImpl(apiUrl("/api/account/consent"),{method:"POST",credentials:"include",cache:"no-store",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(pending)});
   }catch{return "kept"}
   // 400: versão antiga, outro email ou pedido inválido → não insistir.

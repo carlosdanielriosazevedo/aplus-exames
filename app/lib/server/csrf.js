@@ -1,7 +1,13 @@
+import {isPackagedAppRequest} from "./packagedAppRequest.js";
+
 export function sameOriginRequest(request){
   const origin=request.headers.get("origin");
   const fetchSite=request.headers.get("sec-fetch-site");
-  if(!origin)return {ok:false,code:"ORIGIN_REQUIRED"};
+  if(!origin){
+    // App empacotada: pedido nativo, sem Origin, com a marca da app (ver packagedAppRequest.js).
+    if(isPackagedAppRequest(request.headers))return {ok:true,packagedApp:true};
+    return {ok:false,code:"ORIGIN_REQUIRED"};
+  }
   let expected;
   let supplied;
   try{

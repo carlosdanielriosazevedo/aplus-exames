@@ -18,6 +18,9 @@ if (keystorePropertiesFile.exists()) {
 // Cada build do CI tem um versionCode maior (número da execução); local = 1.
 def approvaVersionCode = (System.getenv("APPROVA_VERSION_CODE") ?: "1").toInteger()
 def approvaVersionName = System.getenv("APPROVA_VERSION_NAME") ?: "1.0.0"
+// App de teste do CI (app empacotada, Fase 2): sufixo no identificador para se
+// instalar ao lado da app da loja, sem a substituir. Vazio = app normal.
+def approvaTestIdSuffix = System.getenv("APPROVA_TEST_ID_SUFFIX") ?: ""
 
 android {
     namespace = "pt.approvamais.app"
@@ -45,6 +48,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            if (approvaTestIdSuffix) {
+                applicationIdSuffix approvaTestIdSuffix
+            }
+        }
         release {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release

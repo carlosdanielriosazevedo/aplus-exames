@@ -22,6 +22,11 @@ describe("interruptores de emergência",()=>{
     expect(switchState({APPROVA_SIGNUP_ENABLED:"false",APPROVA_CLOUD_WRITES_ENABLED:""})).toEqual({signupEnabled:true,cloudWritesEnabled:true});
   });
   it("o middleware só intercepta as rotas protegidas",()=>{
-    expect(config.matcher).toEqual(["/api/auth/sign-up/:path*","/api/cloud/state"]);
+    expect(config.matcher).toEqual([
+      "/api/auth/sign-up/:path*",
+      "/api/cloud/state",
+      // App empacotada: só os pedidos de login com a marca da app passam pelo middleware.
+      {source:"/api/auth/:path*",has:[{type:"header",key:"x-approva-app",value:"packaged"}]}
+    ]);
   });
 });

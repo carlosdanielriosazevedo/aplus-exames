@@ -89,12 +89,24 @@ export function statusBarStyleAtTop({doc,win}){
 // browser dentro da app (Custom Tabs / Safari View Controller), com botão para
 // voltar. mailto:/tel: ficam com o sistema. Links normais do próprio site navegam
 // dentro da app.
-export function externalLinkTarget({href,target,origin}){
+function sameAppLocation(url,origin){
+  try{const base=new URL(origin);return url.protocol===base.protocol&&url.host===base.host}catch{return false}
+}
+
+export function externalLinkTarget({href,target,origin,packaged=false,siteOrigin="https://approvamais.pt"}){
   if(!href)return null;
   let url;
   try{url=new URL(href,origin)}catch{return null}
-  if(url.protocol!=="https:"&&url.protocol!=="http:")return null;
   const sameOrigin=url.origin===origin;
+  // App empacotada (Fase 2): só o ecrã principal vem dentro da app. As outras
+  // páginas do site (Privacidade, Termos, Eliminar conta) abrem no browser, no site.
+  // Compara protocolo e anfitrião: no iOS a app corre em capacitor://localhost, que
+  // não tem "origin" no sentido dos URL (dá "null").
+  if(packaged&&sameAppLocation(url,origin)){
+    if(url.pathname==="/"||url.pathname==="")return null;
+    return `${siteOrigin}${url.pathname}${url.search}${url.hash}`;
+  }
+  if(url.protocol!=="https:"&&url.protocol!=="http:")return null;
   if(sameOrigin&&String(target||"").toLowerCase()!=="_blank")return null;
   return url.href;
 }

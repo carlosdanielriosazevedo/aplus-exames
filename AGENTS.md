@@ -85,7 +85,7 @@ Machine-only validation is allowed only for the current closed-beta policy. Keep
 ## Decisões do product owner — 2026-12-12 (plano «app de topo»)
 Plano em `docs/operations/plano-app-de-topo.md`.
 - **Sem prazo.** O prazo de 7 de janeiro de 2027 deixou de valer. A prioridade é a qualidade.
-- **D1.** Aprovadas as Fases 0 e 1. As Fases 2, 3 e 4 continuam a precisar de ordem explícita.
+- **D1.** Aprovadas as Fases 0 e 1. A Fase 2 foi aprovada em 2026-12-15 (ver «Apps nativas»). As Fases 3 e 4 continuam a precisar de ordem explícita.
 - **D2.** Em Português e FQ A, cada área mostra «A recolher dados» até ter pelo menos 5 respostas que contam como evidência (as repetições valem menos, como na evidência académica). O índice global usa só as áreas que já passaram esse limiar. Regra em `app/lib/progressEvidence.js`.
 - **D3** (Fase 3, não começar sem ordem). Lembrete local pedido depois da primeira Missão concluída, nunca ao abrir; hora escolhida pelo aluno (sugestão 19:00); no máximo 1 por dia. Regra decidida em 2026-12-13: o lembrete avisa das Missões por fazer nesse dia nas disciplinas que o aluno escolheu (uma só notificação, com as disciplinas em falta); não aparece se estiverem todas feitas.
 - **D4** (Fase 3). Som desligado por defeito; vibração ligada.
@@ -138,14 +138,15 @@ Never activate paid/external services or create costs without explicit approval.
 
 ## Apps nativas (Google Play e App Store)
 Objetivo do product owner: publicadas nas duas lojas. **Sem prazo:** o prazo de 7 de janeiro de 2027 deixou de valer (decisão de 2026-12-12). A prioridade é a qualidade; não cortar qualidade para chegar a uma data.
-- `mobile/` é um projeto Capacitor que abre https://approvamais.pt (`server.url`). Um deploy do site chega logo às apps; só há nova build nas lojas quando muda algo nativo.
+- `mobile/` é um projeto Capacitor. A app da loja ainda abre https://approvamais.pt (`server.url`): um deploy do site chega logo a ela; só há nova build nas lojas quando muda algo nativo.
+- **App empacotada (Fase 2, ordem do product owner de 2026-12-15: «Não quero que a app abra o site, quero que a app seja uma app normal, top. Faz o que for preciso»).** O código do site vai dentro da app e funciona sem rede (`scripts/build-mobile-web.mjs`, `mobile/scripts/packaged-config.mjs`, `app/lib/appShell.js`). Fala com o servidor em `https://aplus-exames.vercel.app` com a marca `X-APProva-App: packaged`; o servidor aceita pedidos sem Origin só com essa marca (`app/lib/server/packagedAppRequest.js`). Só substitui a app da loja depois de o product owner a testar no telemóvel (guia em `docs/operations/apps-nativas.md`). Na app empacotada, as atualizações do código passam a ir pelas lojas: o servidor tem de continuar a aceitar as versões antigas da app.
 - O site deteta a app em `app/lib/nativeShell.js` (user agent `APProvaApp/1` + `window.Capacitor`). Comportamento nativo em `app/components/NativeShell.js`. No browser nada pode mudar.
 - Ícones nativos: só derivados da arte bloqueada por `mobile/scripts/derive-native-icons.py`; nunca editar os originais.
 - Builds: Android no GitHub Actions (`.github/workflows/android-build.yml`); iOS no Codemagic (`codemagic.yaml`). Chaves e certificados nunca no repositório.
 - Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
 - Detalhes: `docs/operations/apps-nativas.md`.
 - **Teste fechado da Google Play (pedido do product owner, 2026-12-12):** sempre que se falar do teste fechado ou dos testadores, lembrar-lhe os passos para adicionar os emails dos testadores (secção «Teste fechado da Google Play — testadores» em `docs/operations/apps-nativas.md`). Sem o email na lista, o testador não consegue instalar.
-- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. Fases 0 e 1 aprovadas em 2026-12-12; as Fases 2, 3 e 4 só começam com ordem explícita do product owner. Decisões D1–D8 na secção «Decisões do product owner — 2026-12-12». O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
+- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. Fases 0 e 1 aprovadas em 2026-12-12; Fase 2 aprovada em 2026-12-15; as Fases 3 e 4 só começam com ordem explícita do product owner. Decisões D1–D8 na secção «Decisões do product owner — 2026-12-12». O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
 
 ## Repository / deployment
 Repository: carlosdanielriosazevedo/aplus-exames

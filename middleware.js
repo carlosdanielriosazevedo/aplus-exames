@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {packagedAppAuthHeaders} from "./app/lib/server/packagedAppRequest.js";
 
 // Interruptores de emergência da beta pública. Controlados por variáveis de
 // ambiente na Vercel (efeito no deploy seguinte, sem alterar código):
@@ -29,8 +30,20 @@ export function emergencyResponse(method,pathname,env=process.env){
 
 export function middleware(request){
   const blocked=emergencyResponse(request.method,request.nextUrl.pathname);
-  if(!blocked)return NextResponse.next();
-  return new NextResponse(JSON.stringify(blocked.body),{status:blocked.status,headers:JSON_HEADERS});
+  if(blocked)return new NextResponse(JSON.stringify(blocked.body),{status:blocked.status,headers:JSON_HEADERS});
+  // App empacotada (Fase 2): o login chega ao Neon Auth com a origem do site, que
+  // ele já conhece. Só para pedidos nativos da app, sem Origin (packagedAppRequest.js).
+  if(request.nextUrl.pathname.startsWith("/api/auth/")){
+    const headers=packagedAppAuthHeaders(request.headers);
+    if(headers)return NextResponse.next({request:{headers}});
+  }
+  return NextResponse.next();
 }
 
-export const config={matcher:["/api/auth/sign-up/:path*","/api/cloud/state"]};
+// O middleware só corre nestas rotas. Os pedidos de login do site não passam por
+// ele (só os que trazem a marca da app), para não acrescentar trabalho a cada login.
+export const config={matcher:[
+  "/api/auth/sign-up/:path*",
+  "/api/cloud/state",
+  {source:"/api/auth/:path*",has:[{type:"header",key:"x-approva-app",value:"packaged"}]}
+]};
