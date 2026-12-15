@@ -2,7 +2,8 @@
 // Não abre browser: o Playwright liga-se à WebView da app por adb (_android).
 export default {
   testDir: ".",
-  testMatch: /android\.spec\.mjs$/,
+  // android.spec.mjs corre em todas as builds; android-login.spec.mjs só quando pedido.
+  testMatch: /android(-login)?\.spec\.mjs$/,
   timeout: 15 * 60_000,
   workers: 1,
   fullyParallel: false,

@@ -16,10 +16,17 @@ name: Android build
 #   para o teste de migração.
 # Job "android-emulator" — a app empacotada num emulador Android: migração sem perder o
 #   progresso (incluindo a primeira abertura sem rede), arranque, teclado, botão voltar,
-#   modo avião e capturas de ecrã (mobile/e2e/android.spec.mjs).
+#   modo avião e capturas de ecrã (mobile/e2e/android.spec.mjs). À mão, com «login_e2e», também
+#   o login real contra produção com uma conta fictícia criada e apagada pela app
+#   (mobile/e2e/android-login.spec.mjs).
 
 on:
   workflow_dispatch:
+    inputs:
+      login_e2e:
+        description: "Testar também o login real contra produção (cria e apaga uma conta fictícia)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -370,6 +377,7 @@ jobs:
           APPROVA_WEB_APK: /tmp/e2e-apks/web.apk
           APPROVA_PACKAGED_APK: /tmp/e2e-apks/packaged.apk
           APPROVA_E2E_OUT: ${{ github.workspace }}/e2e-android
+          APPROVA_LOGIN_E2E: ${{ inputs.login_e2e && 'true' || 'false' }}
         with:
           api-level: 35
           arch: x86_64
@@ -377,7 +385,29 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/playwright.config.mjs
+          # Cada linha corre à parte. O login real só corre quando pedido à mão (login_e2e) e corre
+          # mesmo que o primeiro ficheiro falhe; o passo falha no fim se algum falhou.
+          script: |
+            /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/playwright.config.mjs android.spec.mjs || touch /tmp/approva-e2e-falhou
+            if [ "$APPROVA_LOGIN_E2E" = "true" ]; then /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/playwright.config.mjs android-login.spec.mjs || touch /tmp/approva-e2e-falhou; fi
+            test ! -f /tmp/approva-e2e-falhou
+
+      # Cópia reduzida das capturas e do relatório no próprio registo do job, para quem lê os
+      # registos pela API sem poder descarregar artefactos (o artefacto tem as capturas inteiras).
+      - name: Capturas no registo
+        if: always()
+        run: |
+          shopt -s nullglob
+          command -v convert >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null; }
+          for f in e2e-android/*.png; do
+            name=$(basename "$f" .png)
+            echo "::group::captura $name"
+            convert "$f" -resize 432x -quality 72 jpg:- | base64 -w 0 | fold -w 4000 | sed "s/^/APPROVA-CAPTURA $name /"
+            echo "::endgroup::"
+          done
+          [ -f e2e-android/report.json ] && { echo "::group::relatório"; cat e2e-android/report.json; echo "::endgroup::"; }
+          for f in e2e-android/*logcat-crash.txt; do [ -s "$f" ] && { echo "::group::$f"; cat "$f"; echo "::endgroup::"; }; done
+          true
 
       - name: Guardar capturas e relatório
         if: always()
