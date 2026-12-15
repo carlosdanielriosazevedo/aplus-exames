@@ -12,6 +12,7 @@ import ClientRuntimeReporter from './components/ClientRuntimeReporter';
 import StorageDurabilityNotice from './components/StorageDurabilityNotice';
 import ServiceWorkerRegistration from './components/ServiceWorkerRegistration';
 import NativeShell from './components/NativeShell';
+import AppUpdateGate from './components/AppUpdateGate';
 
 const SITE_URL='https://approvamais.pt';
 
@@ -46,5 +47,5 @@ export const viewport={width:'device-width',initialScale:1,viewportFit:'cover',t
 const NATIVE_BOOT_SCRIPT="(function(){try{if(!/\\bAPProvaApp\\/\\d+/.test(navigator.userAgent))return;var d=document.documentElement;d.classList.add('nativeApp');var l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';l.href='/brand/approva-splash-20261031.webp?v=20261031-android-v2';l.setAttribute('fetchpriority','high');document.head.appendChild(l);var hide=function(){try{var c=window.Capacitor,p=c&&c.Plugins&&c.Plugins.SplashScreen;if(p&&p.hide)p.hide()}catch(e){}};document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){requestAnimationFrame(hide)})})}catch(e){}})();";
 
 export default function RootLayout({children}){
-  return <html lang="pt-PT" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:NATIVE_BOOT_SCRIPT}}/><link rel="preload" as="image" type="image/webp" href="/brand/approva-logo-light.webp"/><link rel="preload" as="image" type="image/webp" href="/brand/approva-splash-20261031.webp?v=20261031-android-v2" media="(display-mode: standalone)" fetchPriority="high"/></head><body>{children}<StorageDurabilityNotice/><ClientRuntimeReporter/><ServiceWorkerRegistration/><NativeShell/></body></html>;
+  return <html lang="pt-PT" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:NATIVE_BOOT_SCRIPT}}/><link rel="preload" as="image" type="image/webp" href="/brand/approva-logo-light.webp"/><link rel="preload" as="image" type="image/webp" href="/brand/approva-splash-20261031.webp?v=20261031-android-v2" media="(display-mode: standalone)" fetchPriority="high"/></head><body>{children}<StorageDurabilityNotice/><ClientRuntimeReporter/><ServiceWorkerRegistration/><NativeShell/><AppUpdateGate/></body></html>;
 }

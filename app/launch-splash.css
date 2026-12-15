@@ -113,3 +113,11 @@ html.nativeApp{--approva-safe-top:0px}
 html.nativeApp body{padding-top:env(safe-area-inset-top,0px)}
 html.nativeApp .panel,html.nativeApp .dark,html.nativeApp .light{min-height:calc(100dvh - env(safe-area-inset-top,0px))}
 html.nativeApp .focusTop,html.nativeApp .sessionTop,html.nativeApp .friendsBetaRibbon{top:env(safe-area-inset-top,0px)}
+
+/* App empacotada: pedido para atualizar quando esta versão já não é suportada (AppUpdateGate). */
+.appUpdateGate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:#01133d;color:#fff}
+.appUpdateCard{width:min(420px,100%);text-align:left}
+.appUpdateCard h1{margin:0 0 14px;font-size:28px;line-height:1.15;color:#fff}
+.appUpdateCard p{margin:0 0 12px;font-size:16px;line-height:1.5;color:#dbe4ff}
+.appUpdateButton{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:20px;border-radius:14px;background:#fff;color:#01133d;font-weight:800;font-size:17px;text-decoration:none}
+.appUpdateHint{font-weight:700;color:#fff}

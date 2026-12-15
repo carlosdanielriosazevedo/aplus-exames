@@ -7,6 +7,7 @@ import {mathValidationStatus} from "./mathValidation.js";
 import {contentRevisionFingerprint} from "./validationFingerprint.js";
 export {contentRevisionFingerprint} from "./validationFingerprint.js";
 import {machineClosedBetaEligible} from "./validationPolicy.js";
+import {isItemSuspended} from "./contentSuspensions.js";
 
 export const REVIEW_STATUS={
   prototype:"Protótipo",
@@ -318,6 +319,8 @@ export function isEligibleForContext(item,context,overrides={},mode="internal"){
   const status=effectiveReviewStatus(item,overrides);
   if(!effective?.contexts?.includes(context))return false;
   if(status==="blocked")return false;
+  // Pergunta suspensa (erro conhecido, à espera de correção numa versão nova da app).
+  if(isItemSuspended(item))return false;
 
   // Durante desenvolvimento interno podemos testar protótipos.
   if(mode==="internal")return true;

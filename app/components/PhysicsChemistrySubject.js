@@ -13,6 +13,7 @@ import PausedSessionCard from "./PausedSessionCard";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./PhysicsChemistryStepwise";
 import {PHYSICS_CHEMISTRY_A_DOMAINS,PHYSICS_CHEMISTRY_A_ITEMS,physicsChemistryDomainById,physicsChemistryItemById} from "../data/physicsChemistryFoundation";
+import {withoutSuspendedItems} from "../lib/contentSuspensions";
 import {physicsChemistrySubtopicById,physicsChemistrySubtopicsForDomain} from "../data/physicsChemistryTaxonomy";
 import {physicsChemistryMiniExamById} from "../data/physicsChemistryMiniExams";
 import {PHYSICS_CHEMISTRY_A_FULL_EXAMS,physicsChemistrySessionItemById} from "../data/physicsChemistryExams";
@@ -90,8 +91,10 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   const [rubricAssessment,setRubricAssessment]=useState({});
   const [examDrafts,setExamDrafts]=useState([]);
   const progress=subjectProgressFor(s,SUBJECT_ID);
-  const scopedItems=completedFqaCourse?PHYSICS_CHEMISTRY_A_ITEMS:physicsChemistryScope(PHYSICS_CHEMISTRY_A_ITEMS,currentYear,taughtUnitIds);
-  const coverage=physicsChemistryCoverage(PHYSICS_CHEMISTRY_A_ITEMS);
+  // Perguntas suspensas (erro conhecido) ficam de fora de tudo o que o aluno faz.
+  const studentItems=withoutSuspendedItems(PHYSICS_CHEMISTRY_A_ITEMS);
+  const scopedItems=completedFqaCourse?studentItems:physicsChemistryScope(studentItems,currentYear,taughtUnitIds);
+  const coverage=physicsChemistryCoverage(studentItems);
   const scopedCoverage=physicsChemistryCoverage(scopedItems);
   const onboardingStep=subjectOnboardingStep(s,SUBJECT_ID);
   const onboardingDoneScreen="home";
@@ -163,7 +166,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
   function startPractice(){
     const available=practiceSubtopic?(coverage.bySubtopic[practiceSubtopic]||0):(coverage.byDomain[practiceDomain]||0);
     const size=Math.max(7,Math.min(8,available));
-    const built=buildAdaptivePhysicsChemistryMission(PHYSICS_CHEMISTRY_A_ITEMS,{progress,domain:practiceDomain,subtopicId:practiceSubtopic,year:practiceYear,level:practiceLevel,size});
+    const built=buildAdaptivePhysicsChemistryMission(studentItems,{progress,domain:practiceDomain,subtopicId:practiceSubtopic,year:practiceYear,level:practiceLevel,size});
     const domainLabel=physicsChemistryDomainById(practiceDomain)?.shortTitle||practiceYear;
     const subtopicLabel=physicsChemistrySubtopicById(practiceSubtopic)?.label;
     start("training",built.items,"Praticar · "+[domainLabel,subtopicLabel].filter(Boolean).join(" · "),practiceDomain);

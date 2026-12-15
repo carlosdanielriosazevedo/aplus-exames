@@ -22,7 +22,6 @@ const OUT=path.resolve(process.env.APPROVA_E2E_OUT||"e2e-android");
 const SITE="https://approvamais.pt";
 const GATE_HEADING="Guarda o teu plano.";
 
-test.describe.configure({mode:"serial"});
 fs.mkdirSync(OUT,{recursive:true});
 
 const report={};
@@ -43,12 +42,18 @@ function deviceNowMs(){
   const value=Number(adbTry("shell","date","+%s%3N").trim());
   return Number.isFinite(value)&&value>1e12?value:null;
 }
+// O emulador não responde a ping; a rede ativa vê-se no próprio Android.
+function hasActiveNetwork(){
+  const line=adbTry("shell","dumpsys","connectivity").split("\n").find(l=>/Active default network/i.test(l))||"";
+  return !/none/i.test(line)&&/\d/.test(line);
+}
 async function setOnline(online){
   adb("shell","cmd","connectivity","airplane-mode",online?"disable":"enable");
-  await sleep(5000);
-  const ping=adbTry("shell","ping","-c","1","-W","3","1.1.1.1");
-  const reachable=/1 (packets )?received/.test(ping);
-  if(reachable!==online)throw new Error(`modo avião ${online?"desligado":"ligado"} mas a rede está ${reachable?"ligada":"desligada"}`);
+  for(let i=0;i<40;i++){
+    if(hasActiveNetwork()===online){await sleep(1500);return}
+    await sleep(500);
+  }
+  throw new Error(`modo avião ${online?"desligado":"ligado"} mas a rede continua ${online?"desligada":"ligada"}`);
 }
 function foregroundPackage(){
   const out=adbTry("shell","dumpsys","activity","activities");
