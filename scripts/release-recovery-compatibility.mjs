@@ -41,7 +41,10 @@ check(dbChanges.every(([status,file])=>status==="A"&&APPROVED_DB_ADDITIONS.has(f
 const APPROVED_API_ADDITIONS=new Set(["app/api/cloud/state/route.js","app/api/content-reports/route.js","app/api/account/consent/route.js","app/api/funnel/route.js","app/api/account/delete/route.js",
   // 2026-11-18, PR #506 (opção C aprovada pelo product owner): email de recuperação
   // em português (webhook do Neon Auth) e resumo semanal/alarmes (Vercel Cron).
-  "app/api/auth-email/route.js","app/api/cron/weekly-report/route.js"]);
+  "app/api/auth-email/route.js","app/api/cron/weekly-report/route.js",
+  // 2026-12-15, Fase 2 do plano «app de topo» aprovada pelo product owner (ponto 5): lista de
+  // perguntas suspensas e versão mínima da app, só leitura, sem base de dados nem dados pessoais.
+  "app/api/app/content-status/route.js"]);
 const apiChanges=git("diff","--name-status",production,"--","app/api").split("\n").filter(Boolean).map(line=>line.split("\t"));
 check(apiChanges.every(([status,file])=>status==="A"&&APPROVED_API_ADDITIONS.has(file)),"only approved API additions; existing API routes unchanged");
  for(const mode of ["internal","friends_beta"]){
