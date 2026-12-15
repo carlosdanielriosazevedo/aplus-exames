@@ -16,7 +16,7 @@ import {updateCompetitionProfile,PORTUGAL_REGIONS} from "../lib/competition";
 import {schoolsForRegion} from "../data/secondarySchools";
 import {demoIdentity} from "../lib/identity";
 import {academicScopeThemes} from "../lib/curriculumScope";
-import {normalizeAfterCloud} from "../lib/cloudApply";
+import {loadCloudMathEngine,normalizeAfterCloud} from "../lib/cloudApply";
 import {flushCloudNow,rememberCloudSession,bindCloudAccount,profilesDiffer,hasMeaningfulProgress} from "../lib/cloudAutosync";
 import {CLOUD_ACCOUNT_HINT_KEY} from "../lib/cloudSessionHint";
 import {queueSignupConsent,flushPendingConsent} from "../lib/consentClient";
@@ -27,6 +27,12 @@ import {SECONDARY_EXAM_SUBJECTS} from "../data/subjects";
 import {screenAfterSignIn} from "../lib/subjectWorkspace";
 import {detectUnsavedWork,logoutPlan,logoutPromptCopy} from "../lib/logoutPlan";
 import {enabledSocialProviders,markSocialSignInPending,SOCIAL_PENDING_KEY} from "../lib/socialSignIn";
+
+// O motor de Matemática A só se carrega quando se junta progresso da conta (ver cloudApply.js).
+async function prepareCloudMerge(){
+  try{await loadCloudMathEngine()}
+  catch{throw new Error("Sem ligação estável: não foi possível preparar o progresso online. Nada foi alterado; tenta outra vez daqui a pouco.")}
+}
 
 // O ranking ainda usa participantes simulados: não pedimos ano, distrito nem
 // escola a alunos (muitos menores) para uma funcionalidade que ainda não existe.
@@ -446,7 +452,7 @@ export function AccountCloud({s,setS,go,gate=false}){
     if(hasPendingAssessment(s)){setMessage({ok:false,text:"Há uma avaliação em curso. Continua e conclui a tentativa antes de carregar progresso online."});return}
     setBusy(true);setMessage(null);setConflictRemote(null);
     try{
-      const row=await loadStudentCloudState({expectedOwner:session.user?.id||null});
+      const [row]=await Promise.all([loadStudentCloudState({expectedOwner:session.user?.id||null}),prepareCloudMerge()]);
       if(!row?.state_json){
         setMessage({ok:true,text:"Esta conta ainda não tem progresso guardado online. Usa “Guardar online” quando quiseres criar a primeira cópia."});
       }else{
@@ -474,6 +480,7 @@ export function AccountCloud({s,setS,go,gate=false}){
     if(!conflictRemote?.state_json)return;
     setBusy(true);setMessage(null);
     try{
+      await prepareCloudMerge();
       saveLocalSnapshot(s,{label:"Conflito · antes de manter a cloud"});
       const merged=mergeStudentCloudState(s,conflictRemote.state_json);
       let next=normalizeAfterCloud(merged);
@@ -486,6 +493,8 @@ export function AccountCloud({s,setS,go,gate=false}){
       setConflictRemote(null);
       refreshLocalSafety();
       setMessage({ok:true,text:`Usámos o progresso online mais recente. A versão anterior deste dispositivo ficou guardada numa cópia de segurança.`});
+    }catch(error){
+      setMessage({ok:false,text:String(error?.message||error)});
     }finally{setBusy(false)}
   }
 
@@ -520,6 +529,7 @@ export function AccountCloud({s,setS,go,gate=false}){
     if(!conflictRemote?.state_json)return;
     setBusy(true);setMessage(null);
     try{
+      await prepareCloudMerge();
       saveLocalSnapshot(s,{label:"Conflito · antes de combinar"});
       let combined=safeCloudMerge(s,conflictRemote.state_json);
       if(profileFrom==="remote"&&conflictRemote.state_json.profile){

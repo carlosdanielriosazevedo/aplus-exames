@@ -3,12 +3,13 @@ import {localDayKey} from "../lib/engagement";
 import {SaveProgressPrompt} from "./SaveProgressPrompt";
 import dynamic from "next/dynamic";
 const InstallAppPrompt=dynamic(()=>import("./InstallAppPrompt"),{ssr:false});
+// «Rever matéria» só se descarrega quando o aluno a abre (Fase 1 do plano «app de topo»).
+const PhysicsChemistryLearnPanel=dynamic(()=>import("./PhysicsChemistryLearnPanel"),{ssr:false,loading:()=><div className="cloudLoading" role="status">A abrir a matéria…</div>});
 import {useEffect,useState} from "react";
 import {Apronso,ApronsoNudge,FriendsBetaRibbon,Shell,StudentNav,StudentTop,StudySessionHeader} from "./chrome";
 import StudyModeHub from "./StudyModeHub";
 import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPosition} from "./PausedActivityEyebrow";
 import PausedSessionCard from "./PausedSessionCard";
-import PhysicsChemistryLearnPanel from "./PhysicsChemistryLearnPanel";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./PhysicsChemistryStepwise";
 import {PHYSICS_CHEMISTRY_A_DOMAINS,PHYSICS_CHEMISTRY_A_ITEMS,physicsChemistryDomainById,physicsChemistryItemById} from "../data/physicsChemistryFoundation";

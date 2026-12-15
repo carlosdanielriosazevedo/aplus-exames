@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 import {DIAGNOSTIC_BLUEPRINT} from "../../app/data/content.js";
 import {diagnosticAnchor,emptyScores,applyEvidence,dailyMissionPlan} from "../../app/lib/engine.js";
 import {studentStateForCloud,mergeStudentCloudState} from "../../app/lib/cloud.js";
-import {normalizeAfterCloud} from "../../app/lib/cloudApply.js";
+import {loadCloudMathEngine,normalizeAfterCloud} from "../../app/lib/cloudApply.js";
 import {validateCloudWrite} from "../../app/lib/server/cloud-state-validation.js";
 
 // Auditoria de lançamento (2026-12-01). Telemóvel 390x844, dados sintéticos.
@@ -246,6 +246,7 @@ test("segundo dispositivo: depois de entrar e recarregar, mantém matéria dada 
   expect(validateCloudWrite({operation:"insert",expectedRevision:0,state:payload}).ok).toBe(true);
 
   // Dispositivo B: depois de entrar, o progresso da conta é aplicado a um dispositivo vazio.
+  await loadCloudMathEngine();
   const stateB=normalizeAfterCloud(mergeStudentCloudState({},payload));
   const contextB=await browser.newContext({viewport:VIEWPORT});
   const pageB=await contextB.newPage();
