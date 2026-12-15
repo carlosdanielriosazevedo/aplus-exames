@@ -1,5 +1,6 @@
 "use client";
 import {FUNNEL_SENT_KEY,FUNNEL_SOURCE_KEY,normalizeFunnelSource,pendingFunnelSteps,sourceFromUrl} from "./funnel.js";
+import {apiUrl} from "./appShell.js";
 
 // Guarda a origem do primeiro contacto (ex.: ?utm_source=instagram). Só a
 // primeira conta: visitas seguintes não a substituem.
@@ -29,7 +30,7 @@ export async function flushFunnel(s,{storage=globalThis.localStorage,fetchImpl=g
     for(const step of pendingFunnelSteps(s,sent)){
       let ok=false;
       try{
-        const response=await fetchImpl("/api/funnel",{method:"POST",cache:"no-store",keepalive:true,
+        const response=await fetchImpl(apiUrl("/api/funnel"),{method:"POST",cache:"no-store",keepalive:true,
           headers:{"Content-Type":"application/json"},body:JSON.stringify({step,source})});
         if(response.status===400)ok=true; // passo inválido: não insistir
         else if(response.ok){const body=await response.json().catch(()=>null);ok=body?.recorded!==false}

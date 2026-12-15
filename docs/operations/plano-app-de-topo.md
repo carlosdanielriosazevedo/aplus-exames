@@ -1,8 +1,9 @@
 # Plano: APProva+ como app de topo (opção B)
 
-**Estado (2026-12-14):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
-A Fase 0 está feita e publicada; a Fase 1 está em curso (ponto 1 feito). As Fases 2, 3 e 4 só começam com ordem explícita do product owner: a mudança de arquitetura da app e
-a experiência do aluno estão na lista de decisões que exigem confirmação (AGENTS.md).
+**Estado (2026-12-15):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
+A Fase 0 está feita e publicada; a Fase 1 está em curso (ponto 1 feito). **Fase 2 aprovada pelo product owner em 2026-12-15**
+(«Não quero que a app abra o site, quero que a app seja uma app normal, top. Faz o que for preciso»): código feito e testado no
+computador, falta o teste no telemóvel (estado abaixo). As Fases 3 e 4 só começam com ordem explícita do product owner.
 
 **Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 (decisão de 2026-12-12: a prioridade é a qualidade). A app das lojas abre hoje o
 site https://approvamais.pt dentro de uma WebView (`server.url` no Capacitor). Este plano leva-a a abrir logo, funcionar sem
@@ -178,6 +179,21 @@ testes. As partes difíceis reais são outras:
 - a lista de verificação em telemóvel real de `docs/operations/apps-nativas.md` passa em Android e iPhone;
 - a migração foi testada com contas de teste fictícias, de ponta a ponta;
 - `TECHNICAL GATE: GO`.
+
+**Estado da Fase 2 (2026-12-15):**
+- Feito: build estático (`scripts/build-mobile-web.mjs`), configuração empacotada (`mobile/scripts/packaged-config.mjs`),
+  pedidos ao servidor por endereço absoluto com a marca da app (`app/lib/appShell.js`), servidor e CSRF
+  (`app/lib/server/packagedAppRequest.js`, `middleware.js`), versão da app em Conta, APK de teste no CI
+  (`android-packaged`). Detalhes e guia de teste: `apps-nativas.md`, «App empacotada (Fase 2)».
+- Decisões técnicas: a app Android usa a origem `https://approvamais.pt` servida por ela própria (os dados locais dos
+  testadores continuam lá, sem migração); o servidor da API é `https://aplus-exames.vercel.app`. No ponto 2, em vez de uma
+  lista de origens com CORS, os pedidos nativos não têm Origin e trazem a marca da app (mais simples e sem CORS).
+- Testado no computador: Missão completa sem rede, conta pedida com sessão terminada, arranque com a API pendurada
+  (abre ao fim de 4 s), marca só nos pedidos à API, aviso de conta eliminada; servidor de ponta a ponta com um Neon Auth
+  falso; Neon Auth de produção recusa origens desconhecidas e aceita approvamais.pt.
+- Falta: deploy de produção com a alteração do servidor; teste no telemóvel (login, sessão ao reabrir, modo avião);
+  passar a build da loja para a empacotada; iOS no Codemagic; ponto 5 (lista de perguntas suspensas, versão mínima).
+- Na migração, a sessão não passa (era do site): cada testador volta a entrar uma vez. O progresso local fica.
 
 ### Fase 3 — Hábito e prazer (~1–2 semanas; partes podem avançar em paralelo com a Fase 2)
 1. **Lembrete diário local** (`@capacitor/local-notifications`, gratuito, sem servidor de notificações):

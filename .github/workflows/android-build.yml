@@ -1,11 +1,17 @@
 name: Android build
 
 # Gera a app Android (Capacitor) a partir de mobile/.
+# Job "android" — a app que abre o site (server.url); é a que vai para a loja.
 # - APK de depuração: sempre (instalação direta para testes internos).
 # - AAB de lançamento assinado: só quando existem os segredos da chave de upload
 #   (ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD,
 #   ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD). É esse AAB que vai
 #   para o teste fechado da Google Play. A chave nunca fica no repositório.
+# Job "android-packaged" — a app empacotada (Fase 2 do plano «app de topo»): o
+#   código vai dentro da app e funciona sem rede. Por agora só um APK de teste
+#   («APProva+ Teste», pt.approvamais.app.teste), que se instala ao lado da app da
+#   loja. Passa para a loja depois de o product owner a confirmar no telemóvel
+#   (docs/operations/apps-nativas.md, «App empacotada — teste no telemóvel»).
 
 on:
   workflow_dispatch:
@@ -155,3 +161,111 @@ jobs:
           name: approva-android-release-${{ github.run_number }}
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
+
+  android-packaged:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      APPROVA_VERSION_CODE: ${{ github.run_number }}
+      APPROVA_VERSION_NAME: "1.0.0"
+      APPROVA_TEST_ID_SUFFIX: ".teste"
+      # Servidor da API da app (tem de ser diferente de https://approvamais.pt).
+      APP_API_ORIGIN: "https://aplus-exames.vercel.app"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # O site compila com Node 20 (como no beta-ci); o Capacitor pede Node 24.
+      - name: Node 20 (site)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Código do site para dentro da app (mobile/www)
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          node scripts/build-mobile-web.mjs
+
+      - name: Node 24 (Capacitor)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Configuração empacotada e sincronização Capacitor
+        working-directory: mobile
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/packaged-config.mjs
+          npx cap sync android
+          # Nome no telemóvel, para não se confundir com a app da loja (só no CI).
+          sed -i 's|<string name="app_name">APProva+</string>|<string name="app_name">APProva+ Teste</string>|' android/app/src/main/res/values/strings.xml
+          grep -q 'APProva+ Teste' android/app/src/main/res/values/strings.xml
+
+      - name: Ícone bloqueado intacto
+        run: |
+          node --input-type=module -e '
+            import {createHash} from "node:crypto";
+            import {readFileSync} from "node:fs";
+            const src=readFileSync("tests/unit/androidIconLock.test.mjs","utf8");
+            const locked=[...src.matchAll(/"([^"]+\.png)":"([0-9a-f]{64})"/g)];
+            if(locked.length<6)throw new Error("lista de ícones bloqueados não encontrada");
+            for(const [,path,hash] of locked){
+              const actual=createHash("sha256").update(readFileSync(path)).digest("hex");
+              if(actual!==hash)throw new Error(`${path} foi alterado — ícone bloqueado`);
+            }
+            console.log(`${locked.length} ícones bloqueados intactos`);
+          '
+
+      - name: APK de teste da app empacotada
+        working-directory: mobile/android
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon assembleDebug && exit 0
+            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
+            sleep $((attempt * 30))
+          done
+          exit 1
+
+      - name: Verificar o APK empacotado
+        run: |
+          set -euo pipefail
+          apk=mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          rm -rf /tmp/apk && mkdir /tmp/apk && unzip -q "$apk" -d /tmp/apk
+          node -e '
+            const fs=require("fs");
+            const config=JSON.parse(fs.readFileSync("/tmp/apk/assets/capacitor.config.json","utf8"));
+            const plugins=JSON.parse(fs.readFileSync("/tmp/apk/assets/capacitor.plugins.json","utf8")).map(p=>p.pkg);
+            const shell=JSON.parse(fs.readFileSync("/tmp/apk/assets/public/approva-shell.json","utf8"));
+            const index=fs.readFileSync("/tmp/apk/assets/public/index.html","utf8");
+            const fail=m=>{console.error("APK empacotado inválido: "+m);process.exit(1)};
+            if(config.appId!=="pt.approvamais.app")fail("appId "+config.appId);
+            if(config.server?.url)fail("ainda abre o site: server.url "+config.server.url);
+            if(config.server?.hostname!=="approvamais.pt"||config.server?.androidScheme!=="https")fail("origem local (mantém os dados dos testadores)");
+            if(config.plugins?.CapacitorHttp?.enabled!==true)fail("CapacitorHttp desligado");
+            if(!/APProvaApp\/\d+/.test(config.appendUserAgent||""))fail("appendUserAgent");
+            if(shell.shell!=="packaged"||shell.apiOrigin!==process.env.APP_API_ORIGIN)fail("approva-shell.json "+JSON.stringify(shell));
+            if(/window\.location\.replace\(["\x27]https:\/\/approvamais\.pt/.test(index))fail("index.html ainda redireciona para o site");
+            if(!fs.existsSync("/tmp/apk/assets/public/_next/static"))fail("_next/static em falta");
+            if(fs.existsSync("/tmp/apk/assets/public/sw.js"))fail("service worker do site dentro da app");
+            for(const pkg of ["@capacitor/app","@capacitor/browser","@capacitor/splash-screen"])if(!plugins.includes(pkg))fail("plugin em falta: "+pkg);
+            console.log("APK empacotado OK: API",shell.apiOrigin,"· plugins:",plugins.join(", "));
+          '
+          du -h "$apk"
+
+      - name: Guardar APK de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: approva-android-packaged-test-${{ github.run_number }}
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

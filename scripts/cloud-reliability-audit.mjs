@@ -51,7 +51,8 @@ const routeSource=readFileSync("app/api/cloud/state/route.js","utf8");
 assert.ok(storeSource.includes("revision=${expectedRevision}"),"Save cloud perdeu compare-and-swap por revisão no servidor.");
 assert.ok(storeSource.includes("on conflict (auth_user_id) do nothing"),"Primeira gravação passou a poder substituir um snapshot existente.");
 assert.ok(cloudSource.includes("knownRemote"),"Revision 0 deixou de distinguir primeira gravação de base remota conhecida.");
-assert.ok(cloudSource.includes('fetch("/api/cloud/state"'),"Progresso cloud deixou de passar pela rota servidor.");
+// apiUrl: no site fica "/api/cloud/state"; na app empacotada, o mesmo caminho no servidor da API.
+assert.ok(cloudSource.includes('fetch(apiUrl("/api/cloud/state")'),"Progresso cloud deixou de passar pela rota servidor.");
 assert.ok(cloudSource.includes('credentials:"include"'),"Pedido cloud deixou de enviar a sessão autenticada.");
 assert.ok(!cloudSource.includes(".from(\"student_cloud_state\")"),"O browser voltou a aceder diretamente à tabela student_cloud_state.");
 assert.ok(routeSource.includes("auth.value.authUserId"),"Rota cloud deixou de derivar o dono da linha da sessão verificada.");

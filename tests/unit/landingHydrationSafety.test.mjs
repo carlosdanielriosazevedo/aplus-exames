@@ -39,7 +39,7 @@ test("Android startup never has a fixed blocking overlay",()=>{
 
 test("installed app shows one launch image that disappears by itself",()=>{
  expect(source).toContain('function LaunchScreen(){return <div className="approvaLaunch" aria-hidden="true"/>}');
- expect(source).toContain('return <><LaunchScreen/>{boot?<ClientApp/>:<Landing onStart={start}/>}</>;');
+ expect(source).toContain('return <><LaunchScreen/>{boot?<ClientApp/>:<Landing onStart={start} accountDeleted={accountDeleted}/>}</>;');
  // Hidden in a normal browser tab; only in installed-app display modes.
  expect(css).toContain('.approvaLaunch{display:none}');
  expect(css).toContain('@media (display-mode: standalone)');

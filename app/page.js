@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {useEffect,useState} from "react";
 import {captureFunnelSource} from "./lib/funnelClient";
+import {ACCOUNT_DELETED_NOTICE_KEY} from "./lib/appShell";
 
 // Android/Chrome: o pedido de instalação chega cedo; guardamo-lo para o cartão
 // «Instala a APProva+» (só aparece depois do diagnóstico).
@@ -36,7 +37,8 @@ function Loading({failed=false}){return <main aria-busy={!failed} aria-live="pol
 // Só aparece em modo app (display-mode standalone, via CSS) e desaparece sozinho
 // por animação CSS — nunca bloqueia, mesmo que o JavaScript falhe.
 function LaunchScreen(){return <div className="approvaLaunch" aria-hidden="true"/>}
-function Landing({onStart}){return <main className="dark center"><section className="hero">
+function Landing({onStart,accountDeleted=false}){return <main className="dark center"><section className="hero">
+  {accountDeleted&&<p className="accountDeletedNotice" role="status"><b>A tua conta foi eliminada.</b> Apagámos a conta e o progresso guardado online, e também os dados de estudo deste dispositivo. Se quiseres voltar, podes criar uma conta nova.</p>}
   <div className="logo brandLogo"><img src="/brand/approva-logo-light.webp" alt="APProva+" width={637} height={194} fetchPriority="high"/></div>
   <div className="welcomeApronso"><img className="apronso apronso-motion-idle" src="/mascot/apronso-welcome.webp" alt="Apronso, a mascote da APProva+"/><div><small>OLÁ, EU SOU O APRONSO</small><b>O teu parceiro de estudo.</b><span>Vou ajudar-te a perceber o que estudar, explicar dificuldades e celebrar cada conquista.</span></div></div>
   <p className="eyebrow">PREPARAÇÃO INTELIGENTE PARA EXAMES NACIONAIS</p>
@@ -49,9 +51,11 @@ function Landing({onStart}){return <main className="dark center"><section classN
 </section></main>}
 
 export default function Page(){
-  const [ready,setReady]=useState(false),[boot,setBoot]=useState(false);
+  const [ready,setReady]=useState(false),[boot,setBoot]=useState(false),[accountDeleted,setAccountDeleted]=useState(false);
   useEffect(()=>{
     captureFunnelSource();
+    // App empacotada: aviso depois de eliminar a conta (ver AccountCloud.js).
+    try{if(window.sessionStorage.getItem(ACCOUNT_DELETED_NOTICE_KEY)==="1"){window.sessionStorage.removeItem(ACCOUNT_DELETED_NOTICE_KEY);setAccountDeleted(true)}}catch{}
     const url=new URL(window.location.href);
     const fromAccountForm=url.searchParams.get("conta")==="1";
     if(fromAccountForm){
@@ -74,5 +78,5 @@ export default function Page(){
   }
   // Se a hidratação falhar, manter HTML navegável em vez de um splash infinito.
   if(!ready)return <><LaunchScreen/><Landing onStart={null}/></>;
-  return <><LaunchScreen/>{boot?<ClientApp/>:<Landing onStart={start}/>}</>;
+  return <><LaunchScreen/>{boot?<ClientApp/>:<Landing onStart={start} accountDeleted={accountDeleted}/>}</>;
 }

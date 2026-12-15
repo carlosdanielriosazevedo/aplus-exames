@@ -1,5 +1,6 @@
 import {pilotTelemetryAllowed} from "./pilotConsentClient.js";
 import {browserStores,readStorageRows,removeStorageKey,writeStorageFallback} from "./browserStorage.js";
+import {apiUrl} from "./appShell.js";
 
 export const STORAGE_KEY="a25";
 export const FRIENDS_STORAGE_KEY="a25-friends-beta";
@@ -105,7 +106,7 @@ export function buildSyncEnvelope(state){
 }
 
 export async function backendHealth(){
-  try{const r=await fetch("/api/health",{cache:"no-store"});if(!r.ok)return {ok:false,configured:false};return await r.json()}
+  try{const r=await fetch(apiUrl("/api/health"),{cache:"no-store"});if(!r.ok)return {ok:false,configured:false};return await r.json()}
   catch{return {ok:false,configured:false}}
 }
 
@@ -113,7 +114,7 @@ export async function syncStateToBackend(state){
   if(!pilotTelemetryAllowed())return {ok:false,status:403,code:"PILOT_CONSENT_REQUIRED"};
   const payload=buildSyncEnvelope(state);
   try{
-    const r=await fetch("/api/pilot/sync",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+    const r=await fetch(apiUrl("/api/pilot/sync"),{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
     let body={};try{body=await r.json()}catch{}
     return {ok:r.ok,status:r.status,...body};
   }catch(error){return {ok:false,status:0,error:String(error)}}

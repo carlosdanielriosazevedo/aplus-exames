@@ -15,3 +15,8 @@ ios/capacitor-cordova-ios-plugins/
 *.mobileprovision
 android/keystore.properties
 android/local.properties
+# App empacotada (Fase 2): mobile/www é gerado por scripts/build-mobile-web.mjs.
+# No repositório ficam só as duas páginas da app que abre o site.
+www/*
+!www/index.html
+!www/offline.html

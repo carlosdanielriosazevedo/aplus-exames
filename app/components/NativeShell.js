@@ -10,6 +10,7 @@ import {
   statusBarStyleAtTop
 } from "../lib/nativeShell";
 import {flushCloudNow} from "../lib/cloudAutosync";
+import {PACKAGED_APP,SITE_ORIGIN} from "../lib/appShell";
 
 function removeListener(handle){
   Promise.resolve(handle).then(h=>h?.remove?.()).catch(()=>{});
@@ -73,7 +74,7 @@ export default function NativeShell(){
       if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       const anchor=event.target?.closest?.("a[href]");
       if(!anchor||anchor.hasAttribute("download"))return;
-      const url=externalLinkTarget({href:anchor.getAttribute("href"),target:anchor.getAttribute("target"),origin:window.location.origin});
+      const url=externalLinkTarget({href:anchor.getAttribute("href"),target:anchor.getAttribute("target"),origin:window.location.origin,packaged:PACKAGED_APP,siteOrigin:SITE_ORIGIN});
       if(!url||!Browser?.open)return;
       event.preventDefault();
       Promise.resolve(Browser.open({url})).catch(()=>{window.location.href=url});

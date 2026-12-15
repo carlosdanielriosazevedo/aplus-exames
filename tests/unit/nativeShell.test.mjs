@@ -99,6 +99,22 @@ describe("apps das lojas: links",()=>{
     expect(externalLinkTarget({href:"/privacidade",origin})).toBe(null);
     expect(externalLinkTarget({href:"/privacidade",target:"_blank",origin})).toBe("https://approvamais.pt/privacidade");
   });
+  it("app empacotada: só o ecrã principal fica dentro da app; o resto abre no site",()=>{
+    const packaged={packaged:true,siteOrigin:"https://approvamais.pt"};
+    expect(externalLinkTarget({href:"/",origin,...packaged})).toBe(null);
+    expect(externalLinkTarget({href:"/?conta=1",origin,...packaged})).toBe(null);
+    expect(externalLinkTarget({href:"#topo",origin,...packaged})).toBe(null);
+    expect(externalLinkTarget({href:"/privacidade",origin,...packaged})).toBe("https://approvamais.pt/privacidade");
+    expect(externalLinkTarget({href:"/termos",target:"_blank",origin,...packaged})).toBe("https://approvamais.pt/termos");
+    expect(externalLinkTarget({href:"/eliminar-conta#dados",origin,...packaged})).toBe("https://approvamais.pt/eliminar-conta#dados");
+    // iOS: a app corre em capacitor://localhost.
+    const ios="capacitor://localhost";
+    expect(externalLinkTarget({href:"/privacidade",origin:ios,...packaged})).toBe("https://approvamais.pt/privacidade");
+    expect(externalLinkTarget({href:"/",origin:ios,...packaged})).toBe(null);
+    // Links para fora continuam a abrir fora; mailto fica com o sistema.
+    expect(externalLinkTarget({href:"https://www.iave.pt/",origin,...packaged})).toBe("https://www.iave.pt/");
+    expect(externalLinkTarget({href:"mailto:ajuda@approvamais.pt",origin,...packaged})).toBe(null);
+  });
   it("mailto, tel e âncoras ficam com o sistema/página",()=>{
     expect(externalLinkTarget({href:"mailto:ajuda@approvamais.pt",origin})).toBe(null);
     expect(externalLinkTarget({href:"tel:+351000000000",origin})).toBe(null);

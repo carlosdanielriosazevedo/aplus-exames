@@ -10,6 +10,7 @@ import {engagementSummary} from "../lib/engagement";
 import {examScoreLabel} from "../lib/constructedResponseView";
 import {competitionSummary,latestCompetitiveActivity,demoLeaderboard,leaderboardAroundUser,leagueProjection,updateCompetitionProfile,scopeAvailability,PORTUGAL_REGIONS,DIVISIONS,PROMOTION_COUNT,DEMOTION_COUNT,SCHOOL_MIN_PARTICIPANTS,DISTRICT_MIN_PARTICIPANTS} from "../lib/competition";
 import {schoolsForRegion} from "../data/secondarySchools";
+import {apiUrl} from "../lib/appShell";
 
 const DEFAULT_SUBJECT_ID="math-a";
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
@@ -144,7 +145,7 @@ export function IdentityLab({s,setS,go}){
 
   useEffect(()=>{
     let alive=true;
-    fetch("/api/auth/capabilities",{cache:"no-store"})
+    fetch(apiUrl("/api/auth/capabilities"),{cache:"no-store"})
       .then(r=>r.json()).then(x=>{if(alive)setAuthState({loading:false,...x})})
       .catch(()=>{if(alive)setAuthState({loading:false,authConfigured:false})});
     return ()=>{alive=false};

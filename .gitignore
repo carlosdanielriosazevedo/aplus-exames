@@ -6,3 +6,6 @@ node_modules/
 npm-debug.log*
 .DS_Store
 marketing/out/
+
+# Pasta de trabalho do build da app empacotada (scripts/build-mobile-web.mjs).
+.mobile-build/

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {CONTENT_REPORT_SAVED_MESSAGE} from "../lib/scoreReviewCopy";
+import {apiUrl} from "../lib/appShell";
 
 export const CONTENT_REPORT_CATEGORIES=[
   ["wrong","A resposta parece errada"],
@@ -22,7 +23,7 @@ function writePending(list){
 }
 async function sendToServer(payload){
   try{
-    const response=await fetch("/api/content-reports",{
+    const response=await fetch(apiUrl("/api/content-reports"),{
       method:"POST",credentials:"include",cache:"no-store",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
     });

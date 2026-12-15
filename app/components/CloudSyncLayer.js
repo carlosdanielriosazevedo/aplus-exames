@@ -14,6 +14,7 @@ import {
 import {cloudMathEngineReady,loadCloudMathEngine,normalizeAfterCloud} from "../lib/cloudApply";
 import {settleDeviceForAccount,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/signInDevice";
 import {completeSocialSignIn} from "../lib/socialSignIn";
+import {apiUrl} from "../lib/appShell";
 
 const DEBOUNCE_MS=8000;
 
@@ -31,7 +32,7 @@ const COPY={
 
 async function verifiedSession(){
   try{
-    const response=await fetch("/api/auth/session",{credentials:"include",cache:"no-store"});
+    const response=await fetch(apiUrl("/api/auth/session"),{credentials:"include",cache:"no-store"});
     if(response.status===401)return {user:null};
     if(!response.ok)return {user:null,unavailable:true};
     const body=await response.json().catch(()=>null);

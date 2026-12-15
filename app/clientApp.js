@@ -39,7 +39,8 @@ const InstallAppPrompt=dynamic(()=>import("./components/InstallAppPrompt"),{ssr:
 // Conta obrigatória para estudar (beta pública). Ativa apenas quando a variável
 // pública está definida, para poder ser ligada/desligada sem alterar código.
 const MAINTENANCE_MESSAGE=String(process.env.NEXT_PUBLIC_APPROVA_MAINTENANCE_MESSAGE||"").trim().slice(0,240);
-const REQUIRE_ACCOUNT=process.env.NEXT_PUBLIC_APPROVA_REQUIRE_ACCOUNT==="1"&&!!process.env.NEXT_PUBLIC_NEON_AUTH_URL;
+const REQUIRE_ACCOUNT=process.env.NEXT_PUBLIC_APPROVA_REQUIRE_ACCOUNT==="1"&&cloudAuthAvailable();
+const ACCOUNT_GATE_TIMEOUT_MS=4000;
 const MathReviewMatter=dynamic(()=>import("./components/MathReviewMatter"),{ssr:false});
 const BetaDashboard=dynamic(()=>import("./components/InternalDashboards").then(module=>module.BetaDashboard),{ssr:false});
 const QualityPanel=dynamic(()=>import("./components/InternalDashboards").then(module=>module.QualityPanel),{ssr:false});
@@ -111,6 +112,7 @@ import {
   expectedResponseLabel,studentResponseLabel,examScoreLabel,stepFeedback
 } from "./lib/constructedResponseView";
 import {captureMathematicsValidationCase} from "./lib/graderValidationCapture";
+import {apiUrl,cloudAuthAvailable} from "./lib/appShell";
 
 
 let constructedResponseGraderPromise=null;
@@ -306,12 +308,18 @@ export default function App(){
     if(!hydrated||!REQUIRE_ACCOUNT||typeof window==="undefined")return;
     let live=true;
     const check=async()=>{
+      // Rede lenta ou ausente: ao fim de ACCOUNT_GATE_TIMEOUT_MS abre-se a app e o
+      // estudo fica local (nunca prender o aluno em «A verificar sessão…»).
+      let timer=null;
+      const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve("timeout"),ACCOUNT_GATE_TIMEOUT_MS)});
       try{
-        const response=await fetch("/api/auth/session",{credentials:"include",cache:"no-store"});
+        const response=await Promise.race([fetch(apiUrl("/api/auth/session"),{credentials:"include",cache:"no-store"}),timeout]);
         if(!live)return;
+        if(response==="timeout"){setAccountGate(gate=>gate==="checking"?"open":gate);return}
         // Falha do serviço de autenticação: não bloquear o estudo (fica local).
         setAccountGate(response.status===401?"required":"open");
       }catch{if(live)setAccountGate("open")}
+      finally{clearTimeout(timer)}
     };
     check();
     window.addEventListener(AUTH_CHANGED_EVENT,check);

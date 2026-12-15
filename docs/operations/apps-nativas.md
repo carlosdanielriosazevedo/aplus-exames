@@ -48,6 +48,59 @@ ficheiros bloqueados (AGENTS.md) e escreve cópias em `mobile/android` e `mobile
 - Precisa da integração «APProva ASC» (chave da API do App Store Connect) e do certificado de
   distribuição, configurados no Codemagic pelo product owner. Nenhum segredo no repositório.
 
+## App empacotada (Fase 2) — estado e teste no telemóvel
+Estado em 2026-12-15: **código feito e testado no computador; falta o teste no telemóvel.**
+A app da loja continua a abrir o site até o product owner confirmar a app empacotada.
+
+Como funciona:
+- `scripts/build-mobile-web.mjs` gera `mobile/www`: build estático do site, só com o ecrã
+  principal. Privacidade, Termos e «O que é apagado» abrem no site, no browser dentro da app.
+  Sem service worker (a app empacotada retira o antigo).
+- `mobile/scripts/packaged-config.mjs` gera a configuração Capacitor: sem `server.url`;
+  Android em `https://approvamais.pt` servido pela própria app (mesma origem da app atual,
+  por isso o progresso guardado no telemóvel continua lá); `CapacitorHttp` ligado.
+- Servidor da API: `https://aplus-exames.vercel.app` (domínio da Vercel do mesmo projeto; tem
+  de ser diferente de approvamais.pt). Os pedidos saem pelo canal nativo do telemóvel, com a
+  marca `X-APProva-App: packaged` (`app/lib/appShell.js`).
+- O servidor aceita pedidos sem Origin só com essa marca (`app/lib/server/packagedAppRequest.js`,
+  usado pela proteção CSRF). Um site de outro domínio não consegue enviar a marca: o browser
+  pede autorização CORS e o servidor não a dá. No login, o `middleware.js` dá a esses pedidos a
+  origem do site, que o Neon Auth já conhece (verificado em 2026-12-15: o Neon Auth recusa
+  origens desconhecidas e aceita approvamais.pt).
+- Atualizações do código passam a ir pelas lojas (D7: sem atualizações diretas de código). O
+  servidor tem de continuar a aceitar as versões antigas da app que ainda estejam instaladas.
+
+CI: o job `android-packaged` de `.github/workflows/android-build.yml` gera o artefacto
+`approva-android-packaged-test-N`: a app «APProva+ Teste» (`pt.approvamais.app.teste`), que se
+instala **ao lado** da app da loja, sem a substituir (dados separados).
+
+**Antes do teste:** o deploy de produção tem de incluir a alteração do servidor (marca da app).
+Sem ele, o estudo sem rede funciona, mas o login e a gravação online falham na app de teste.
+
+Teste no telemóvel Android:
+1. GitHub → Actions → «Android build» → última execução verde → Artifacts →
+   `approva-android-packaged-test-N` → extrair `app-debug.apk` → abrir no telemóvel
+   (autorizar a instalação desta fonte).
+2. Abrir «APProva+ Teste» com rede: abre logo, sem ecrã «Sem ligação».
+3. Criar conta ou entrar com email e palavra-passe. Fechar a app (deslizar para fora) e reabrir:
+   continua com sessão iniciada. **Se o login falhar, parar aqui** (travão do plano) e reportar.
+4. Fazer uma Missão. No site, com a mesma conta, o progresso aparece.
+5. Modo avião → abrir a app → a Missão e o Treino funcionam. Repor a rede: o progresso sobe
+   para a conta (Conta → Detalhes e cópias de segurança).
+6. Privacidade, Termos e «O que é apagado e o que fica» abrem no browser dentro da app; voltar
+   regressa à app.
+7. Botão voltar do Android recua ecrã a ecrã.
+8. Conta → Detalhes e cópias de segurança → «Versão da app: …» aparece.
+9. (Só com uma conta de teste) Eliminar conta → a app volta ao início com «A tua conta foi eliminada».
+
+Depois de passar: a build da loja passa a usar a configuração empacotada (mudança pequena no
+job `android`) e segue para o teste fechado. Nessa atualização pela Play, os testadores mantêm o
+progresso guardado no telemóvel, mas têm de **voltar a entrar na conta uma vez** (a sessão antiga
+era do site).
+
+Por fazer: iOS empacotado no Codemagic (mesmos dois scripts antes do `cap sync ios`); a primeira
+submissão à Apple sai já empacotada.
+
 ## Teste fechado da Google Play — testadores
 **Pedido do product owner (2026-12-12): lembrar-lhe isto sempre que se falar do teste
 fechado ou dos testadores, em qualquer conversa.**
@@ -69,8 +122,9 @@ Notas:
 - A lista «Equipa APProva+» (emails do product owner) fica sempre marcada.
 
 ## Limitações conhecidas (2026-12-06)
-- Sem rede, a app mostra o ecrã «Sem ligação» (não há modo offline de estudo).
-- A app carrega o site com `server.url`, que a documentação do Capacitor diz não se destinar a produção. Plano para empacotar a app e estudar sem rede: `plano-app-de-topo.md` (proposta, à espera de aprovação).
+- Sem rede, a app da loja mostra o ecrã «Sem ligação» (não há modo offline de estudo). A app
+  empacotada (secção acima) já estuda sem rede; falta o teste no telemóvel.
+- A app da loja carrega o site com `server.url`, que a documentação do Capacitor diz não se destinar a produção. A app empacotada (Fase 2 de `plano-app-de-topo.md`) substitui-a depois do teste no telemóvel.
 - Login Google e Entrar com a Apple ainda não existem na app (só email). Ver o plano no relatório.
 - Compras (RevenueCat) ainda não estão na app.
 - O Android 8–11 mostra a imagem de abertura esticada ao ecrã (imagem de fundo do tema).

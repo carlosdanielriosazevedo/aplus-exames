@@ -27,6 +27,7 @@ import {SECONDARY_EXAM_SUBJECTS} from "../data/subjects";
 import {screenAfterSignIn} from "../lib/subjectWorkspace";
 import {detectUnsavedWork,logoutPlan,logoutPromptCopy} from "../lib/logoutPlan";
 import {enabledSocialProviders,markSocialSignInPending,SOCIAL_PENDING_KEY} from "../lib/socialSignIn";
+import {ACCOUNT_DELETED_NOTICE_KEY,APP_BUILD_LABEL,PACKAGED_APP,apiUrl} from "../lib/appShell";
 
 // O motor de Matemática A só se carrega quando se junta progresso da conta (ver cloudApply.js).
 async function prepareCloudMerge(){
@@ -154,7 +155,7 @@ export function AccountCloud({s,setS,go,gate=false}){
 
   async function verifiedSessionUserId(){
     try{
-      const response=await fetch("/api/auth/session",{credentials:"include",cache:"no-store"});
+      const response=await fetch(apiUrl("/api/auth/session"),{credentials:"include",cache:"no-store"});
       const body=response.ok?await response.json().catch(()=>null):null;
       return body?.ok&&body.user?.id?String(body.user.id):null;
     }catch{return null}
@@ -350,7 +351,10 @@ export function AccountCloud({s,setS,go,gate=false}){
       try{localStorage.removeItem(CLOUD_ACCOUNT_HINT_KEY)}catch{}
       try{sessionStorage.removeItem("a25-onboarding-entry")}catch{}
       rememberCloudSession(false);
-      window.location.replace("/eliminar-conta?concluido=1");
+      if(PACKAGED_APP){
+        try{sessionStorage.setItem(ACCOUNT_DELETED_NOTICE_KEY,"1")}catch{}
+        window.location.replace("/");
+      }else window.location.replace("/eliminar-conta?concluido=1");
     }finally{setBusy(false);setDeletePassword("")}
   }
 
@@ -698,6 +702,7 @@ export function AccountCloud({s,setS,go,gate=false}){
           <div><small>CÓPIAS DE SEGURANÇA</small><b>{snapshots.length}</b><span>{pending.length} tentativa{pending.length===1?"":"s"} pendente{pending.length===1?"":"s"}</span></div>
         </div>
         <p className="muted">Normalmente não precisas destes botões: o progresso é guardado e atualizado automaticamente. Usa-os apenas se te pedirmos ajuda para recuperar progresso.</p>
+        {APP_BUILD_LABEL&&<p className="muted">Versão da app: {APP_BUILD_LABEL}</p>}
         {!otherAccountOwnsDevice&&<div className="syncActions">
           <button onClick={saveCloud} disabled={busy}>↑ Guardar online</button>
           <button onClick={loadCloud} disabled={busy}>↓ Carregar progresso online</button>
