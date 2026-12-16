@@ -15,8 +15,12 @@ import {cloudMathEngineReady,loadCloudMathEngine,normalizeAfterCloud} from "../l
 import {settleDeviceForAccount,OPEN_HOME_AFTER_SIGNIN_KEY} from "../lib/signInDevice";
 import {completeSocialSignIn} from "../lib/socialSignIn";
 import {apiUrl} from "../lib/appShell";
+import {nativePlugin} from "../lib/nativeShell";
 
 const DEBOUNCE_MS=8000;
+// O aviso «Sem ligação» é só informativo: aparece uns segundos quando a ligação falha,
+// nunca bloqueia toques nem fica por cima do estudo; a app volta a tentar sozinha.
+const OFFLINE_NOTICE_MS=6000;
 
 const COPY={
   // "A guardar"/"Guardado" não aparecem durante o estudo (silêncio = está tudo
@@ -37,7 +41,7 @@ async function verifiedSession(){
     if(!response.ok)return {user:null,unavailable:true};
     const body=await response.json().catch(()=>null);
     return body?.ok&&body.user?.id?{user:body.user}:{user:null};
-  }catch{return {user:null,unavailable:true}}
+  }catch{return {user:null,unavailable:true,network:true}}
 }
 
 export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
@@ -45,6 +49,9 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
   const [account,setAccount]=useState(null);
   const [status,setStatus]=useState(null);
   const [waitDismissed,setWaitDismissed]=useState(false);
+  // A sessão ainda não foi confirmada porque não havia rede (ou o servidor falhou).
+  const [sessionPending,setSessionPending]=useState(false);
+  const [offlineNotice,setOfflineNotice]=useState(false);
   const adoptionRef=useRef(false);
   const busy=useRef(false);
   const again=useRef(false);
@@ -54,7 +61,13 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
 
   const refreshAccount=useCallback(async()=>{
     const result=await verifiedSession();
-    if(result.unavailable)return;
+    if(result.unavailable){
+      // App aberta sem rede: o estudo continua neste dispositivo e a sessão é
+      // confirmada quando a rede voltar (sem isto, o progresso só subia ao reabrir a app).
+      if(!accountRef.current){setSessionPending(true);if(result.network)setStatus("offline")}
+      return;
+    }
+    setSessionPending(false);
     // Regresso de "Continuar com Google/Microsoft": registar o consentimento e
     // separar o progresso por conta, como no login por email.
     if(result.user){
@@ -172,6 +185,34 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
   },[setS,refreshAccount]);
 
   useEffect(()=>{if(hydrated)refreshAccount()},[hydrated,refreshAccount]);
+  // Sessão por confirmar: tentar de novo quando a rede voltar, quando o aluno volta à
+  // app e, entretanto, com intervalos crescentes (5 s até 1 min).
+  useEffect(()=>{
+    if(!sessionPending)return undefined;
+    let stopped=false,inFlight=false,attempt=0,retryTimer=null;
+    const retry=async()=>{
+      if(stopped||inFlight)return;
+      inFlight=true;
+      try{await refreshAccount()}finally{inFlight=false}
+    };
+    const schedule=()=>{
+      clearTimeout(retryTimer);
+      retryTimer=setTimeout(async()=>{await retry();if(!stopped)schedule()},retryDelayMs(attempt++));
+    };
+    const onVisible=()=>{if(document.visibilityState==="visible")retry()};
+    window.addEventListener("online",retry);
+    document.addEventListener("visibilitychange",onVisible);
+    let resume=null;
+    try{resume=nativePlugin("App")?.addListener?.("resume",retry)}catch{}
+    schedule();
+    return ()=>{
+      stopped=true;
+      clearTimeout(retryTimer);
+      window.removeEventListener("online",retry);
+      document.removeEventListener("visibilitychange",onVisible);
+      Promise.resolve(resume).then(handle=>handle?.remove?.()).catch(()=>{});
+    };
+  },[sessionPending,refreshAccount]);
   useEffect(()=>{
     const onAuth=()=>refreshAccount();
     window.addEventListener(AUTH_CHANGED_EVENT,onAuth);
@@ -215,8 +256,21 @@ export default function CloudSyncLayer({s,setS,hydrated,screen,go}){
   },[account,cycle]);
 
 
+  useEffect(()=>{
+    if(status!=="offline"){setOfflineNotice(false);return undefined}
+    setOfflineNotice(true);
+    const hide=setTimeout(()=>setOfflineNotice(false),OFFLINE_NOTICE_MS);
+    return ()=>clearTimeout(hide);
+  },[status]);
+
   const copy=COPY[status];
   if(!copy||screen==="account")return null;
+  if(status==="offline"){
+    if(!offlineNotice||FOCUS_SCREENS.has(screen))return null;
+    return <div role="status" aria-live="polite" style={{...styles.pill,pointerEvents:"none"}}>
+      <span aria-hidden="true">{copy.icon}</span><span>{copy.text}</span>
+    </div>;
+  }
   if(status==="wait_assessment"){
     // Dentro da própria sessão não interrompe; fora dela diz qual é e leva lá.
     if(waitDismissed||FOCUS_SCREENS.has(screen))return null;

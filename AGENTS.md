@@ -117,7 +117,7 @@ Medição e decisão em `docs/content-quality/correcao-respostas-abertas-fqa.md`
 Detalhes em `docs/operations/plano-app-de-topo.md` (secções 6b e Fase 3).
 - **Ecrã de arranque fica.** Autorizado subir até 2 s; mantém-se em 1,1 s. Subir só se o teste no telemóvel mostrar que faz falta.
 - **Service worker no site (Fase 1, ponto 4): largado.**
-- **Fase 3 aprovada** («Podes avançar!!»): lembrete diário local, vibração, som opcional, Apronso com movimento em CSS e transições curtas. Só na app; no browser nada muda.
+- **Fase 3 aprovada** («Podes avançar!!»): lembrete diário local, vibração, som opcional, Apronso com movimento em CSS e transições curtas. Lembrete, vibração, som e transições só na app (no browser não mudam); o movimento do Apronso (recurso temporário em CSS do compromisso do Apronso) vale na app e no site.
   - Lembrete: `app/lib/dailyReminder.js` e `app/components/DailyReminderLayer.js`. Não é exato: não pedir a autorização de alarmes exatos (retirada em `mobile/android/app/src/main/AndroidManifest.xml`). Uma notificação por dia, com as disciplinas em falta; 7 dias agendados de cada vez.
   - Vibração e som: `app/lib/studyFeedback.js`. Sons gerados pela app, sem ficheiros nem licenças.
   - Preferências do telemóvel (`app/lib/devicePreferences.js`): hora do lembrete, vibração e som ficam só no telemóvel, nunca na conta nem nas contagens; apagadas com a conta e com o recomeço.

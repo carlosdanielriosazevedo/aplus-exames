@@ -150,6 +150,20 @@ testes. As partes difíceis reais são outras:
   piloto, ~1,2 MB) porque o motor o importa todo. Dividi-lo exige mexer no motor; fica para um passo próprio.
   Os 404 KiB do login (Neon Auth) são precisos para quem tem conta.
 
+**Ponto 2, correção de 2026-12-16 (sem rede ao abrir, com conta):**
+- Problema encontrado: se a app abria sem rede, a sessão da conta não ficava confirmada e nada voltava a tentar.
+  O progresso ficava guardado no telemóvel, mas só subia para a conta depois de fechar e reabrir a app.
+- Agora a app volta a confirmar a sessão sozinha (5 s, 15 s, 30 s e depois de minuto a minuto), quando a rede volta
+  e quando a app volta ao primeiro plano; depois sobe o progresso, sem reabrir (`app/components/CloudSyncLayer.js`).
+- O aviso «Sem ligação» passou a ser só informativo: aparece uns segundos, nunca recebe toques e não aparece nos
+  ecrãs de estudo. Antes podia ficar por cima do botão «Próxima pergunta» numa Missão sem rede.
+- Guarda: `tests/browser/offline-session-retry.spec.mjs`. Testado também na app empacotada no Chromium (abrir sem
+  rede, fazer a Missão, voltar a rede: a sessão e o progresso sobem sem reabrir).
+
+**D6 (medir o tempo de abertura): por fazer.** As contagens anónimas guardam-se em `funnel_daily`, que só aceita
+os passos que existem; medir a duração precisa de uma migração da base de dados de produção, que fica para o
+product owner aprovar.
+
 ### Fase 2 — App empacotada (~2–3 semanas; o estudo inicial pode mudar a estimativa)
 1. **Estudo de viabilidade (2 dias, num ambiente de pré-visualização, nunca em produção):**
    - gerar um build estático do `clientApp` para `mobile/www`;
@@ -257,10 +271,10 @@ testes. As partes difíceis reais são outras:
   vibração e som ficam só neste telemóvel, fora do progresso de estudo; não vão para a conta nem para contagens. São
   apagadas com «Eliminar conta», ao terminar sessão com limpeza e ao recomeçar do zero.
 - **Apronso (D5 continua em aberto):** nada foi encomendado, comprado nem gerado. Com a arte que já existe, e só em CSS
-  (o recurso temporário que o AGENTS.md permite): respiração mais natural, três pontos de «a pensar» na Missão de hoje,
+  (o recurso temporário que o AGENTS.md permite), na app e também no site: respiração mais natural, três pontos de «a pensar» na Missão de hoje,
   um pequeno salto ao lado de «Muito bem!» e um brilho curto ao concluir. Tudo para com «reduzir movimento». **Piscar os
   olhos não é possível** com a arte atual (é uma imagem só); precisa de arte em camadas, e isso é a decisão D5.
-- **Transições:** cada ecrã entra com um desvanecimento de 0,18 s (só opacidade, sem bibliotecas); para com «reduzir
+- **Transições** (só na app): cada ecrã entra com um desvanecimento de 0,18 s (só opacidade, sem bibliotecas); para com «reduzir
   movimento».
 - Testes: `tests/unit/dailyReminder.test.mjs`, `tests/unit/studyFeedbackAndPreferences.test.mjs`,
   `tests/browser/native-habit-delight.spec.mjs` (app com ponte nativa simulada e browser sem nada) e, no emulador,
