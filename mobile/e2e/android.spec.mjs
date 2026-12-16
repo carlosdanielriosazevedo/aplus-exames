@@ -9,8 +9,9 @@
 import {test,expect} from "@playwright/test";
 import {
   ACTIVITY,GATE_HEADING,PKG,SITE,
-  adb,adbTry,completeMission,connectDevice,currentDevice,deviceTimeIn,dismissIntro,finishDevice,foregroundPackage,launch,
-  mathAndPortugueseState,mathState,note,pageErrors,pidOf,setOnline,shot,sleep,startupTiming,stopApp,tapElement
+  adb,adbTry,completeMission,connectDevice,deviceTimeIn,dismissIntro,finishDevice,foregroundPackage,launch,
+  mathAndPortugueseState,mathState,note,pageErrors,pidOf,setOnline,shot,sleep,startupTiming,stopApp,tapElement,tapUiNode,
+  uiSummary,waitUiNode
 } from "./androidHarness.mjs";
 
 const WEB_APK=process.env.APPROVA_WEB_APK;
@@ -221,23 +222,28 @@ test("lembrete diário: pedido depois da Missão, autorização do Android e not
 
   const ask=page.getByRole("dialog",{name:"Queres que a app te lembre da Missão?"});
   await expect(ask).toBeVisible({timeout:10_000});
-  const time=deviceTimeIn(2);
+  const time=deviceTimeIn(3);
   note("lembrete · hora escolhida no teste",time);
   if(!time){note("lembrete · entrega","não testada: passaria a meia-noite");return}
   await ask.locator('input[type="time"]').fill(time);
   shot("20-pedido-do-lembrete");
+  note("lembrete · autorização antes do pedido",await page.evaluate(async()=>{
+    try{return (await window.Capacitor.Plugins.LocalNotifications.checkPermissions())?.display}catch(error){return `erro: ${error?.message||error}`}
+  }));
   await ask.getByRole("button",{name:"Ativar lembrete",exact:true}).click();
 
   // Autorização de notificações do Android 13+: o diálogo do próprio sistema.
-  const device=currentDevice();
-  let dialog="não apareceu";
-  try{
-    await device.wait({res:"com.android.permissioncontroller:id/permission_allow_button"},{timeout:15_000});
+  const allow=await waitUiNode(n=>/permission_allow_button$/u.test(n.res)||/^(Allow|Permitir)$/iu.test(n.text),25_000);
+  if(allow){
     shot("21-autorizacao-do-android");
-    await device.tap({res:"com.android.permissioncontroller:id/permission_allow_button"});
-    dialog="aceite";
-  }catch(error){dialog=`não encontrado: ${String(error?.message||error).slice(0,160)}`}
-  note("lembrete · diálogo de autorização",dialog);
+    note("lembrete · diálogo de autorização",{texto:allow.text,id:allow.res});
+    tapUiNode(allow);
+  }else{
+    shot("21-sem-dialogo-de-autorizacao");
+    note("lembrete · diálogo de autorização","não apareceu");
+    note("lembrete · ecrã do Android",uiSummary());
+    note("lembrete · página",await page.locator(".reminderSheet h2").allTextContents().catch(error=>String(error)));
+  }
   await expect(page.getByRole("dialog",{name:`Combinado: às ${time}.`})).toBeVisible({timeout:15_000});
   await page.getByRole("button",{name:"Continuar",exact:true}).click();
 
@@ -269,11 +275,15 @@ test("lembrete diário: pedido depois da Missão, autorização do Android e not
 
   // Tocar no lembrete abre a app em Português (a disciplina em falta).
   let opened="não";
-  try{
-    await device.tap({text:/Missão de hoje/u});
+  const entry=await waitUiNode(n=>/Missão de hoje|Português: a tua Missão/u.test(n.text),15_000);
+  if(entry){
+    tapUiNode(entry);
     await sleep(3000);
     opened=foregroundPackage()===PKG?"app aberta":`primeiro plano: ${foregroundPackage()}`;
-  }catch(error){opened=`toque falhou: ${String(error?.message||error).slice(0,160)}`}
+  }else{
+    opened="notificação não encontrada na gaveta";
+    note("lembrete · gaveta",uiSummary());
+  }
   adbTry("shell","cmd","statusbar","collapse");
   note("lembrete · toque na notificação",opened);
   if(opened==="app aberta"){
