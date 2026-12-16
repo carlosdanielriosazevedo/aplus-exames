@@ -28,6 +28,8 @@ import {screenAfterSignIn} from "../lib/subjectWorkspace";
 import {detectUnsavedWork,logoutPlan,logoutPromptCopy} from "../lib/logoutPlan";
 import {enabledSocialProviders,markSocialSignInPending,SOCIAL_PENDING_KEY} from "../lib/socialSignIn";
 import {ACCOUNT_DELETED_NOTICE_KEY,APP_BUILD_LABEL,PACKAGED_APP,apiUrl} from "../lib/appShell";
+import AppPreferences from "./AppPreferences";
+import {forgetDevicePreferences} from "../lib/devicePreferences";
 
 // O motor de Matemática A só se carrega quando se junta progresso da conta (ver cloudApply.js).
 async function prepareCloudMerge(){
@@ -348,6 +350,8 @@ export function AccountCloud({s,setS,go,gate=false}){
       }
       const owner=activeStateAccount()||(session.user?String(session.user.id):null);
       eraseAcademicDataFromDevice(owner);
+      // Sem lembrete herdado pelo próximo aluno deste telemóvel (sai na sincronização seguinte).
+      forgetDevicePreferences();
       try{localStorage.removeItem(CLOUD_ACCOUNT_HINT_KEY)}catch{}
       try{sessionStorage.removeItem("a25-onboarding-entry")}catch{}
       rememberCloudSession(false);
@@ -375,6 +379,7 @@ export function AccountCloud({s,setS,go,gate=false}){
       try{sessionStorage.removeItem("a25-onboarding-entry")}catch{}
       if(plan.kind==="purge"&&owner){
         purgeAccountFromDevice(owner);
+        forgetDevicePreferences();
         // O dispositivo fica limpo: já não existe progresso anónimo posto à parte.
         discardAnonymousArchive();
         try{localStorage.removeItem(CLOUD_ACCOUNT_HINT_KEY)}catch{}
@@ -693,6 +698,9 @@ export function AccountCloud({s,setS,go,gate=false}){
         {accountSummarySubjects(s).map(id=><div key={id}><b>{subjectXp(s,id)}</b><span>XP em {subjectLabel(id)}</span></div>)}
       </div>
 
+      {/* Lembrete diário, vibração e som: só dentro da app (Fase 3, 2026-12-15). */}
+      <AppPreferences/>
+
       <details className="cloudTechnicalDetails">
         <summary>Detalhes e cópias de segurança</summary>
         <p className="muted">O progresso é guardado automaticamente e aparece nos teus outros dispositivos. Se houver versões diferentes, pedimos-te para escolher antes de substituir alguma coisa. Cada conta só acede ao seu próprio progresso.</p>
@@ -770,6 +778,9 @@ export function AccountCloud({s,setS,go,gate=false}){
         <small><a href="/eliminar-conta">O que é apagado e o que fica</a></small>
       </details>
     </>}
+
+    {/* Sem sessão iniciada (e fora do pedido de conta), as definições da app ficam no fim. */}
+    {!gate&&!(cfg.configured&&!session.loading&&user)&&<AppPreferences/>}
 
     {message&&<div className={"cloudMessage "+(message.ok?"ok":"bad")}><b>{message.ok?"✓":"!"}</b><span>{message.text}</span></div>}
 

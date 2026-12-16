@@ -61,6 +61,9 @@ import {activateSubjectState,finishSubjectOnboardingState,normalizeSubjectWorksp
 import {useOnboardingDraft,clearOnboardingDraft} from "./lib/onboardingDraft";
 import {useKeyboardAwareness} from "./lib/keyboardAwareness";
 import {useRevealFeedback} from "./lib/revealFeedback";
+import {announceMissionCompleted} from "./lib/studyFeedback";
+import {forgetDevicePreferences} from "./lib/devicePreferences";
+import DailyReminderLayer from "./components/DailyReminderLayer";
 import "./portugues-mini-exame/passage-mini-exam.css";
 import {betaEvent,sessionStart,sessionFinish,betaSummary} from "./lib/beta";
 import {
@@ -716,13 +719,14 @@ export default function App(){
     if(hasPendingAssessment(s))return;
     clearLocalState(s.betaMode==="friends_beta"?FRIENDS_STORAGE_KEY:undefined);
     clearAllLaneDrafts(s.betaMode||"internal");
+    forgetDevicePreferences();
     clearCompletionRegistry();
     setRecoveredSession(null);
     setS(isFriendsBeta(s)?activateFriendsBeta(initial):initial);go("welcome");
   }}/>;
   })();
 
-  return <>{MAINTENANCE_MESSAGE&&<div role="status" style={{position:"sticky",top:0,zIndex:9500,background:"#fff8e8",borderBottom:"1px solid #f0dfae",color:"#6b4e00",padding:"8px 14px",fontSize:13,textAlign:"center"}}>{MAINTENANCE_MESSAGE}</div>}{view}{hydrated&&cloudHint&&!isFriendsBeta(s)&&<CloudSyncLayer s={s} setS={setS} hydrated={hydrated} screen={screen} go={go}/>}</>;
+  return <>{MAINTENANCE_MESSAGE&&<div role="status" style={{position:"sticky",top:0,zIndex:9500,background:"#fff8e8",borderBottom:"1px solid #f0dfae",color:"#6b4e00",padding:"8px 14px",fontSize:13,textAlign:"center"}}>{MAINTENANCE_MESSAGE}</div>}{view}{hydrated&&cloudHint&&!isFriendsBeta(s)&&<CloudSyncLayer s={s} setS={setS} hydrated={hydrated} screen={screen} go={go}/>}{hydrated&&<DailyReminderLayer s={s} setS={setS} go={go} screen={screen}/>}</>;
 }
 
 function FriendsBetaDisclaimer({s,compact=false}){
@@ -1186,6 +1190,7 @@ function DailyMissionModal({s,plan,mode="new",onStart,onDismiss}){
           </div>
         </div>
         <Apronso pose="thinking" className="dailyMissionApronso" alt="Apronso apresenta a Missão de hoje"/>
+        <span className="apronsoThought" aria-hidden="true"><i/><i/><i/></span>
       </div>
 
       <p className="dailyMissionReason">{mode==="resume"
@@ -1552,6 +1557,7 @@ function Mission({s,setS,go,recoveredDraft=null,onRecovered=()=>{}}){
     },{at:activityAt});
     clearSessionDraft(s.betaMode||"internal");
     setS(finished);go("missionResult");
+    announceMissionCompleted("math-a");
   }
 
   function next(){

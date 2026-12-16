@@ -25,6 +25,9 @@ Estado em 2026-12-06: **projeto criado, build Android no CI; nada submetido às 
 | Sem «Continuar com Google/Microsoft» até haver login nativo | `socialSignIn.js` |
 | Ecrã «Sem ligação» quando o site não abre | `mobile/www/offline.html` (`server.errorPath`) |
 | Áreas do entalhe e teclado | SystemBars do Capacitor (Android ponta a ponta) + `env(safe-area-inset-*)` já usado no CSS |
+| Lembrete diário local (pedido depois de uma Missão concluída; hora escolhida pelo aluno) | `DailyReminderLayer.js`, `dailyReminder.js` (LocalNotifications) |
+| Vibração leve ao acertar e ao concluir a Missão; som opcional (desligado por defeito) | `studyFeedback.js` (Haptics) |
+| Conta → «Nesta app»: lembrete, hora, vibração e sons | `AppPreferences.js`, `devicePreferences.js` |
 
 ## Ícones e abertura
 Derivados da arte aprovada por `mobile/scripts/derive-native-icons.py`, que só **lê** os
@@ -141,6 +144,46 @@ Na app empacotada, uma correção de conteúdo só chega com uma versão nova na
 
 Por fazer: iOS empacotado no Codemagic (mesmos dois scripts antes do `cap sync ios`); a primeira
 submissão à Apple sai já empacotada.
+
+## Lembrete diário, vibração e som (Fase 3) — estado e teste no telemóvel
+Estado em 2026-12-16: **código feito, testado no computador e no emulador; falta o teste no telemóvel.**
+Regras e decisões em `plano-app-de-topo.md` (Fase 3) e no AGENTS.md (2026-12-15).
+
+Nativo:
+- Plugins `@capacitor/local-notifications` e `@capacitor/haptics` (gratuitos, versões fixas em
+  `mobile/package.json`). Só chegam aos alunos numa **build nova da loja**; a app atual da loja não
+  os tem e não mostra nada sobre lembretes.
+- Permissões que entram no Android: notificações (pedida ao aluno só quando ativa o lembrete),
+  vibração, arranque do telemóvel (para repor os lembretes depois de reiniciar) e `WAKE_LOCK`.
+  **A de alarmes exatos é retirada** no `AndroidManifest.xml` (`tools:node="remove"`): com ela, o
+  Android 12+ abriria uma página de definições ao aluno. O lembrete pode chegar uns minutos depois
+  da hora.
+- Canal de notificações «Lembrete diário». Ícone pequeno: `res/drawable/ic_stat_approva.xml` (o «+»
+  da marca em branco, desenhado à parte; os ícones bloqueados não mudam). Cor `#F59E0B`.
+- iOS: `cap sync ios` acrescenta os dois plugins (`mobile/ios/App/CapApp-SPM/Package.swift`). O
+  iPhone pede autorização da mesma forma.
+- Play Console: a segurança dos dados não muda (nada sai do telemóvel). As preferências ficam só
+  no telemóvel.
+
+Teste no telemóvel (Android e iPhone):
+1. Fazer a Missão de uma disciplina: no fim aparece «Queres que a app te lembre da Missão?».
+   Abrir a app sem fazer a Missão nunca o mostra.
+2. Escolher uma hora daqui a 3 minutos → «Ativar lembrete» → o telemóvel pede autorização →
+   permitir → «Combinado: às HH:MM.».
+3. Sair da app. À hora (ou uns minutos depois) chega uma notificação com a(s) disciplina(s) cuja
+   Missão falta hoje. Confirmar o ícone pequeno na barra de estado (um «+» branco).
+4. Tocar na notificação: abre a app nessa disciplina.
+5. Fazer todas as Missões do dia: o lembrete de hoje não chega.
+6. Conta → «Nesta app»: mudar a hora, desligar o lembrete (deixa de chegar), desligar a vibração
+   (acertar deixa de vibrar), ligar os sons (ouve-se um som curto).
+7. Recusar a autorização no passo 2: a app diz que o telemóvel não deixou; em Conta o interruptor
+   fica desligado, com «As notificações estão desligadas nas definições do telemóvel.». Ligar o
+   interruptor volta a pedir (depois de duas recusas o Android já não pergunta: é nas definições).
+8. Reiniciar o telemóvel com o lembrete ligado: continua a chegar.
+
+Automático: `tests/browser/native-habit-delight.spec.mjs` (ponte nativa simulada) e o teste
+«lembrete diário» de `mobile/e2e/android.spec.mjs` no emulador (autorização real do Android e
+notificação entregue).
 
 ## Teste fechado da Google Play — testadores
 **Pedido do product owner (2026-12-12): lembrar-lhe isto sempre que se falar do teste

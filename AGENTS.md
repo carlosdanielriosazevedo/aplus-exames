@@ -85,11 +85,11 @@ Machine-only validation is allowed only for the current closed-beta policy. Keep
 ## Decisões do product owner — 2026-12-12 (plano «app de topo»)
 Plano em `docs/operations/plano-app-de-topo.md`.
 - **Sem prazo.** O prazo de 7 de janeiro de 2027 deixou de valer. A prioridade é a qualidade.
-- **D1.** Aprovadas as Fases 0 e 1. A Fase 2 foi aprovada em 2026-12-15 (ver «Apps nativas»). As Fases 3 e 4 continuam a precisar de ordem explícita.
+- **D1.** Aprovadas as Fases 0 e 1. A Fase 2 e a Fase 3 foram aprovadas em 2026-12-15 (ver «Decisões do product owner — 2026-12-15»). A Fase 4 continua a precisar de ordem explícita.
 - **D2.** Em Português e FQ A, cada área mostra «A recolher dados» até ter pelo menos 5 respostas que contam como evidência (as repetições valem menos, como na evidência académica). O índice global usa só as áreas que já passaram esse limiar. Regra em `app/lib/progressEvidence.js`.
-- **D3** (Fase 3, não começar sem ordem). Lembrete local pedido depois da primeira Missão concluída, nunca ao abrir; hora escolhida pelo aluno (sugestão 19:00); no máximo 1 por dia. Regra decidida em 2026-12-13: o lembrete avisa das Missões por fazer nesse dia nas disciplinas que o aluno escolheu (uma só notificação, com as disciplinas em falta); não aparece se estiverem todas feitas.
+- **D3** (Fase 3, aprovada em 2026-12-15; regra em `app/lib/dailyReminder.js`). Lembrete local pedido depois da primeira Missão concluída, nunca ao abrir; hora escolhida pelo aluno (sugestão 19:00); no máximo 1 por dia. Regra decidida em 2026-12-13: o lembrete avisa das Missões por fazer nesse dia nas disciplinas que o aluno escolheu (uma só notificação, com as disciplinas em falta); não aparece se estiverem todas feitas.
 - **D4** (Fase 3). Som desligado por defeito; vibração ligada.
-- **D5.** Ainda não está decidido quem faz as animações do Apronso. Não contratar, comprar nem gerar animações sem ordem.
+- **D5.** Ainda não está decidido quem faz as animações do Apronso. Não contratar, comprar nem gerar animações sem ordem. (Até lá, só movimento em CSS sobre a arte que existe; piscar os olhos precisa de arte em camadas.)
 - **D6.** Aprovado medir o tempo de abertura da app de forma anónima: só duração e plataforma, sem identificadores.
 - **D7.** Não usar serviços de atualização direta de código.
 - **D8.** Não usar notificações remotas (Firebase/APNs). Só lembretes locais.
@@ -112,6 +112,16 @@ Medição e decisão em `docs/content-quality/correcao-respostas-abertas-fqa.md`
 - **Exames Completos de FQ A: nota só sobre os pontos que a app corrige** (Modelo 1: 162; Modelo 2: 170), nos opcionais os 4 melhores entre esses. Nunca apresentar este resultado como nota em 200 pontos, nem somar a autoavaliação.
 - **Mínimo de 8 palavras nas respostas escritas** (respostas restritas e textos) de Português e FQ A: com menos, a resposta não conta como dada e não dá XP. Respostas curtas de Português, escolha múltipla, problemas por etapas e Matemática A ficam de fora. Regra em `app/lib/writtenAnswerMinimum.js`.
 - **Sem custos extras de IA: o aluno apenas se autoavalia** (última decisão do dia). Não há correção por IA das respostas abertas, nem respostas-modelo ou guias novos que precisem de revisão por outra IA. Não propor correção por IA sem ordem explícita do product owner.
+
+## Decisões do product owner — 2026-12-15 (app nativa)
+Detalhes em `docs/operations/plano-app-de-topo.md` (secções 6b e Fase 3).
+- **Ecrã de arranque fica.** Autorizado subir até 2 s; mantém-se em 1,1 s. Subir só se o teste no telemóvel mostrar que faz falta.
+- **Service worker no site (Fase 1, ponto 4): largado.**
+- **Fase 3 aprovada** («Podes avançar!!»): lembrete diário local, vibração, som opcional, Apronso com movimento em CSS e transições curtas. Só na app; no browser nada muda.
+  - Lembrete: `app/lib/dailyReminder.js` e `app/components/DailyReminderLayer.js`. Não é exato: não pedir a autorização de alarmes exatos (retirada em `mobile/android/app/src/main/AndroidManifest.xml`). Uma notificação por dia, com as disciplinas em falta; 7 dias agendados de cada vez.
+  - Vibração e som: `app/lib/studyFeedback.js`. Sons gerados pela app, sem ficheiros nem licenças.
+  - Preferências do telemóvel (`app/lib/devicePreferences.js`): hora do lembrete, vibração e som ficam só no telemóvel, nunca na conta nem nas contagens; apagadas com a conta e com o recomeço.
+  - Abrir a app ou tocar num lembrete nunca conta para a sequência.
 
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
@@ -147,7 +157,7 @@ Objetivo do product owner: publicadas nas duas lojas. **Sem prazo:** o prazo de 
 - Pagamentos só pelas lojas dentro das apps (RevenueCat). Nunca mostrar nem ligar a pagamentos fora da loja dentro da app iOS.
 - Detalhes: `docs/operations/apps-nativas.md`.
 - **Teste fechado da Google Play (pedido do product owner, 2026-12-12):** sempre que se falar do teste fechado ou dos testadores, lembrar-lhe os passos para adicionar os emails dos testadores (secção «Teste fechado da Google Play — testadores» em `docs/operations/apps-nativas.md`). Sem o email na lista, o testador não consegue instalar.
-- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. Fases 0 e 1 aprovadas em 2026-12-12; Fase 2 aprovada em 2026-12-15; as Fases 3 e 4 só começam com ordem explícita do product owner. Decisões D1–D8 na secção «Decisões do product owner — 2026-12-12». O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
+- **Plano «app de topo» (2026-12-12):** `docs/operations/plano-app-de-topo.md` — empacotar a app no telemóvel, estudo sem rede, lembretes, vibração, som e Apronso animado. Fases 0 e 1 aprovadas em 2026-12-12; Fases 2 e 3 aprovadas em 2026-12-15; a Fase 4 (widget, login Google/Apple nativo, Premium) só começa com ordem explícita do product owner. Decisões D1–D8 na secção «Decisões do product owner — 2026-12-12». O Capacitor avisa que `server.url` (a configuração atual) não se destina a produção.
 
 ## Repository / deployment
 Repository: carlosdanielriosazevedo/aplus-exames

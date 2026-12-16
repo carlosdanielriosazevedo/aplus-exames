@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -41,4 +42,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Lembrete diário (Fase 3): o plugin de notificações locais declara alarmes exatos,
+         mas o lembrete não precisa deles (pode chegar uns minutos depois). Sem esta
+         autorização, o Android não pede «Alarmes e lembretes» e a Google Play não a
+         trata como autorização sensível. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

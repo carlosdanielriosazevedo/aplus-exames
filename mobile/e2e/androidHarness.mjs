@@ -165,6 +165,26 @@ export function mathState(){
   return state;
 }
 
+// Matemática A e Português, os dois com diagnóstico feito e a Missão de hoje por fazer
+// (lembrete diário: a notificação de hoje fica com Português depois da Missão de Matemática A).
+export function mathAndPortugueseState(){
+  const now=Date.now();
+  const state=mathState();
+  state.selectedSubjectIds=["math-a","portuguese"];
+  state.subjectSettings.portuguese={profileConfigured:true,curriculumConfigured:true,recentGrade:14,examTiming:"thisYear",goal:16};
+  state.subjectProgress={portuguese:{subjectId:"portuguese",version:4,diagnosticDone:true,diagnosticCompletedAt:now-3*24*60*60*1000,
+    sessions:[],missionHistory:[],competence:{},errorPatterns:{},errorMemoryVersion:1,lastPosition:null,lastActivityAt:now-3*24*60*60*1000}};
+  return state;
+}
+
+// Hora do telemóvel (HH:MM) daqui a `minutes` minutos, ou null se passar a meia-noite.
+export function deviceTimeIn(minutes){
+  const [h,m,sec]=adb("shell","date","+%H:%M:%S").trim().split(":").map(Number);
+  let total=h*60+m+minutes+(sec>40?1:0);
+  if(total>=24*60)return null;
+  return `${String(Math.floor(total/60)).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
+}
+
 export async function dismissIntro(page){
   for(const name of ["Saltar explicação","Agora não · ver a Home"]){
     const button=page.getByRole("button",{name,exact:true});

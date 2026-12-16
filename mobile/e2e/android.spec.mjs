@@ -9,8 +9,8 @@
 import {test,expect} from "@playwright/test";
 import {
   ACTIVITY,GATE_HEADING,PKG,SITE,
-  adb,adbTry,completeMission,connectDevice,dismissIntro,finishDevice,foregroundPackage,launch,mathState,
-  note,pageErrors,pidOf,setOnline,shot,sleep,startupTiming,stopApp,tapElement
+  adb,adbTry,completeMission,connectDevice,currentDevice,deviceTimeIn,dismissIntro,finishDevice,foregroundPackage,launch,
+  mathAndPortugueseState,mathState,note,pageErrors,pidOf,setOnline,shot,sleep,startupTiming,stopApp,tapElement
 } from "./androidHarness.mjs";
 
 const WEB_APK=process.env.APPROVA_WEB_APK;
@@ -82,6 +82,12 @@ test("migração: a app que abre o site atualiza para a empacotada sem perder o 
   await expect(page.locator(".adaptivePath")).toBeVisible({timeout:60_000});
   await dismissIntro(page);
   await completeMission(page);
+  // Fase 3: depois da Missão concluída, a app pergunta (uma vez) pelo lembrete diário.
+  // Aqui o aluno diz «Agora não» (o caminho do «sim» está no teste do lembrete).
+  const reminderAsk=page.getByRole("dialog",{name:"Queres que a app te lembre da Missão?"});
+  await expect(reminderAsk).toBeVisible({timeout:10_000});
+  await reminderAsk.getByRole("button",{name:"Agora não",exact:true}).click();
+  await expect(reminderAsk).toHaveCount(0);
   shot("04-missao-concluida-sem-rede");
   await stopApp();
   ({page}=await launch("depois-da-missao"));
@@ -195,6 +201,85 @@ test("instalação nova: abre logo, teclado, botão voltar e sem rede",async()=>
   expect(await page.evaluate(()=>document.documentElement.classList.contains("returningStudent")),"arranque de quem já tem progresso").toBe(true);
   await sleep(800);
   shot("16-sem-rede-a-frio");
+  await setOnline(true);
+});
+
+test("lembrete diário: pedido depois da Missão, autorização do Android e notificação entregue",async()=>{
+  await stopApp();
+  adb("shell","pm","clear",PKG);
+  // Sem rede (e sem sessão): a app abre na Home com o progresso deste telemóvel.
+  await setOnline(false);
+  let {page}=await launch("lembrete");
+  await page.evaluate(state=>localStorage.setItem("a25",JSON.stringify(state)),mathAndPortugueseState());
+  await page.reload();
+  await expect(page.locator(".adaptivePath")).toBeVisible({timeout:60_000});
+  await dismissIntro(page);
+  // Ao abrir: nunca se pergunta pelo lembrete.
+  await sleep(2000);
+  await expect(page.getByText("Queres que a app te lembre da Missão?")).toHaveCount(0);
+  await completeMission(page);
+
+  const ask=page.getByRole("dialog",{name:"Queres que a app te lembre da Missão?"});
+  await expect(ask).toBeVisible({timeout:10_000});
+  const time=deviceTimeIn(2);
+  note("lembrete · hora escolhida no teste",time);
+  if(!time){note("lembrete · entrega","não testada: passaria a meia-noite");return}
+  await ask.locator('input[type="time"]').fill(time);
+  shot("20-pedido-do-lembrete");
+  await ask.getByRole("button",{name:"Ativar lembrete",exact:true}).click();
+
+  // Autorização de notificações do Android 13+: o diálogo do próprio sistema.
+  const device=currentDevice();
+  let dialog="não apareceu";
+  try{
+    await device.wait({res:"com.android.permissioncontroller:id/permission_allow_button"},{timeout:15_000});
+    shot("21-autorizacao-do-android");
+    await device.tap({res:"com.android.permissioncontroller:id/permission_allow_button"});
+    dialog="aceite";
+  }catch(error){dialog=`não encontrado: ${String(error?.message||error).slice(0,160)}`}
+  note("lembrete · diálogo de autorização",dialog);
+  await expect(page.getByRole("dialog",{name:`Combinado: às ${time}.`})).toBeVisible({timeout:15_000});
+  await page.getByRole("button",{name:"Continuar",exact:true}).click();
+
+  const alarms=adbTry("shell","dumpsys","alarm").split("\n").filter(line=>line.includes(PKG)).length;
+  const channel=/lembrete-diario/.test(adbTry("shell","dumpsys","notification"));
+  const exactAlarm=adbTry("shell","dumpsys","package",PKG).includes("SCHEDULE_EXACT_ALARM");
+  note("lembrete · agendado",{linhasDeAlarme:alarms,canal:channel,autorizacaoAlarmeExato:exactAlarm});
+  expect(alarms,"alarmes do lembrete agendados").toBeGreaterThan(0);
+  expect(exactAlarm,"a app não pede alarmes exatos").toBe(false);
+
+  // O aluno sai da app. À hora escolhida chega uma notificação, só com Português (a Missão de
+  // Matemática A de hoje já está feita).
+  adb("shell","input","keyevent","KEYCODE_HOME");
+  // O lembrete não é exato (sem autorização de alarmes exatos): o Android pode atrasá-lo um
+  // pouco, por isso espera-se até 7 minutos.
+  let delivered="";
+  for(let i=0;i<84&&!delivered;i++){
+    await sleep(5000);
+    const dump=adbTry("shell","dumpsys","notification","--noredact");
+    delivered=dump.split(/\n\s*NotificationRecord/u).find(part=>part.includes(`pkg=${PKG}`)&&/id=41\d\d\b|Missão de hoje/u.test(part))||"";
+  }
+  note("lembrete · notificação entregue",delivered?delivered.replace(/\s+/gu," ").slice(0,900):"não chegou em 7 minutos");
+  expect(delivered,"a notificação do lembrete chegou").not.toBe("");
+  expect(delivered).toContain("Português: a tua Missão de hoje demora 3 a 5 minutos.");
+  expect(delivered).not.toContain("Matemática A:");
+  adbTry("shell","cmd","statusbar","expand-notifications");
+  await sleep(1500);
+  shot("22-lembrete-na-gaveta");
+
+  // Tocar no lembrete abre a app em Português (a disciplina em falta).
+  let opened="não";
+  try{
+    await device.tap({text:/Missão de hoje/u});
+    await sleep(3000);
+    opened=foregroundPackage()===PKG?"app aberta":`primeiro plano: ${foregroundPackage()}`;
+  }catch(error){opened=`toque falhou: ${String(error?.message||error).slice(0,160)}`}
+  adbTry("shell","cmd","statusbar","collapse");
+  note("lembrete · toque na notificação",opened);
+  if(opened==="app aberta"){
+    await expect(page.getByText("Português adaptado ao teu percurso",{exact:false})).toBeVisible({timeout:20_000});
+    shot("23-depois-de-tocar-no-lembrete");
+  }
   await setOnline(true);
 });
 

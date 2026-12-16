@@ -1,9 +1,11 @@
 # Plano: APProva+ como app de topo (opção B)
 
-**Estado (2026-12-15):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
-A Fase 0 está feita e publicada; a Fase 1 está em curso (ponto 1 feito). **Fase 2 aprovada pelo product owner em 2026-12-15**
+**Estado (2026-12-16):** o product owner aprovou as Fases 0 e 1 (D1) e respondeu às decisões D2–D8 (secção 6).
+A Fase 0 está feita e publicada; da Fase 1, o ponto 1 está feito e o ponto 4 foi largado (decisão de 2026-12-15).
+**Fase 2 aprovada pelo product owner em 2026-12-15**
 («Não quero que a app abra o site, quero que a app seja uma app normal, top. Faz o que for preciso»): código feito e testado no
-computador, falta o teste no telemóvel (estado abaixo). As Fases 3 e 4 só começam com ordem explícita do product owner.
+computador, falta o teste no telemóvel (estado abaixo). **Fase 3 aprovada em 2026-12-15** («Podes avançar!!»): código feito e
+testado no computador e no emulador (estado na Fase 3). A Fase 4 só começa com ordem explícita do product owner.
 
 **Contexto:** o product owner deixou cair o prazo de 7 de janeiro de 2027 (decisão de 2026-12-12: a prioridade é a qualidade). A app das lojas abre hoje o
 site https://approvamais.pt dentro de uma WebView (`server.url` no Capacitor). Este plano leva-a a abrir logo, funcionar sem
@@ -120,6 +122,9 @@ testes. As partes difíceis reais são outras:
 - o JavaScript do arranque desce de forma medida (meta: metade);
 - `TECHNICAL GATE: GO`.
 
+**Decisão de 2026-12-15: o ponto 4 (service worker no site) foi largado pelo product owner.** A app empacotada
+(Fase 2) já abre e estuda sem rede sem ele; no browser e na app atual da loja fica só a página «Sem ligação».
+
 **Estado (2026-12-14): ponto 1 feito; pontos 2–5 por fazer.**
 - A divisão por disciplina já existia: quem abre FQ A não descarrega Português nem Matemática A, e vice-versa.
   A medição no browser (build de produção, 390 px, todo o JavaScript descarregado até a página ficar parada)
@@ -229,6 +234,40 @@ testes. As partes difíceis reais são outras:
 - vibração e som obedecem às definições;
 - as animações não atrasam o arranque e param com «reduzir movimento».
 
+**Estado da Fase 3 (2026-12-16): código feito; testado no computador e no emulador Android; falta o teste no telemóvel.**
+- **Lembrete diário** (`app/lib/dailyReminder.js`, `app/components/DailyReminderLayer.js`):
+  - só na app (no browser não aparece nada);
+  - o pedido aparece depois de uma Missão concluída, uma vez, nunca ao abrir;
+  - o aluno escolhe a hora (19:00 sugerido) ou diz «Agora não»; muda a hora ou desliga em Conta → «Nesta app»;
+  - uma notificação por dia, com as disciplinas cuja Missão falta; hoje só as que faltam e nenhuma se estiverem todas
+    feitas. Ao concluir a última, o lembrete de hoje é cancelado e retirado da gaveta;
+  - texto: «Português: a tua Missão de hoje demora 3 a 5 minutos.» ou «Ainda por fazer: A e B. Cada Missão demora 3 a
+    5 minutos.»;
+  - tocar no lembrete abre a app na disciplina em falta;
+  - não é exato: a app não pede a autorização de alarmes exatos (retirada do manifesto), porque o Android 12+ abriria
+    uma página de definições ao aluno. O Android pode atrasá-lo alguns minutos;
+  - a app agenda os próximos 7 dias de cada vez que abre ou volta ao primeiro plano. **Escolha técnica:** quem não abrir
+    a app durante 7 dias deixa de receber lembretes até voltar. Dá para mudar (mais dias), se o product owner quiser;
+  - abrir a app ou tocar no lembrete nunca conta para a sequência.
+- **Vibração** (`@capacitor/haptics`, `app/lib/studyFeedback.js`): leve ao acertar, mais marcada ao concluir a Missão.
+  Ligada por defeito (D4); desliga-se em Conta.
+- **Som** (D4, desligado por defeito): três sons curtos (acerto, erro, Missão concluída) gerados pela própria app, sem
+  ficheiros de áudio nem licenças. Liga-se em Conta.
+- **Preferências do telemóvel** (`app/lib/devicePreferences.js`, chave `approva-device-preferences`): hora do lembrete,
+  vibração e som ficam só neste telemóvel, fora do progresso de estudo; não vão para a conta nem para contagens. São
+  apagadas com «Eliminar conta», ao terminar sessão com limpeza e ao recomeçar do zero.
+- **Apronso (D5 continua em aberto):** nada foi encomendado, comprado nem gerado. Com a arte que já existe, e só em CSS
+  (o recurso temporário que o AGENTS.md permite): respiração mais natural, três pontos de «a pensar» na Missão de hoje,
+  um pequeno salto ao lado de «Muito bem!» e um brilho curto ao concluir. Tudo para com «reduzir movimento». **Piscar os
+  olhos não é possível** com a arte atual (é uma imagem só); precisa de arte em camadas, e isso é a decisão D5.
+- **Transições:** cada ecrã entra com um desvanecimento de 0,18 s (só opacidade, sem bibliotecas); para com «reduzir
+  movimento».
+- Testes: `tests/unit/dailyReminder.test.mjs`, `tests/unit/studyFeedbackAndPreferences.test.mjs`,
+  `tests/browser/native-habit-delight.spec.mjs` (app com ponte nativa simulada e browser sem nada) e, no emulador,
+  o teste «lembrete diário» de `mobile/e2e/android.spec.mjs` (pedido depois da Missão, autorização do Android,
+  notificação entregue à hora escolhida, toque abre Português).
+- **Nova build nas lojas:** os plugins são nativos. A app atual da loja não os tem e continua igual até à próxima build.
+
 ### Fase 4 — Depois
 - **Widget no ecrã inicial** com a Missão do dia e a sequência. Exige código nativo: Kotlin/Glance no Android e WidgetKit
   no iOS, ~1 semana por plataforma.
@@ -241,7 +280,7 @@ testes. As partes difíceis reais são outras:
 |---|---|
 | Perder progresso na mudança de origem | Gravação forçada antes da atualização, testes de ponta a ponta com contas fictícias; adiar se houver dúvida |
 | Login fora do domínio inseguro | Estudo de 2 dias com travão; origens explícitas; testes de recusa |
-| Service worker a servir código partido | `sw.js` sem cache, versão, desregisto de emergência |
+| Service worker a servir código partido | Largado (2026-12-15): o site não ganha service worker novo; a app empacotada retira o antigo |
 | Pergunta errada já publicada | Lista de suspensas no servidor, ativa em minutos |
 | Telemóveis baratos lentos | Dividir conteúdo (Fase 1) e medir; só se continuar mau se reavalia React Native |
 | Apple recusar | iOS só sai empacotado, com funções nativas reais (lembretes, vibração, sem rede) |
@@ -261,6 +300,14 @@ testes. As partes difíceis reais são outras:
 - **D6. Tempo de abertura:** sim, medido de forma anónima (só duração e plataforma, sem identificadores).
 - **D7. Atualizações diretas de código** (serviço pago): não.
 - **D8. Notificações remotas** (Firebase/APNs): não. Os lembretes locais chegam.
+
+## 6b. Decisões do product owner (2026-12-15)
+- **Fase 2 aprovada:** «Não quero que a app abra o site, quero que a app seja uma app normal, top. Faz o que for preciso».
+- **Ecrã de arranque:** fica. O product owner autorizou subi-lo até 2 s; mantém-se em 1,1 s (0,8 s + 0,3 s a desaparecer),
+  porque cada décima soma a todas as aberturas e quem já tem progresso fica com a imagem de abertura até a app estar
+  pronta. Subir só se o teste no telemóvel mostrar que faz falta.
+- **Fase 1, ponto 4 (service worker no site):** largado.
+- **Fase 3 aprovada:** «Podes avançar!!». A Fase 4 (widget, login Google/Apple nativo, Premium) não está incluída.
 
 ## 7. O que não muda
 - As regras do produto: XP, sequência e rankings medem esforço; uma Missão principal por disciplina por dia (decisão de

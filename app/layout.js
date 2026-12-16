@@ -8,6 +8,7 @@ import './diagnostic-option-contrast.css';
 import './screen-text-contrast.css';
 import './ranking-header.css';
 import './launch-splash.css';
+import './native-polish.css';
 import ClientRuntimeReporter from './components/ClientRuntimeReporter';
 import StorageDurabilityNotice from './components/StorageDurabilityNotice';
 import ServiceWorkerRegistration from './components/ServiceWorkerRegistration';
