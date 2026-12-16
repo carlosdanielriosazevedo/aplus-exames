@@ -1,0 +1,45 @@
+/* Fase 3 do plano «app de topo» (aprovada pelo product owner em 2026-12-15):
+   lembrete diário, definições «Nesta app» e transição suave entre ecrãs. */
+
+/* ---- Pedido do lembrete (depois da primeira Missão concluída) ---- */
+.reminderSheetBackdrop{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,19,46,.42);animation:reminderFade .2s ease-out both}
+.reminderSheet{position:relative;width:min(100%,520px);max-height:calc(100dvh - 24px);overflow:auto;background:#fff;color:var(--app-ink,#13263a);border-radius:24px 24px 0 0;padding:22px 22px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(8,19,46,.25);display:grid;gap:12px;animation:reminderRise .28s cubic-bezier(.2,.8,.2,1) both}
+.reminderSheet .eyebrow{margin:0;padding-right:92px}
+.reminderSheet h2{margin:0;padding-right:92px;font-size:22px;line-height:1.2;color:var(--app-navy,#102b42)}
+.reminderSheet p{margin:0;color:var(--app-muted,#667789);line-height:1.45}
+.reminderSheet small{color:var(--app-muted,#667789);text-align:center}
+.reminderSheetApronso{position:absolute;top:10px;right:16px;width:76px;height:96px}
+.reminderTimeField{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--app-border,#e3e9ed);border-radius:14px;background:var(--app-canvas,#f5f7f8)}
+.reminderTimeField span{font-weight:700;color:var(--app-navy,#102b42)}
+.reminderTimeField input,.settingTime input{font:inherit;font-size:18px;font-weight:700;color:var(--app-navy,#102b42);border:1px solid var(--app-border-strong,#ccd7de);border-radius:10px;padding:6px 10px;background:#fff;min-height:44px}
+.reminderSheet .primary{width:100%;margin:4px 0 0}
+.reminderSheet .textButton{width:100%;min-height:44px;border:0;background:none;color:var(--app-navy,#102b42);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@keyframes reminderFade{from{opacity:0}to{opacity:1}}
+@keyframes reminderRise{from{transform:translate3d(0,40px,0);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:760px){.reminderSheetBackdrop{align-items:center}.reminderSheet{border-radius:24px}}
+
+/* ---- Conta → «Nesta app» ---- */
+.appPreferences{margin:18px 0;padding:16px 18px;border:1px solid var(--app-border,#e3e9ed);border-radius:18px;background:#fff;display:grid;gap:4px}
+.appPreferences h2{margin:0 0 6px;font-size:18px;color:var(--app-navy,#102b42)}
+.settingRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--app-border,#e3e9ed)}
+.appPreferences h2+.settingRow{border-top:0}
+.settingRow>div{display:grid;gap:2px;min-width:0}
+.settingRow b{color:var(--app-navy,#102b42)}
+.settingRow span{font-size:14px;color:var(--app-muted,#667789);line-height:1.35}
+.settingSwitch{flex:none;position:relative;width:52px;height:32px;min-height:32px;padding:0;margin:0;border:0;border-radius:999px;background:#c9d3db;transition:background .18s ease}
+.settingSwitch>span{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s ease}
+.settingSwitch.on{background:var(--app-success,#27835d)}
+.settingSwitch.on>span{transform:translateX(20px)}
+.settingSwitch:disabled{opacity:.55}
+.settingSwitch:focus-visible{outline:3px solid var(--app-orange,#ffb224);outline-offset:2px}
+
+/* ---- Transição entre ecrãs, só na app (html.nativeApp; no browser nada muda): só opacidade
+   (um transform mudaria a posição das barras fixas durante a animação). Curta, para nunca
+   parecer espera. ---- */
+@keyframes screenEnter{from{opacity:.35}to{opacity:1}}
+html.nativeApp main.light>.panel,html.nativeApp main.learnHome>.studentSurface{animation:screenEnter .18s ease-out both}
+
+@media(prefers-reduced-motion:reduce){
+  .reminderSheetBackdrop,.reminderSheet,html.nativeApp main.light>.panel,html.nativeApp main.learnHome>.studentSurface{animation:none!important}
+  .settingSwitch,.settingSwitch>span{transition:none}
+}

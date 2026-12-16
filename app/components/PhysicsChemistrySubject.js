@@ -32,6 +32,7 @@ import ScienceText from "./ScienceText";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRevealFeedback} from "../lib/revealFeedback";
 import {COLLECTING_OVERALL_COPY,PARTIAL_OVERALL_COPY,PRUDENT_ESTIMATE_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
+import {announceMissionCompleted} from "../lib/studyFeedback";
 
 const SUBJECT_ID="physics-chemistry-a";
 const SCHOOL_YEARS=["10.º","11.º"];
@@ -208,6 +209,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       setResults(finalResults);
       setS(prev=>recordSubjectSession(prev,{subjectId:SUBJECT_ID,kind:session.kind,label:session.label,domain:session.domain,items:session.items,results:finalResults,sessionId:session.sessionId,itemById:physicsChemistrySessionItemById}));
       setSession(current=>({...current,finished:true}));
+      if(session.kind==="mission")announceMissionCompleted(SUBJECT_ID);
       return;
     }
     const current=session.current+1;

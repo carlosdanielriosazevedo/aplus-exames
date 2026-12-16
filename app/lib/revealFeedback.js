@@ -4,8 +4,20 @@
 // fora da área visível, a página desce até ele; com prefers-reduced-motion, sem
 // animação. Se já estiver à vista, nada mexe.
 import {useEffect,useRef} from "react";
+import {studyFeedback} from "./studyFeedback";
 
 export const FEEDBACK_START_ATTRIBUTE="data-feedback-start";
+
+// Certo ou errado, lido das classes da correção que todos os ecrãs já usam
+// ("good"/"bad" em Matemática A e FQ A, "correct"/"incorrect" em Português).
+// Respostas abertas sem nota (autoavaliação) não têm nenhuma: nem vibração nem som.
+export function feedbackOutcome(element){
+  const list=element?.classList;
+  if(!list)return null;
+  if(list.contains("good")||list.contains("correct"))return "correct";
+  if(list.contains("bad")||list.contains("incorrect"))return "incorrect";
+  return null;
+}
 
 // Regra pura (testada à parte). Devolve a posição de scroll pretendida, ou null
 // quando o início da correção já está à vista entre o cabeçalho e a barra.
@@ -55,7 +67,12 @@ export function useRevealFeedback(shown){
     const was=previous.current;
     previous.current=!!shown;
     if(!shown||was||typeof window==="undefined")return;
-    const frame=window.requestAnimationFrame(()=>revealFeedbackStart());
+    const frame=window.requestAnimationFrame(()=>{
+      // Vibração/som da Fase 3 (só na app; respeita as definições do aluno).
+      const outcome=feedbackOutcome(document.querySelector(`[${FEEDBACK_START_ATTRIBUTE}]`));
+      if(outcome)studyFeedback(outcome);
+      revealFeedbackStart();
+    });
     return ()=>window.cancelAnimationFrame(frame);
   },[shown]);
 }

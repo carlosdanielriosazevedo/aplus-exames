@@ -34,6 +34,7 @@ import {useRevealFeedback} from "../lib/revealFeedback";
 import {COLLECTING_OVERALL_COPY,PARTIAL_OVERALL_COPY,PRUDENT_ESTIMATE_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 import {capturePortugueseValidationCase,graderValidationConsent} from "../lib/graderValidationCapture";
 import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
+import {announceMissionCompleted} from "../lib/studyFeedback";
 const PORTUGUESE_DOMAIN_LABELS={leitura:"Leitura","educacao-literaria":"Educação Literária",escrita:"Escrita",gramatica:"Gramática"};
 
 const SCHOOL_YEARS=["10.º","11.º","12.º"];
@@ -490,7 +491,9 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     const nextResults=[...results,feedback];
     if(session.current===session.items.length-1){
       setS(prev=>recordSubjectSession(prev,{subjectId:"portuguese",sessionId:session.sessionId,kind:session.kind,label:session.label,domain:session.domain,items:session.items,results:nextResults}));
-      setResults(nextResults);setSession(current=>({...current,finished:true}));return;
+      setResults(nextResults);setSession(current=>({...current,finished:true}));
+      if(session.kind==="mission")announceMissionCompleted("portuguese");
+      return;
     }
     setS(prev=>advanceSubjectSession(prev,"portuguese",{sessionId:session.sessionId,current:session.current+1,results:nextResults,currentAnswer:null}));
     setResults(nextResults);setSession(current=>({...current,current:current.current+1}));setAnswer(null);setFeedback(null);setEditingCriterionId(null);

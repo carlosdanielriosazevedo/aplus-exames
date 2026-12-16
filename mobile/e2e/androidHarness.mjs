@@ -133,6 +133,34 @@ export function webviewBounds(){
   return match?{left:+match[1],top:+match[2],right:+match[3],bottom:+match[4]}:null;
 }
 
+// Ecrã do Android (uiautomator), para o que não é da página: diálogos do sistema e a gaveta
+// de notificações. Só adb, sem o controlador do Playwright.
+export function uiNodes(){
+  adbTry("shell","uiautomator","dump","/sdcard/approva-ui.xml");
+  const xml=adbTry("shell","cat","/sdcard/approva-ui.xml");
+  return (xml.match(/<node [^>]*>/g)||[]).map(node=>{
+    const attr=name=>node.match(new RegExp(` ${name}="([^"]*)"`))?.[1]||"";
+    const b=attr("bounds").match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
+    return {text:attr("text"),res:attr("resource-id"),pkg:attr("package"),desc:attr("content-desc"),
+      x:b?Math.round((+b[1]+ +b[3])/2):null,y:b?Math.round((+b[2]+ +b[4])/2):null};
+  });
+}
+// Espera por um elemento do ecrã do Android (id e/ou texto) e devolve-o, ou null.
+export async function waitUiNode(match,timeoutMs=20_000){
+  const end=Date.now()+timeoutMs;
+  while(Date.now()<end){
+    const node=uiNodes().find(n=>n.x!==null&&match(n));
+    if(node)return node;
+    await sleep(1000);
+  }
+  return null;
+}
+export function tapUiNode(node){adb("shell","input","tap",String(node.x),String(node.y))}
+// Resumo do ecrã para o relatório (textos e ids visíveis).
+export function uiSummary(){
+  return uiNodes().filter(n=>n.text||n.res).map(n=>`${n.pkg.split(".").at(-1)}:${n.res.split("/").at(-1)||"-"}:${n.text.slice(0,40)}`).slice(0,40);
+}
+
 // Toque real no ecrã (abre o teclado do Android), a partir da posição do elemento na página.
 export async function tapElement(page,locator){
   await locator.scrollIntoViewIfNeeded();
@@ -163,6 +191,26 @@ export function mathState(){
   });
   if(dailyMissionPlan(state).type==="blocked")throw new Error("estado de teste sem Missão");
   return state;
+}
+
+// Matemática A e Português, os dois com diagnóstico feito e a Missão de hoje por fazer
+// (lembrete diário: a notificação de hoje fica com Português depois da Missão de Matemática A).
+export function mathAndPortugueseState(){
+  const now=Date.now();
+  const state=mathState();
+  state.selectedSubjectIds=["math-a","portuguese"];
+  state.subjectSettings.portuguese={profileConfigured:true,curriculumConfigured:true,recentGrade:14,examTiming:"thisYear",goal:16};
+  state.subjectProgress={portuguese:{subjectId:"portuguese",version:4,diagnosticDone:true,diagnosticCompletedAt:now-3*24*60*60*1000,
+    sessions:[],missionHistory:[],competence:{},errorPatterns:{},errorMemoryVersion:1,lastPosition:null,lastActivityAt:now-3*24*60*60*1000}};
+  return state;
+}
+
+// Hora do telemóvel (HH:MM) daqui a `minutes` minutos, ou null se passar a meia-noite.
+export function deviceTimeIn(minutes){
+  const [h,m,sec]=adb("shell","date","+%H:%M:%S").trim().split(":").map(Number);
+  let total=h*60+m+minutes+(sec>40?1:0);
+  if(total>=24*60)return null;
+  return `${String(Math.floor(total/60)).padStart(2,"0")}:${String(total%60).padStart(2,"0")}`;
 }
 
 export async function dismissIntro(page){
