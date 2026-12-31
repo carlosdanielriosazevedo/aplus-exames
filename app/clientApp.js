@@ -2089,7 +2089,7 @@ function MathWritingBar({inputRef,value,onChange,multiline=true}){
 function PracticeResponse({question,value,onChange,feedback,guided=false}){
   const steps=question.response.steps;
   return <div className="practiceResponse">
-    <p className="muted">{guided?"Vamos construir a resolução por etapas. Este exercício guiado serve para praticar e não altera o teu domínio.":"Escreve a resolução ao teu ritmo. Podes pedir uma pista antes de responder."}</p>
+    <p className="muted">{guided?"Vamos construir a resolução por etapas. Em cada etapa basta o que é pedido; se escreveres mais passos, também contam, desde que estejam certos. Este exercício guiado serve para praticar e não altera o teu domínio.":"Escreve a resolução ao teu ritmo. Podes pedir uma pista antes de responder."}</p>
     <fieldset disabled={!!feedback} className="practiceFields">
       {guided?<div className="constructedResponse">{steps.map(row=><label key={row.id} htmlFor={`practice-${question.id}-${row.id}`}>
         <b>{row.label}</b>

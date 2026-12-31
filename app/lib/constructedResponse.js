@@ -3,6 +3,7 @@ export {CONSTRUCTED_RESPONSE_BANK} from "./constructedResponseBank.js";
 export {COMPLETION_RESPONSE_BANK} from "./completionResponseBank.js";
 import {scoreIaveStep,iaveSituationLabel,dependentStepCap,applyIaveGlobalPenalties,iaveGlobalPenalty} from "./iaveScoring.js";
 import {buildScoreExplainability} from "./scoreExplainability.js";
+import {cleanMathPunctuation,developmentVerdict} from "./stepDevelopment.js";
 export function responseType(question){return question?.response?.type||"choice"}
 export function isConstructedResponse(question){return !["choice","completion"].includes(responseType(question))}
 export function completionFilledCount(question,answer){
@@ -225,7 +226,27 @@ function withoutConstantDomain(input){
   return input.replace(/(?:[,.;]|,?com)?\(?[ck]∈(?:ℝ|ir|r)\)?$/u,"");
 }
 
+// Regra da etapa sobre a resposta inteira; só quando ela não chega é que se limpa a pontuação
+// solta e se leem passos a mais. Nada do que já era aceite ou descontado muda.
 function gradeStep(spec,value){
+  let direct=gradeWholeStep(spec,value);
+  // Números em linhas diferentes não são um só número («1,07» e «98» não são 1,0798).
+  if(direct.correct&&["numeric","fraction"].includes(spec.type)&&/\S[^\S\n]*\n\s*\S/u.test(value))direct={...direct,status:"incorrect",correct:false,points:0,reason:"conflicting_results"};
+  const settled=row=>row.correct||row.status==="partial"||["instruction_violation","missing_required_work"].includes(row.reason);
+  if(settled(direct)||!hasText(value)||!["numeric","fraction","expression"].includes(spec.type))return direct;
+  const cleaned=cleanMathPunctuation(value);
+  if(cleaned!==value&&!cleaned.includes("\n")){
+    const retried=gradeWholeStep(spec,cleaned);
+    if(settled(retried))return {...retried,answer:value};
+  }
+  const verdict=developmentVerdict(spec,correctedStepValue(value),statement=>gradeWholeStep(spec,statement).correct);
+  if(verdict==="correct")return {...direct,status:"correct",correct:true,points:spec.points,reason:null};
+  if(verdict==="conflict")return {...direct,reason:"conflicting_results"};
+  if(verdict==="unknown")return {...direct,status:"needs_review",reason:"not_verified"};
+  return direct;
+}
+
+function gradeWholeStep(spec,value){
   value=stripOptionalUnit(spec,correctedStepValue(value));
   let correct=false,reason="incorrect";
   const instructionViolation=declaredInstructionViolation(spec,value);
