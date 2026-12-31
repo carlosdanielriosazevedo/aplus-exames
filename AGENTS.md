@@ -123,6 +123,9 @@ Detalhes em `docs/operations/plano-app-de-topo.md` (secções 6b e Fase 3).
   - Preferências do telemóvel (`app/lib/devicePreferences.js`): hora do lembrete, vibração e som ficam só no telemóvel, nunca na conta nem nas contagens; apagadas com a conta e com o recomeço.
   - Abrir a app ou tocar num lembrete nunca conta para a sequência.
 
+## Decisões do product owner — 2026-12-31 (pontuação das etapas de Matemática A)
+- **Cada etapa pontua como no exame nacional**, pelos critérios gerais da prova 635. Uma conta errada ou um número mal copiado tira 1 ponto à etapa onde acontece, mesmo com o resultado certo; o que a etapa não pede não conta; duas respostas diferentes para a mesma grandeza não pontuam. Só se desconta o que se prova por cálculo. Regra, fonte e limites em `docs/RESPONSE_VALIDATION.md` («Step boxes»).
+
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
 A reviewed question changed later must lose the old approval automatically via version/fingerprint integrity.

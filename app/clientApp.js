@@ -114,7 +114,7 @@ import {
 } from "./lib/competition";
 import {
   responseType,isConstructedResponse,isResponseAnswered,completionFilledCount,
-  expectedResponseLabel,studentResponseLabel,examScoreLabel,stepFeedback
+  expectedResponseLabel,studentResponseLabel,examScoreLabel,stepFeedback,stepOutcome
 } from "./lib/constructedResponseView";
 import {captureMathematicsValidationCase} from "./lib/graderValidationCapture";
 import {apiUrl,cloudAuthAvailable} from "./lib/appShell";
@@ -2095,7 +2095,7 @@ function MathWritingBar({inputRef,value,onChange,multiline=true}){
 function PracticeResponse({question,value,onChange,feedback,guided=false}){
   const steps=question.response.steps;
   return <div className="practiceResponse">
-    <p className="muted">{guided?"Vamos construir a resolução por etapas. Em cada etapa basta o que é pedido; se escreveres mais passos, também contam, desde que estejam certos. Este exercício guiado serve para praticar e não altera o teu domínio.":"Escreve a resolução ao teu ritmo. Podes pedir uma pista antes de responder."}</p>
+    <p className="muted">{guided?"Vamos construir a resolução por etapas. Em cada etapa basta o que é pedido. Se escreveres mais passos, um engano numa conta desconta 1 ponto, como no exame nacional. Este exercício guiado serve para praticar e não altera o teu domínio.":"Escreve a resolução ao teu ritmo. Podes pedir uma pista antes de responder."}</p>
     <fieldset disabled={!!feedback} className="practiceFields">
       {guided?<div className="constructedResponse">{steps.map(row=><label key={row.id} htmlFor={`practice-${question.id}-${row.id}`}>
         <b>{row.label}</b>
@@ -2109,7 +2109,7 @@ function PracticeResponse({question,value,onChange,feedback,guided=false}){
       {feedback.points===feedback.maxPoints&&<p>{feedback.points}/{feedback.maxPoints} pontos</p>}
       <ScoreLossExplanation result={feedback} detailsProvided/>
       {feedback.errorDiagnosis&&feedback.errorDiagnosis.code!=="correct_or_near_correct"&&<p><b>{feedback.errorDiagnosis.label}:</b> {feedback.errorDiagnosis.message}</p>}
-      <div className="stepResults">{feedback.stepResults.map(row=><div key={row.stepId} className={row.status==="needs_review"?"unverified":row.correct?"correct":"incorrect"}><span>{row.status==="needs_review"?"?":row.correct?"✓":"×"}</span><div><b>{row.label} · {row.status==="needs_review"?"Por classificar":`${row.points}/${row.maxPoints} pontos`}</b><small>{stepFeedback(row)}</small>{!row.correct&&<small>Exemplo: {row.expected}</small>}</div></div>)}</div>
+      <div className="stepResults">{feedback.stepResults.map(row=><div key={row.stepId} className={stepOutcome(row).className}><span>{stepOutcome(row).mark}</span><div><b>{row.label} · {row.status==="needs_review"?"Por classificar":`${row.points}/${row.maxPoints} pontos`}</b><small>{stepFeedback(row)}</small>{!row.correct&&<small>Exemplo: {row.expected}</small>}</div></div>)}</div>
       <details><summary>Ver resolução completa</summary><p>{question.sol}</p></details>
     </div>}
   </div>;
@@ -2320,7 +2320,7 @@ function MiniExamCompletedReview({s,setS,go}){
         {grade?.errorDiagnosis&&grade.errorDiagnosis.code!=="correct_or_near_correct"&&<div className="notice"><b>{grade.errorDiagnosis.label}</b><span>{grade.errorDiagnosis.message}</span></div>}
         <ScoreLossExplanation result={grade} detailsProvided/>
         {grade?.stepResults?.length
-          ?<div className="stepResults">{grade.stepResults.map(row=><div key={row.stepId} className={row.status==="needs_review"?"unverified":row.correct?"correct":"incorrect"}><span>{row.status==="needs_review"?"?":row.correct?"✓":"×"}</span><div><b>{row.label} · {row.status==="needs_review"?`${row.maxPoints} pontos não avaliados`:`${row.points}/${row.maxPoints} pontos`}</b><small>{stepFeedback(row)}</small>{!row.correct&&<small>Exemplo de resposta: {row.expected}</small>}</div></div>)}</div>
+          ?<div className="stepResults">{grade.stepResults.map(row=><div key={row.stepId} className={stepOutcome(row).className}><span>{stepOutcome(row).mark}</span><div><b>{row.label} · {row.status==="needs_review"?`${row.maxPoints} pontos não avaliados`:`${row.points}/${row.maxPoints} pontos`}</b><small>{stepFeedback(row)}</small>{!row.correct&&<small>Exemplo de resposta: {row.expected}</small>}</div></div>)}</div>
           :<div className="reviewAnswer correctAnswer"><small>Resposta correta</small><p>{expectedResponseLabel(q)}</p></div>}
         <div className="reviewResolution"><small>Resolução</small><p>{q.sol||"Ainda não existe uma resolução explicada para esta pergunta."}</p></div>
         <ReportButton item={q} s={s} setS={setS} compact/>

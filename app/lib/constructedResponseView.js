@@ -1,3 +1,5 @@
+import {slipFeedback} from "./stepOutcome.js";
+export {stepOutcome} from "./stepOutcome.js";
 export function responseType(question){return question?.response?.type||"choice"}
 export function isConstructedResponse(question){return !["choice","completion"].includes(responseType(question))}
 export function completionFilledCount(question,answer){
@@ -13,6 +15,8 @@ export function isResponseAnswered(question,answer){
 }
 
 export function stepFeedback(row){
+  const slip=slipFeedback(row);
+  if(slip)return slip;
   if(row.reason==="final_result_only")return "Nos itens de construção por etapas, o resultado final isolado não é pontuado: apresenta os cálculos e justificações necessários.";
   if(row.reason==="instruction_violation")return "Foi usado um processo que o enunciado excluía explicitamente. Esta etapa e apenas as etapas declaradas como dependentes recebem zero, de acordo com os critérios IAVE.";
   if(row.reason==="missing_required_work")return "Faltam os cálculos ou a justificação que o critério exige nesta etapa; por isso, esta etapa recebe zero pontos.";
