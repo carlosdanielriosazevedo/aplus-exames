@@ -30,6 +30,7 @@ import {isFriendsBeta} from "../lib/friendsBeta";
 import ScoreLossExplanation from "./ScoreLossExplanation";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
+import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./RequiredFields";
 import {useRevealFeedback} from "../lib/revealFeedback";
 import {COLLECTING_OVERALL_COPY,PARTIAL_OVERALL_COPY,PRUDENT_ESTIMATE_COPY,areaEvidencePercent,collectingEvidenceLabel,overallEvidencePercent,wholeEvidence} from "../lib/progressEvidence";
 import {capturePortugueseValidationCase,graderValidationConsent} from "../lib/graderValidationCapture";
@@ -147,6 +148,8 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   // Na configuração inicial, a matéria assinalada sobrevive a recarregar a página.
   const scopeDraftKey=view==="curriculumOnboard"&&!finishedSecondary?"curriculum:portuguese":null;
   const [scopeDraft,setScopeDraft]=useOnboardingDraft(scopeDraftKey,()=>finishedSecondary?allCurrentScopeIds:taughtUnitIds,{accept:value=>Array.isArray(value)&&value.every(id=>allCurrentScopeIds.includes(id))});
+  const scopeIncomplete=view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft.length===0;
+  const scopeFields=useRequiredFields(scopeIncomplete?[{key:"curriculum",label:"assinalar a matéria dada"}]:[]);
   const [practiceYear,setPracticeYear]=useState(currentYear);
   const [practiceDomain,setPracticeDomain]=useState("leitura");
   const [practiceCompetencyId,setPracticeCompetencyId]=useState("pt-leitura-informacao");
@@ -303,17 +306,19 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
 
   if(!session&&["curriculum","curriculumOnboard"].includes(view))return <Shell>
     
-    <p className="eyebrow">{view==="curriculumOnboard"?`MATÉRIA DADA · ${onboardingStep.position} DE ${onboardingStep.total} · PORTUGUÊS`:"MATÉRIA DADA NA ESCOLA"}</p><h1>O que já deste no {currentYear}?</h1>
+    <p className="eyebrow">{view==="curriculumOnboard"?`MATÉRIA DADA · ${onboardingStep.position} DE ${onboardingStep.total} · PORTUGUÊS`:"MATÉRIA DADA NA ESCOLA"}</p><h1>O que já deste no {currentYear}?{view==="curriculumOnboard"&&currentYear!=="10.º"&&<RequiredMark/>}</h1>
     <p className="muted">A matéria dos anos anteriores fica disponível. No teu ano atual, assinala as obras e os conteúdos que a escola já trabalhou. Assim, a app não te pergunta sobre uma leitura que ainda não deste.</p>
     <div className="scopeCounter"><b>{scopeDraft.length}</b><span>de {portugueseScopeRows(currentYear).flatMap(group=>group.rows).length} matérias/submatérias assinaladas</span></div>
-    <div className="curriculumPicker portugueseCurriculumPicker">{portugueseScopeRows(currentYear).map(group=>{const ids=group.rows.map(row=>row.id);const count=ids.filter(id=>scopeDraft.includes(id)).length;const all=count===ids.length&&ids.length>0;return <details key={group.id} open={count>0}>
-      <summary><div><b>{group.label}</b><small>{count}/{ids.length} selecionados</small></div><span>⌄</span></summary>
+    <div data-required-field="curriculum"><RequiredMessage fields={scopeFields} name="curriculum">Abre uma matéria e assinala pelo menos uma obra ou conteúdo para continuares.</RequiredMessage></div>
+    <div className="curriculumPicker portugueseCurriculumPicker">{portugueseScopeRows(currentYear).map((group,index)=>{const ids=group.rows.map(row=>row.id);const count=ids.filter(id=>scopeDraft.includes(id)).length;const all=count===ids.length&&ids.length>0;return <details key={group.id} open={count>0}>
+      <summary data-required-focus={index===0?"curriculum":undefined}><div><b>{group.label}</b><small>{count}/{ids.length} selecionados</small></div><span>⌄</span></summary>
       <button type="button" className="selectTheme" onClick={()=>setScopeDraft(current=>all?current.filter(id=>!ids.includes(id)):[...new Set([...current,...ids])])}>{all?"Desmarcar esta matéria":"Selecionar toda esta matéria"}</button>
       <div>{group.rows.map(row=><label key={row.id}><input type="checkbox" checked={scopeDraft.includes(row.id)} onChange={()=>setScopeDraft(current=>current.includes(row.id)?current.filter(id=>id!==row.id):[...current,row.id])}/><span><b>{row.label}</b><small>{row.detail}</small></span></label>)}</div>
     </details>})}</div>
-    {!scopeDraft.length&&<div className="notice warning"><b>Ainda não assinalaste matéria deste ano</b><span>{currentYear==="10.º"?"Assinala pelo menos uma para fazeres o diagnóstico.":view==="curriculumOnboard"?"Assinala pelo menos uma para continuar.":"A app usa só a matéria dos anos anteriores."}</span></div>}
+    {!scopeDraft.length&&!scopeIncomplete&&<div className="notice warning"><b>Ainda não assinalaste matéria deste ano</b><span>{currentYear==="10.º"?"Assinala pelo menos uma para fazeres o diagnóstico.":"A app usa só a matéria dos anos anteriores."}</span></div>}
     {view!=="curriculumOnboard"&&<details className="progressHelp"><summary>ⓘ E se desmarcar uma matéria?</summary><p>Os resultados anteriores não são apagados; só deixam de contar para o plano enquanto ela estiver desmarcada.</p></details>}
-    <button className="primary" disabled={view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft.length===0} onClick={()=>{if(view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft.length===0)return;clearOnboardingDraft(scopeDraftKey);setS(prev=>{const domains=[...new Set(scopeDraft.map(portugueseScopeDomain).filter(Boolean))];const configured={...prev,subjectSettings:{...(prev.subjectSettings||{}),portuguese:{...(prev.subjectSettings?.portuguese||{}),taughtUnitIds:scopeDraft,taughtDomains:domains,curriculumConfigured:true}}};return view==="curriculumOnboard"&&onboardingStep.nextId?activateSubjectState(configured,onboardingStep.nextId):view==="curriculumOnboard"?finishSubjectOnboardingState(configured,onboardingStep.firstId):configured});go(view==="curriculumOnboard"?(onboardingStep.nextId?"onboard":onboardingDoneScreen):"progress")}}>{view==="curriculumOnboard"?(onboardingStep.nextId?"Configurar próxima disciplina":"Continuar"):"Guardar matéria dada"}</button>
+    <MissingSummary fields={scopeFields}/>
+    <button className="primary" aria-describedby={scopeIncomplete?"required-summary":undefined} onClick={scopeFields.guard(()=>{clearOnboardingDraft(scopeDraftKey);setS(prev=>{const domains=[...new Set(scopeDraft.map(portugueseScopeDomain).filter(Boolean))];const configured={...prev,subjectSettings:{...(prev.subjectSettings||{}),portuguese:{...(prev.subjectSettings?.portuguese||{}),taughtUnitIds:scopeDraft,taughtDomains:domains,curriculumConfigured:true}}};return view==="curriculumOnboard"&&onboardingStep.nextId?activateSubjectState(configured,onboardingStep.nextId):view==="curriculumOnboard"?finishSubjectOnboardingState(configured,onboardingStep.firstId):configured});go(view==="curriculumOnboard"?(onboardingStep.nextId?"onboard":onboardingDoneScreen):"progress")})}>{view==="curriculumOnboard"?(onboardingStep.nextId?"Configurar próxima disciplina":"Continuar"):"Guardar matéria dada"}</button>
   </Shell>;
 
   if(!session&&view==="trainingSetup"){

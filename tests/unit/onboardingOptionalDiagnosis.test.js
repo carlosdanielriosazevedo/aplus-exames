@@ -42,23 +42,26 @@ test("Portuguese and FQA keep their own diagnosis completion and resume state",(
 test("onboarding cannot advance with missing recent grade",()=>{
   const setup=src("app/components/SetupScreens.js");
   assert.match(setup,/if\(profileIncomplete\)return;/);
-  assert.match(setup,/disabled=\{profileIncomplete\}/);
+  assert.match(setup,/onClick=\{fields\.guard\(save\)\}>\{editing/);
   assert.match(setup,/aria-required="true"/);
   assert.match(setup,/p\.recentGrade===""/);
 });
 
-test("three onboarding steps keep Continue disabled for missing required answers",()=>{
+// 2026-12-31 (testador): o botão nunca fica desativado; sem os campos, não avança e leva ao que falta.
+test("three onboarding steps keep Continue active and guarded for missing required answers",()=>{
  const selection=src("app/clientApp.js");
- assert.match(selection,/disabled=\{!selected\.length\}/);
+ assert.doesNotMatch(selection,/disabled=\{!selected\.length\}/);
+ assert.match(selection,/onClick=\{fields\.guard\(save\)\}>Continuar<\/button>/);
  const setup=src("app/components/SetupScreens.js");
  assert.match(setup,/const profileIncomplete=gradeMissing/);
- assert.match(setup,/disabled=\{profileIncomplete\}/);
+ assert.doesNotMatch(setup,/disabled=\{(?:profile|curriculum)Incomplete\}/);
  assert.match(setup,/const curriculumIncomplete=onboarding/);
- assert.match(setup,/disabled=\{curriculumIncomplete\}/);
+ assert.match(setup,/if\(curriculumIncomplete\)return;/);
  const pt=src("app/components/PortugueseSubject.js");
  const fqa=src("app/components/PhysicsChemistrySubject.js");
  for(const source of [pt,fqa]){
-   assert.match(source,/disabled=\{view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft\.length===0\}/);
+   assert.match(source,/const scopeIncomplete=view==="curriculumOnboard"&&currentYear!=="10.º"&&scopeDraft\.length===0;/);
+   assert.match(source,/onClick=\{scopeFields\.guard\(/);
  }
 });
 

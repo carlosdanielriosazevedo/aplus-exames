@@ -8,6 +8,7 @@ import {migrateDailyMission} from "../lib/dailyMission";
 import {recordMilestone} from "../lib/productAnalytics";
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
+import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./RequiredFields";
 
 const DEFAULT_SUBJECT_ID="math-a";
 function subjectById(id){return SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===id)||SECONDARY_EXAM_SUBJECTS.find(subject=>subject.id===DEFAULT_SUBJECT_ID);}
@@ -35,6 +36,12 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
   }),{accept:value=>!!value&&typeof value==="object"&&!Array.isArray(value)});
   const gradeMissing=p.recentGrade===""||p.recentGrade===null||p.recentGrade===undefined||!Number.isFinite(Number(p.recentGrade));
   const profileIncomplete=gradeMissing||!p.schoolYear||!p.examTiming||!Number.isFinite(Number(p.goal));
+  const fields=useRequiredFields([
+    !p.schoolYear&&{key:"year",label:"ano escolar"},
+    gradeMissing&&{key:"grade",label:"nota recente"},
+    !p.examTiming&&{key:"exam",label:"data do exame"},
+    !Number.isFinite(Number(p.goal))&&{key:"goal",label:"nota que queres alcançar"}
+  ].filter(Boolean));
   function save(){
     if(profileIncomplete)return;
     const saveProfile=prev=>{
@@ -76,8 +83,9 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
       :<>Estas respostas só definem o <b>ponto de partida</b> do diagnóstico. Nunca são usadas como se fossem prova do teu nível.</>}</p>
 
     {!editing&&<div className="subjectConfigBanner" aria-label={`A configurar ${activeSubject.name}`}><span>{activeSubject.icon||"Aa"}</span><div><small>DISCIPLINA EM CONFIGURAÇÃO</small><b>{activeSubject.name}</b><p>A nota recente, a data do exame e a matéria dada serão guardadas apenas nesta disciplina.</p></div></div>}
-    {!sharedProfileDone&&<><h3>Em que ano estás?</h3>
-    <div className="chips">{["10.º","11.º","12.º","Já terminei o secundário"].map(x=><button key={x} className={p.schoolYear===x?"sel":""} onClick={()=>setP({...p,schoolYear:x,examTiming:suggestedExamTimingForYear(x,p.examTiming),optionalTopics:x==="12.º"?(p.optionalTopics||[]):[],taughtSubtopicIds:x===p.schoolYear?(p.taughtSubtopicIds||[]):[]})}>{x}</button>)}</div></>}
+    {!sharedProfileDone&&<div data-required-field="year"><h3>Em que ano estás?<RequiredMark/></h3>
+    <div className="chips">{["10.º","11.º","12.º","Já terminei o secundário"].map((x,index)=><button key={x} data-required-focus={index===0?"year":undefined} className={p.schoolYear===x?"sel":""} onClick={()=>setP({...p,schoolYear:x,examTiming:suggestedExamTimingForYear(x,p.examTiming),optionalTopics:x==="12.º"?(p.optionalTopics||[]):[],taughtSubtopicIds:x===p.schoolYear?(p.taughtSubtopicIds||[]):[]})}>{x}</button>)}</div>
+    <RequiredMessage fields={fields} name="year">Escolhe o ano em que estás para continuares.</RequiredMessage></div>}
     {sharedProfileDone&&<div className="notice"><b>Ano escolar: {p.schoolYear}</b><span>Esta informação é comum a todas as disciplinas e não precisa de ser repetida.</span></div>}
 
     {activeSubject.id==="math-a"&&p.schoolYear==="12.º"&&<>
@@ -93,17 +101,22 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
       })}</div>
     </>}
 
-    <h3>{p.schoolYear==="Já terminei o secundário"?`Que nota tinhas aproximadamente a ${activeSubject.name}?`:`Que nota tens tido aproximadamente a ${activeSubject.name}?`}</h3>
-    <div className="gradeInput"><input aria-label={`Nota recente de ${activeSubject.name}`} aria-required="true" required inputMode="numeric" min="0" max="20" placeholder="Ex.: 14" value={p.recentGrade} onChange={e=>{
+    <div data-required-field="grade">
+    <h3>{p.schoolYear==="Já terminei o secundário"?`Que nota tinhas aproximadamente a ${activeSubject.name}?`:`Que nota tens tido aproximadamente a ${activeSubject.name}?`}<RequiredMark/></h3>
+    <div className="gradeInput"><input aria-label={`Nota recente de ${activeSubject.name}`} data-required-focus="grade" aria-invalid={fields.flagged("grade")||undefined} aria-describedby={gradeMissing?"required-grade":undefined} aria-required="true" required inputMode="numeric" min="0" max="20" placeholder="Ex.: 14" value={p.recentGrade} onChange={e=>{
       const raw=e.target.value.replace(/[^0-9]/g,"");
       const n=raw===""?"":Math.max(0,Math.min(20,Number(raw)));
       setP({...p,recentGrade:n});
     }}/><span>/20</span></div>
 
-    {gradeMissing&&<p className="muted" role="status">Indica a nota recente para continuares (0 a 20 valores).</p>}
-    <h3>Quando pretendes fazer o exame?</h3>
+    <RequiredMessage fields={fields} name="grade">Indica a nota recente para continuares (0 a 20 valores).</RequiredMessage>
+    </div>
+    <div data-required-field="exam">
+    <h3>Quando pretendes fazer o exame?<RequiredMark/></h3>
     <div className="stackChoices">
-      {[["thisYear","Este ano letivo"],["nextYear","No próximo ano"],["twoYears","Daqui a 2 anos"],["unsure","Ainda não sei"]].map(([v,l])=><button key={v} className={p.examTiming===v?"sel":""} onClick={()=>setP({...p,examTiming:v})}>{l}</button>)}
+      {[["thisYear","Este ano letivo"],["nextYear","No próximo ano"],["twoYears","Daqui a 2 anos"],["unsure","Ainda não sei"]].map(([v,l],index)=><button key={v} data-required-focus={index===0?"exam":undefined} className={p.examTiming===v?"sel":""} onClick={()=>setP({...p,examTiming:v})}>{l}</button>)}
+    </div>
+    <RequiredMessage fields={fields} name="exam">Escolhe quando pretendes fazer o exame para continuares.</RequiredMessage>
     </div>
 
     {/* O objetivo define-se aqui só na configuração inicial; depois tem o seu
@@ -111,15 +124,16 @@ export function StudentProfile({s,setS,go,editing=false,initialProfile}){
     {!editing&&<>
     <h3>Que nota queres alcançar a {activeSubject.name}?</h3>
     <p className="muted">Este objetivo é específico desta disciplina. Ajusta a exigência das Missões e pode ser diferente nas outras disciplinas.</p>
-    <div className="goalInline">
+    <div className="goalInline" data-required-field="goal">
       <div className="goalHero compact"><strong>{p.goal}</strong><span>valores</span></div>
       <div className="sliderLabels"><span>10</span><span>15</span><span>20</span></div>
-      <input aria-label={`Nota objetivo de ${activeSubject.name}`} className="goalSlider" type="range" min="10" max="20" step="1" value={p.goal} onChange={e=>setP({...p,goal:Number(e.target.value)})}/>
+      <input aria-label={`Nota objetivo de ${activeSubject.name}`} data-required-focus="goal" className="goalSlider" type="range" min="10" max="20" step="1" value={p.goal} onChange={e=>setP({...p,goal:Number(e.target.value)})}/>
     </div>
     </>}
 
     <div className="notice"><b>Exemplo</b><span>Se tens tido 18 valores, a app não começa por perguntas demasiado elementares. Se a evidência contrariar essa indicação, adapta imediatamente.</span></div>
-    <button className="primary" disabled={profileIncomplete} onClick={save}>{editing?"Guardar percurso":`Continuar para a matéria de ${activeSubject.name}`}</button>
+    <MissingSummary fields={fields}/>
+    <button className="primary" aria-describedby={profileIncomplete?"required-summary":undefined} onClick={fields.guard(save)}>{editing?"Guardar percurso":`Continuar para a matéria de ${activeSubject.name}`}</button>
   </Shell>
 }
 
@@ -149,6 +163,7 @@ export function TaughtCurriculum({s,setS,go,onboarding=false}){
     setSelected(rows=>all?rows.filter(id=>!ids.includes(id)):[...new Set([...rows,...ids])]);
   }
   const curriculumIncomplete=onboarding&&!finished&&s.profile?.schoolYear!=="10.º"&&selected.filter(id=>valid.has(id)).length===0;
+  const fields=useRequiredFields(curriculumIncomplete?[{key:"curriculum",label:"assinalar a matéria dada"}]:[]);
   function save(){
     if(curriculumIncomplete)return;
     const clean=finished?[...valid]:selected.filter(id=>valid.has(id));
@@ -170,22 +185,24 @@ export function TaughtCurriculum({s,setS,go,onboarding=false}){
 
   return <Shell><Logo/>
     <p className="eyebrow">{onboarding?`MATÉRIA DADA · ${onboardingStep.position} DE ${onboardingStep.total} · MATEMÁTICA A`:"MATÉRIA DADA NA ESCOLA"}</p>
-    <h1>O que já deste no {s.profile?.schoolYear}?</h1>
+    <h1>O que já deste no {s.profile?.schoolYear}?{onboarding&&s.profile?.schoolYear!=="10.º"&&<RequiredMark/>}</h1>
     <p className="muted">A matéria dos anos anteriores já fica disponível. No teu ano atual, assinala apenas o que a escola já ensinou. Podes voltar aqui sempre que começares matéria nova.</p>
     <div className="scopeCounter"><b>{selected.length}</b><span>de {valid.size} submatérias assinaladas</span></div>
-    <div className="curriculumPicker">{themes.map(t=>{
+    <div data-required-field="curriculum"><RequiredMessage fields={fields} name="curriculum">Abre uma matéria e assinala pelo menos uma submatéria para continuares.</RequiredMessage></div>
+    <div className="curriculumPicker">{themes.map((t,index)=>{
       const rows=subtopicsByTheme.get(t.id)||[];
       const ids=rows.map(row=>row.id);
       const count=ids.filter(id=>selectedSet.has(id)).length;
       return <details key={t.id} open={count>0}>
-        <summary><div><b>{t.short}</b><small>{count}/{ids.length} selecionadas</small></div><span>⌄</span></summary>
+        <summary data-required-focus={index===0?"curriculum":undefined}><div><b>{t.short}</b><small>{count}/{ids.length} selecionadas</small></div><span>⌄</span></summary>
         <button type="button" className="selectTheme" onClick={()=>toggleTheme(t)}>{count===ids.length?"Desmarcar esta matéria":"Selecionar toda esta matéria"}</button>
         <div>{rows.map(row=><label key={row.id}><input type="checkbox" checked={selectedSet.has(row.id)} onChange={()=>toggle(row.id)}/><span>{row.label}</span></label>)}</div>
       </details>;
     })}</div>
-    {selected.length===0&&<div className="notice warning"><b>Ainda não assinalaste nenhuma submatéria deste ano</b><span>{s.profile?.schoolYear==="10.º"?"Assinala pelo menos uma para fazeres o diagnóstico.":onboarding?"Assinala pelo menos uma para continuar.":"A app usa só a matéria dos anos anteriores."}</span></div>}
+    {selected.length===0&&!curriculumIncomplete&&<div className="notice warning"><b>Ainda não assinalaste nenhuma submatéria deste ano</b><span>{s.profile?.schoolYear==="10.º"?"Assinala pelo menos uma para fazeres o diagnóstico.":"A app usa só a matéria dos anos anteriores."}</span></div>}
     {!onboarding&&<details className="progressHelp"><summary>ⓘ E se desmarcar uma matéria?</summary><p>Os resultados anteriores não são apagados; só deixam de contar para o plano enquanto ela estiver desmarcada.</p></details>}
-    <button className="primary" disabled={curriculumIncomplete} onClick={save}>{onboarding?"Continuar":"Guardar matéria dada"}</button>
+    <MissingSummary fields={fields}/>
+    <button className="primary" aria-describedby={curriculumIncomplete?"required-summary":undefined} onClick={fields.guard(save)}>{onboarding?"Continuar":"Guardar matéria dada"}</button>
   </Shell>;
 }
 

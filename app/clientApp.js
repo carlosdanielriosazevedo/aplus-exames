@@ -18,6 +18,7 @@ import {
 import {curriculumSubtopicsForTheme,curriculumSubtopicId} from "./data/curriculumVnext";
 import {BrandName,Logo,Apronso,ApronsoNudge,Back,StudentNav,StudentTop,Shell,FriendsBetaRibbon,StudySessionHeader,markFocusTab,wasInSessionThisTab} from "./components/chrome";
 import StudyModeHub from "./components/StudyModeHub";
+import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./components/RequiredFields";
 import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPosition} from "./components/PausedActivityEyebrow";
 import PausedSessionCard from "./components/PausedSessionCard";
 import {hasMathFullExamDraft} from "./lib/mathFullExamDraft";
@@ -835,13 +836,18 @@ function SubjectSelection({s,setS,go}){
     },"subjects_selected",{subjectIds:ordered}));
     go("onboard");
   }
+  const fields=useRequiredFields(selected.length?[]:[{key:"subjects",label:"escolher uma disciplina"}]);
+  const firstAvailableId=SECONDARY_EXAM_SUBJECTS.find(subject=>subject.available)?.id;
 
   return <Shell><Logo/>
     <p className="eyebrow">O TEU PLANO DE ESTUDO</p>
-    <h1>Que disciplinas queres preparar?</h1>
+    <h1>Que disciplinas queres preparar?<RequiredMark/></h1>
     <p className="muted">Escolhe os exames em que queres melhorar. Cada disciplina terá o seu diagnóstico, objetivo e plano de estudo.</p>
+    <div data-required-field="subjects">
     <div className="subjectSelectionSummary">
-      <div><span>{selected.length}</span><p><b>{selected.length===0?"Nenhuma disciplina selecionada":selected.length===1?"Disciplina selecionada":"Disciplinas selecionadas"}</b><small>{selected.length?"Podes adicionar outras mais tarde.":"Seleciona pelo menos uma disciplina para continuar."}</small></p></div>
+      <div><span>{selected.length}</span><p><b>{selected.length===0?"Nenhuma disciplina selecionada":selected.length===1?"Disciplina selecionada":"Disciplinas selecionadas"}</b>{!!selected.length&&<small>Podes adicionar outras mais tarde.</small>}</p></div>
+    </div>
+    <RequiredMessage fields={fields} name="subjects">Seleciona pelo menos uma disciplina para continuares.</RequiredMessage>
     </div>
     <p className="subjectAvailabilityNote">Atualmente disponíveis: Matemática A, Português e Física e Química A.</p>
     {(()=>{
@@ -851,6 +857,7 @@ function SubjectSelection({s,setS,go}){
           type="button"
           key={subject.id}
           className={`subjectCard ${isSelected?"selected":""} ${subject.available?"available":subject.releaseStage==="foundation"?"preparing":"coming"}`}
+          data-required-focus={subject.id===firstAvailableId?"subjects":undefined}
           disabled={!subject.available}
           aria-pressed={subject.available?isSelected:undefined}
           onClick={()=>toggleSubject(subject)}
@@ -885,7 +892,8 @@ function SubjectSelection({s,setS,go}){
       </div>;
     })()}
 
-    <button className="primary" disabled={!selected.length} onClick={save}>Continuar</button>
+    <MissingSummary fields={fields}/>
+    <button className="primary" aria-describedby={selected.length?undefined:"required-summary"} onClick={fields.guard(save)}>Continuar</button>
   </Shell>;
 }
 

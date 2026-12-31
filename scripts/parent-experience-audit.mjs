@@ -11,7 +11,7 @@ const checks=[
   ["subject selection starts empty",page.includes("const [selected,setSelected]=useState([])")||page.includes('const [selected,setSelected]=useOnboardingDraft("subjects",[],')],
   ["zero-selection state is explicit",page.includes('"Nenhuma disciplina selecionada"')],
   ["availability note is secondary",page.includes('className="subjectAvailabilityNote"')],
-  ["continue is blocked with zero subjects",page.includes('disabled={!selected.length} onClick={save}')],
+  ["continue is blocked with zero subjects",page.includes("if(!selected.length)return;")&&page.includes('onClick={fields.guard(save)}>Continuar</button>')],
   ["diagnostic typography has no missing-space regression",!diagnostic.includes("esquerda em0")],
   ["parent screen is wired into the app",page.includes('const Parent=dynamic(()=>import("./components/SecondaryScreens").then(module=>module.Parent)')],
   ["parent has two clear entry choices",parent.includes("Associar um aluno")&&parent.includes("Criar perfil do aluno")],
