@@ -101,3 +101,26 @@ test("10.º ano · sem matéria assinalada, «Continuar» avança como antes",as
   await page.getByRole("button",{name:"Continuar",exact:true}).tap();
   await expect(page.locator(".adaptivePath")).toBeVisible({timeout:15_000});
 });
+
+// Sem matéria suficiente, «Começar diagnóstico» não avança: tem de haver um caminho para a indicar.
+for(const [subjectId,name] of [["physics-chemistry-a","Física e Química A"],["portuguese","Português"]]){
+  test(`${name} · a introdução do diagnóstico sem matéria leva a indicá-la`,async({page})=>{
+    await page.addInitScript(subjectId=>{
+      if(localStorage.getItem("a25"))return;
+      localStorage.setItem("a25",JSON.stringify({
+        goal:17,xp:0,diagnosticDone:false,selectedSubjectIds:[subjectId],activeSubjectId:subjectId,firstUseTourCompleted:true,
+        onboardingSharedProfileDone:true,onboardingSubjectIds:[],subjectSettings:{[subjectId]:{profileConfigured:true,curriculumConfigured:true,recentGrade:"",examTiming:"thisYear",goal:17,taughtUnitIds:[],curriculumByYear:{}}},
+        subjectProgress:{},subjectProgressModelVersion:4,pedagogicalIdVersion:1,betaMode:"internal",
+        profile:{schoolYear:"10.º",recentGrade:"",examTiming:"thisYear",optionalTopics:[],taughtSubtopicIds:[]},_stateVersion:31,_savedAt:Date.now()
+      }));
+    },subjectId);
+    await page.goto("/");
+    await expect(page.locator(".adaptivePath")).toBeVisible({timeout:30_000});
+    // A introdução também se abre por histórico (botão voltar), por isso não chega o menu tratar disto.
+    await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:{...history.state,approvaScreen:"diag"}})));
+    await expect(page.getByText("Primeiro atualiza a matéria dada")).toBeVisible();
+    await expect(page.getByRole("button",{name:"Começar diagnóstico",exact:true})).toBeDisabled();
+    await page.getByRole("button",{name:"Indicar matéria dada",exact:true}).tap();
+    await expect(page.locator(".curriculumPicker")).toBeVisible();
+  });
+}
