@@ -962,6 +962,13 @@ button,input,select,textarea{max-width:100%}
 .studentNav button.active{color:var(--app-navy)!important;background:var(--app-orange-soft)!important}
 .studentNavIcon{color:currentColor}
 .studentMenu div button:hover{background:var(--app-orange-soft)}
+/* Menu ••• (testador, 2026-12-31): na app instalada o painel tapava os três pontos, a única
+   forma de o fechar. Abre agora sempre por baixo do botão. Enquanto está aberto, a área do
+   botão cobre o ecrã todo, transparente e por baixo do painel: tocar fora fecha o menu e não
+   ativa o que está atrás. Fecha também com «voltar» e Esc (StudentTop, chrome.js). */
+.studentMenu[open]>div{z-index:80}
+.studentMenu[open]>summary,.studentMenu[open]>summary:hover{transform:none}
+.studentMenu[open]>summary::before{content:"";position:fixed;z-index:79;inset:0;cursor:default}
 .studentSurface,.panel{overflow-wrap:anywhere}
 .portugueseQuestion,.reviewChapter,.exam,.notice,.progressHero,.progressDetails,.subjectConfigBanner{min-width:0}
 
@@ -2301,11 +2308,3 @@ body{overflow-x:clip}
 .fqaCompetencyGrid article .collectingNote{grid-column:1/-1;font-size:12px}
 /* Índices em FQ A (N_A → N com índice A, 2026-12-12): não aumentam a altura da linha. */
 .sciSub{font-size:.72em;line-height:0;vertical-align:-.28em}
-
-/* Menu ••• (testador, 2026-12-31): na app instalada o painel tapava os três pontos, a única
-   forma de o fechar. Abre agora sempre por baixo do botão. Enquanto está aberto, a área do
-   botão cobre o ecrã todo, transparente e por baixo do painel: tocar fora fecha o menu e não
-   ativa o que está atrás. Fecha também com «voltar» e Esc (StudentTop, chrome.js). */
-.studentMenu[open]>div{z-index:80}
-.studentMenu[open]>summary,.studentMenu[open]>summary:hover{transform:none}
-.studentMenu[open]>summary::before{content:"";position:fixed;z-index:79;inset:0;cursor:default}
