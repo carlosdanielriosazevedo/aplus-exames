@@ -9,9 +9,9 @@
 import {test,expect} from "@playwright/test";
 import {
   ACTIVITY,GATE_HEADING,PKG,SITE,
-  adb,adbTry,completeMission,connectDevice,deviceTimeIn,dismissIntro,finishDevice,foregroundPackage,launch,
-  mathAndPortugueseState,mathState,note,pageErrors,pidOf,setOnline,shot,sleep,startupTiming,stopApp,tapElement,tapUiNode,
-  uiSummary,waitUiNode
+  adb,adbTry,appNotResponding,completeMission,connectDevice,deviceTimeIn,dismissIntro,finishDevice,foregroundPackage,launch,
+  mathAndPortugueseState,mathState,note,noteFailure,onDevice,pageErrors,pidOf,setOnline,shot,sleep,startupTiming,stopApp,
+  tapElement,tapUiNode,uiSummary,waitSite,waitUiNode
 } from "./androidHarness.mjs";
 
 const WEB_APK=process.env.APPROVA_WEB_APK;
@@ -22,16 +22,18 @@ test.beforeAll(async()=>{
   await connectDevice();
 });
 
+test.afterEach(async({},testInfo)=>{if(testInfo.status!==testInfo.expectedStatus)await noteFailure(testInfo.title)});
+
 test.afterAll(async()=>{await finishDevice()});
 
-test("migração: a app que abre o site atualiza para a empacotada sem perder o progresso",async()=>{
+test("migração: a app que abre o site atualiza para a empacotada sem perder o progresso",onDevice(async()=>{
   adbTry("uninstall",PKG);
   await setOnline(true);
   adb("install",WEB_APK);
 
   // 1. Hoje: a app abre o site e guarda o progresso no telemóvel (origem approvamais.pt).
   let {page}=await launch("site");
-  await expect(page.getByRole("button",{name:/Descobrir o meu nível/u})).toBeVisible({timeout:90_000});
+  await waitSite(page,page.getByRole("button",{name:/Descobrir o meu nível/u}));
   expect(page.url().startsWith(`${SITE}/`)).toBeTruthy();
   const state=mathState();
   await page.evaluate(state=>{
@@ -97,9 +99,9 @@ test("migração: a app que abre o site atualiza para a empacotada sem perder o 
   await expect(page.locator(".adaptivePath").getByText("MISSÃO CONCLUÍDA",{exact:true})).toBeVisible({timeout:20_000});
   shot("05-home-depois-da-missao");
   await setOnline(true);
-});
+}));
 
-test("instalação nova: abre logo, teclado, botão voltar e sem rede",async()=>{
+test("instalação nova: abre logo, teclado, botão voltar e sem rede",onDevice(async()=>{
   await stopApp();
   adbTry("uninstall",PKG);
   await setOnline(true);
@@ -203,9 +205,9 @@ test("instalação nova: abre logo, teclado, botão voltar e sem rede",async()=>
   await sleep(800);
   shot("16-sem-rede-a-frio");
   await setOnline(true);
-});
+}));
 
-test("lembrete diário: pedido depois da Missão, autorização do Android e notificação entregue",async()=>{
+test("lembrete diário: pedido depois da Missão, autorização do Android e notificação entregue",onDevice(async()=>{
   await stopApp();
   adb("shell","pm","clear",PKG);
   // Sem rede (e sem sessão): a app abre na Home com o progresso deste telemóvel.
@@ -291,10 +293,11 @@ test("lembrete diário: pedido depois da Missão, autorização do Android e not
     shot("23-depois-de-tocar-no-lembrete");
   }
   await setOnline(true);
-});
+}));
 
-test("sem falhas: nenhum erro de JavaScript e nenhum crash da app",async()=>{
+test("sem falhas: nenhum erro de JavaScript, nenhum crash e a app nunca deixou de responder",async()=>{
   const crashes=adbTry("logcat","-d","-b","crash");
   expect(crashes.includes(PKG),`crash da app:\n${crashes}`).toBe(false);
+  expect(appNotResponding(),"a app deixou de responder").toEqual([]);
   expect(pageErrors,"erros de JavaScript na app").toEqual([]);
 });
