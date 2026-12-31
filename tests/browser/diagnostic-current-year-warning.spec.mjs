@@ -12,11 +12,12 @@ for(const year of ["10.º","12.º"]){
     await page.getByRole("button",{name:/Continuar para a matéria de Português/u}).click();
     await expect(page.getByRole("heading",{name:`O que já deste no ${year}?`})).toBeVisible({timeout:30_000});
     const notice=page.locator(".notice.warning").filter({hasText:"Ainda não assinalaste matéria deste ano"});
-    await expect(notice).toBeVisible();
     if(year==="10.º")await expect(notice).toContainText("Assinala pelo menos uma para fazeres o diagnóstico.");
     else{
-      await expect(notice).not.toContainText("para fazeres o diagnóstico");
-      await expect(notice).toContainText("Assinala pelo menos uma para continuar.");
+      // Obrigatório para continuar (2026-12-31): a mensagem está junto às matérias e a frase junto ao botão.
+      await expect(page.getByText("Abre uma matéria e assinala pelo menos uma obra ou conteúdo para continuares.")).toBeVisible();
+      await expect(page.getByText("Falta: assinalar a matéria dada.")).toBeVisible();
+      await expect(page.getByText("para fazeres o diagnóstico")).toHaveCount(0);
     }
   });
 }

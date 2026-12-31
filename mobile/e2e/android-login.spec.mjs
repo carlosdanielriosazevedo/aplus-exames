@@ -61,8 +61,8 @@ test("login real: criar conta, sessão depois de reabrir, progresso na conta e e
 
   const signup=page.locator(".realAuthForm");
   await signup.getByLabel("Nome",{exact:true}).fill("Teste automático");
-  await signup.getByLabel("Email",{exact:true}).fill(EMAIL);
-  await signup.getByLabel("Palavra-passe",{exact:true}).fill(PASSWORD);
+  await signup.getByLabel(/^Email/u).fill(EMAIL);
+  await signup.getByLabel(/^Palavra-passe/u).fill(PASSWORD);
   await page.locator(".signupConsent input[type=checkbox]").check();
   await signup.getByRole("button",{name:"Criar conta",exact:true}).click();
   created=true;

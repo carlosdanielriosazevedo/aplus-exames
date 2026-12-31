@@ -10,11 +10,12 @@
 // Rotas de autenticação e cloud simuladas; dados sintéticos. Build com conta obrigatória e
 // a variável de auth pública definida para um host fictício (ex.: auth.example.invalid);
 // depois: APPROVA_BASE_URL=http://localhost:3100/ node tests/scripts/account-first-use-flow-contract.cjs
+// (APPROVA_CHROME=<caminho> usa um Chrome já instalado).
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
 const BASE=process.env.APPROVA_BASE_URL||'http://localhost:3100/';
 const EXISTING='ja.registado@exemplo.invalid';
 (async()=>{
-  const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();
+  const b=await chromium.launch(process.env.APPROVA_CHROME?{executablePath:process.env.APPROVA_CHROME,args:['--no-sandbox']}:{});const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();
   let user=null;const remote={};
   const sessionUser=()=>({id:user.id,email:user.email,name:user.name,emailVerified:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
   await p.route('**/api/auth/**',async r=>{
@@ -45,12 +46,25 @@ const EXISTING='ja.registado@exemplo.invalid';
   await p.goto(BASE);await p.waitForTimeout(2000);
   await p.getByRole('button',{name:/Descobrir o meu nível/}).click();
   await p.getByText('Que disciplinas queres preparar?').waitFor({timeout:8000});
-  assert.equal(await p.getByText('Cria a tua conta para guardar o teu plano.').count(),0);
+  assert.equal(await p.getByText('Guarda o teu plano.').count(),0);
   console.log('✓ P1 primeira vez: «Descobrir o meu nível» → disciplinas, sem pedir conta');
 
   // Simular o diagnóstico feito (estudo sem conta) → a app pede conta.
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('a25')||'{}');Object.assign(s,{diagnosticDone:true,diagnosticAnswers:8,xp:30,firstUseTourCompleted:true,selectedSubjectIds:['math-a'],activeSubjectId:'math-a',onboardingSharedProfileDone:true,subjectSettings:{'math-a':{profileConfigured:true}},_savedAt:Date.now()});localStorage.setItem('a25',JSON.stringify(s))});
-  await p.reload();await p.getByText('Cria a tua conta para guardar o teu plano.').waitFor({timeout:8000});
+  await p.reload();await p.getByText('Guarda o teu plano.').waitFor({timeout:8000});
+
+  // «Criar conta» com campos em falta (2026-12-31): leva ao primeiro e não envia nada.
+  const focused=()=>p.evaluate(()=>document.activeElement?.dataset.requiredFocus);
+  const createAccount=p.locator('.realAuthForm').getByRole('button',{name:'Criar conta',exact:true});
+  let signUps=0;p.on('request',r=>{if(r.url().includes('/sign-up/'))signUps++});
+  await createAccount.click();assert.equal(await focused(),'consent');
+  await p.locator('label.signupConsent input').check();
+  await createAccount.click();assert.equal(await focused(),'email');
+  await p.locator('.realAuthForm').getByPlaceholder('nome@email.pt').fill(EXISTING);
+  await p.locator('.realAuthForm').getByPlaceholder('••••••••').fill('1234567');
+  await createAccount.click();assert.equal(await focused(),'password');
+  assert.equal(signUps,0,'nada é enviado com campos em falta');
+  console.log('✓ P4a campos em falta: leva ao primeiro e não envia nada');
 
   // 4) Criar conta com email que já tem conta: aviso claro e passa para «Entrar».
   await p.locator('.realAuthForm').getByPlaceholder('Nome',{exact:true}).fill('Aluno');
@@ -67,6 +81,8 @@ const EXISTING='ja.registado@exemplo.invalid';
   // Entrar nessa conta (com progresso): a conta manda; nada se mistura.
   await p.locator('.realAuthForm').getByPlaceholder('••••••••').fill('palavra-passe-teste');
   await p.locator('.realAuthForm > button:not(.linkButton)').click();
+  // Há estudo sem conta neste dispositivo: a app avisa antes de o substituir.
+  await p.getByRole('alertdialog',{name:'Entrar na conta'}).getByRole('button',{name:'Entrar',exact:true}).click({timeout:8000});
   await p.waitForTimeout(6000);
   const fromAccount=await local();
   assert.equal(fromAccount?.xp,777,'progresso da conta');
@@ -93,7 +109,7 @@ const EXISTING='ja.registado@exemplo.invalid';
 
   // 5) Conta nova: fica com o que o aluno fez desde «Descobrir o meu nível».
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('a25')||'{}');Object.assign(s,{diagnosticDone:true,diagnosticAnswers:8,xp:55,firstUseTourCompleted:true,selectedSubjectIds:['portuguese'],activeSubjectId:'portuguese',onboardingSharedProfileDone:true,subjectSettings:{portuguese:{profileConfigured:true}},_savedAt:Date.now()});localStorage.setItem('a25',JSON.stringify(s))});
-  await p.reload();await p.getByText('Cria a tua conta para guardar o teu plano.').waitFor({timeout:8000});
+  await p.reload();await p.getByText('Guarda o teu plano.').waitFor({timeout:8000});
   await p.locator('.realAuthForm').getByPlaceholder('Nome',{exact:true}).fill('Aluno Novo');
   await p.locator('.realAuthForm').getByPlaceholder('nome@email.pt').fill('novo@exemplo.invalid');
   await p.locator('.realAuthForm').getByPlaceholder('••••••••').fill('palavra-passe-nova');
@@ -107,7 +123,7 @@ const EXISTING='ja.registado@exemplo.invalid';
   // Estudo sem conta deixado no dispositivo: «Começar de novo», com confirmação.
   await p.route('**/api/auth/session',r=>r.fulfill({status:401,json:{ok:false}}));user=null;
   await p.evaluate(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem('a25',JSON.stringify({diagnosticDone:true,diagnosticAnswers:8,xp:12,firstUseTourCompleted:true,selectedSubjectIds:['math-a'],activeSubjectId:'math-a',onboardingSharedProfileDone:true,subjectSettings:{'math-a':{profileConfigured:true}},_savedAt:Date.now()}))});
-  await p.goto(BASE);await p.getByText('Cria a tua conta para guardar o teu plano.').waitFor({timeout:8000});
+  await p.goto(BASE);await p.getByText('Guarda o teu plano.').waitFor({timeout:8000});
   await p.getByRole('button',{name:'Começar de novo',exact:true}).click();
   await p.getByText(/ainda não está guardado numa conta/).waitFor({timeout:5000});
   await p.getByRole('button',{name:'Sim, começar de novo'}).click();

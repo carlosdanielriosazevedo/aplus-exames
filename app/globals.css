@@ -2302,3 +2302,14 @@ body{overflow-x:clip}
 .fqaCompetencyGrid article .collectingNote{grid-column:1/-1;font-size:12px}
 /* Índices em FQ A (N_A → N com índice A, 2026-12-12): não aumentam a altura da linha. */
 .sciSub{font-size:.72em;line-height:0;vertical-align:-.28em}
+/* Campos obrigatórios do onboarding (testador, 2026-12-31): o botão nunca fica desativado;
+   a mensagem junto do campo e a frase junto ao botão dizem o que falta. */
+[data-required-field]{scroll-margin-top:calc(16px + var(--approva-safe-top,env(safe-area-inset-top)))}
+.requiredMark{font-size:13px;font-weight:700;letter-spacing:0;color:var(--app-muted)}
+.requiredMessage,.missingSummary{margin:8px 0 14px;font-size:14px;line-height:1.45;color:var(--app-muted)}
+.missingSummary{margin:16px 0 8px;font-weight:700}
+.requiredMessage.attention{padding:10px 12px;border:2px solid var(--app-danger);border-radius:12px;background:var(--app-danger-soft);color:#8f3f3f;font-weight:800}
+.missingSummary.attention{color:#8f3f3f}
+.gradeInput input[aria-invalid="true"],.realAuthForm input[aria-invalid="true"]{border-color:var(--app-danger)}
+.signupConsent.attention{border-color:var(--app-danger);background:var(--app-danger-soft)}
+.curriculumPicker summary:focus-visible,.subjectCard:focus-visible{outline:3px solid var(--app-orange);outline-offset:2px}

@@ -16,8 +16,8 @@ describe("aviso antes de entrar com estudo feito sem conta",()=>{
     expect(source).toMatch(/onClick=\{\(\)=>setSigninWarning\(null\)\}[^>]*>Cancelar</u);
   });
   it("email e Google/Microsoft passam pelo aviso; criar conta não",()=>{
-    expect(source).toMatch(/onClick=\{\(\)=>requestSignin\(\{kind:"email"\}\)\}/u);
-    expect(source).toMatch(/onClick=\{\(\)=>requestSignin\(\{kind:"social",provider:provider\.id\}\)\}/u);
+    expect(source).toMatch(/onClick=\{accountFields\.guard\(\(\)=>requestSignin\(\{kind:"email"\}\)\)\}/u);
+    expect(source).toMatch(/onClick=\{accountFields\.guard\(\(\)=>requestSignin\(\{kind:"social",provider:provider\.id\}\),\["consent"\]\)\}/u);
     expect(source).toMatch(/if\(mode==="signin"&&deviceHasStudyWithoutAccount\(\)\)\{setSigninWarning\(action\);return\}/u);
     // A regra «a conta manda» continua igual depois de entrar.
     expect(source).toMatch(/settleDeviceForAccount\(userId,\{load:loadStudentCloudState\}\)/u);

@@ -1,6 +1,7 @@
 "use client";
 import {pendingPhysicsChemistryAssessment} from "./lib/physicsChemistryFullExamDraft";
 import {hasPendingAssessment} from "./lib/pendingAssessment";
+import {screenNeedsMathEngine} from "./lib/mathEngineScreens";
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {AUTH_CHANGED_EVENT,cloudSessionHinted} from "./lib/cloudSessionHint";
 import {SaveProgressPrompt} from "./components/SaveProgressPrompt";
@@ -17,6 +18,7 @@ import {
 import {curriculumSubtopicsForTheme,curriculumSubtopicId} from "./data/curriculumVnext";
 import {BrandName,Logo,Apronso,ApronsoNudge,Back,StudentNav,StudentTop,Shell,FriendsBetaRibbon,StudySessionHeader,markFocusTab,wasInSessionThisTab} from "./components/chrome";
 import StudyModeHub from "./components/StudyModeHub";
+import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./components/RequiredFields";
 import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPosition} from "./components/PausedActivityEyebrow";
 import PausedSessionCard from "./components/PausedSessionCard";
 import {hasMathFullExamDraft} from "./lib/mathFullExamDraft";
@@ -213,12 +215,6 @@ const recalibrateAllScores=mathEngineFn("recalibrateAllScores");
 const migratePedagogicalIds=mathEngineFn("migratePedagogicalIds");
 const scopedThemeScore=mathEngineFn("scopedThemeScore");
 const questionById=mathEngineFn("questionById");
-
-const MATH_ENGINE_SCREENS=new Set([
-  "home","diag","diagRun","diagResult","mission","missionResult",
-  "trainingSetup","trainingRun","progress","exams","miniExamIntro","miniExamRun",
-  "miniExamReview","miniExamResult","miniExamCompletedReview","parent"
-]);
 
 function subjectDiagnosticDone(state,subjectId){
   if(subjectId==="math-a")return !!state.diagnosticDone;
@@ -515,8 +511,7 @@ export default function App(){
   },[funnelKey]);
 
   useEffect(()=>{
-    const mathActive=(s.activeSubjectId==="math-a"||(!s.activeSubjectId&&MATH_ENGINE_SCREENS.has(screen)));
-    if(!hydrated||!mathActive||!MATH_ENGINE_SCREENS.has(screen)){
+    if(!hydrated||!screenNeedsMathEngine(screen,s.activeSubjectId)){
       if(mathEngineModule&&!mathEngineReady)setMathEngineReady(true);
       return;
     }
@@ -629,13 +624,13 @@ export default function App(){
     }}>Continuar</button></Shell>;
   }
 
-  const mathSurface=(s.activeSubjectId==="math-a"||(!s.activeSubjectId&&MATH_ENGINE_SCREENS.has(screen)))&&MATH_ENGINE_SCREENS.has(screen);
-  const diagnosticSurface=["diag","diagRun","diagResult"].includes(screen)&&s.activeSubjectId==="math-a";
+  const mathSurface=screenNeedsMathEngine(screen,s.activeSubjectId);
+  const diagnosticSurface=mathSurface&&["diag","diagRun","diagResult"].includes(screen);
   // Módulo já descarregado (por exemplo, durante o onboarding) conta como pronto logo no primeiro
   // desenho: o estado React só é atualizado depois e o ecrã de espera piscava.
   const engineReady=mathEngineReady||!!mathEngineModule;
   const recoveryReady=diagnosticRecoveryReady||!!diagnosticRecoveryModule;
-  if(mathSurface&&(!engineReady||(diagnosticSurface&&!recoveryReady)))return <Shell><Logo/><div className="cloudLoading">A preparar Matemática A…</div></Shell>;
+  if(mathSurface&&(!engineReady||(diagnosticSurface&&!recoveryReady)))return <Shell><Logo/><div className="cloudLoading">{screen==="parent"?"A preparar a Área dos Pais…":"A preparar Matemática A…"}</div></Shell>;
 
   // Retomar a sessão de Matemática A em pausa, seja ela qual for (Missão, treino,
   // diagnóstico ou Mini-exame), sempre por um botão «Continuar sessão» explícito.
@@ -841,13 +836,18 @@ function SubjectSelection({s,setS,go}){
     },"subjects_selected",{subjectIds:ordered}));
     go("onboard");
   }
+  const fields=useRequiredFields(selected.length?[]:[{key:"subjects",label:"escolher uma disciplina"}]);
+  const firstAvailableId=SECONDARY_EXAM_SUBJECTS.find(subject=>subject.available)?.id;
 
   return <Shell><Logo/>
     <p className="eyebrow">O TEU PLANO DE ESTUDO</p>
-    <h1>Que disciplinas queres preparar?</h1>
+    <h1>Que disciplinas queres preparar?<RequiredMark/></h1>
     <p className="muted">Escolhe os exames em que queres melhorar. Cada disciplina terá o seu diagnóstico, objetivo e plano de estudo.</p>
+    <div data-required-field="subjects">
     <div className="subjectSelectionSummary">
-      <div><span>{selected.length}</span><p><b>{selected.length===0?"Nenhuma disciplina selecionada":selected.length===1?"Disciplina selecionada":"Disciplinas selecionadas"}</b><small>{selected.length?"Podes adicionar outras mais tarde.":"Seleciona pelo menos uma disciplina para continuar."}</small></p></div>
+      <div><span>{selected.length}</span><p><b>{selected.length===0?"Nenhuma disciplina selecionada":selected.length===1?"Disciplina selecionada":"Disciplinas selecionadas"}</b>{!!selected.length&&<small>Podes adicionar outras mais tarde.</small>}</p></div>
+    </div>
+    <RequiredMessage fields={fields} name="subjects">Seleciona pelo menos uma disciplina para continuares.</RequiredMessage>
     </div>
     <p className="subjectAvailabilityNote">Atualmente disponíveis: Matemática A, Português e Física e Química A.</p>
     {(()=>{
@@ -857,6 +857,7 @@ function SubjectSelection({s,setS,go}){
           type="button"
           key={subject.id}
           className={`subjectCard ${isSelected?"selected":""} ${subject.available?"available":subject.releaseStage==="foundation"?"preparing":"coming"}`}
+          data-required-focus={subject.id===firstAvailableId?"subjects":undefined}
           disabled={!subject.available}
           aria-pressed={subject.available?isSelected:undefined}
           onClick={()=>toggleSubject(subject)}
@@ -891,7 +892,8 @@ function SubjectSelection({s,setS,go}){
       </div>;
     })()}
 
-    <button className="primary" disabled={!selected.length} onClick={save}>Continuar</button>
+    <MissingSummary fields={fields}/>
+    <button className="primary" aria-describedby={selected.length?undefined:"required-summary"} onClick={fields.guard(save)}>Continuar</button>
   </Shell>;
 }
 
