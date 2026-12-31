@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {hasPendingAssessment,preservePendingAssessment} from "../lib/pendingAssessment";
 import {Back,BrandName,Logo,Shell} from "./chrome";
+import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./RequiredFields";
 import {
   cloudConfiguration,getCloudSession,cloudSignIn,cloudSignInSocial,cloudSignUp,cloudSignOut,cloudDeleteAccount,cloudDeletionMethod,cloudReauthenticateSocial,cloudRequestPasswordReset,cloudResetPassword,
   loadStudentCloudState,saveStudentCloudState,overwriteStudentCloudState,mergeStudentCloudState
@@ -234,6 +235,11 @@ export function AccountCloud({s,setS,go,gate=false}){
   function deviceHasStudyWithoutAccount(){
     return !activeStateAccount()&&!s?.cloudSync?.accountId&&hasMeaningfulProgress(s);
   }
+  const accountFields=useRequiredFields([
+    mode==="signup"&&!socialConsent&&{key:"consent",label:"aceitar os termos"},
+    !email.trim()&&{key:"email",label:"email"},
+    password.length<8&&{key:"password",label:"palavra-passe (8 ou mais caracteres)"}
+  ].filter(Boolean));
   function requestSignin(action){
     if(mode==="signin"&&deviceHasStudyWithoutAccount()){setSigninWarning(action);return}
     if(action.kind==="social")continueWithProvider(action.provider);else submit();
@@ -290,7 +296,7 @@ export function AccountCloud({s,setS,go,gate=false}){
     }catch(error){
       if(mode==="signup"&&error?.code==="EMAIL_IN_USE"){
         // Decisão do product owner (2026-11-22): dizer claramente que já há conta.
-        setMode("signin");setPassword("");setEmailInUse(true);
+        setMode("signin");setPassword("");setEmailInUse(true);accountFields.reset();
         // Logo a seguir, o cursor vai para a palavra-passe.
         setTimeout(()=>{try{document.querySelector('.realAuthForm input[type="password"]')?.focus()}catch{}},0);
         return;
@@ -635,7 +641,7 @@ export function AccountCloud({s,setS,go,gate=false}){
     {cfg.configured&&session.loading&&<div className="cloudLoading">A verificar sessão…</div>}
 
     {cfg.configured&&!session.loading&&!user&&<>
-      <div className="authTabs"><button className={mode==="signin"?"sel":""} onClick={()=>setMode("signin")}>Entrar</button><button className={mode==="signup"?"sel":""} onClick={()=>{setMode("signup");setEmailInUse(false)}}>Criar conta</button></div>
+      <div className="authTabs"><button className={mode==="signin"?"sel":""} onClick={()=>{setMode("signin");accountFields.reset()}}>Entrar</button><button className={mode==="signup"?"sel":""} onClick={()=>{setMode("signup");setEmailInUse(false);accountFields.reset()}}>Criar conta</button></div>
       {emailInUse&&mode==="signin"&&<div className="emailInUseNotice" role="status"><b>Este email já tem conta.</b><span>Entra com a tua palavra-passe: o teu progresso está na conta. Depois podes mudar o ano, as disciplinas, a matéria dada e o objetivo no menu (•••).</span></div>}
       {mode==="reset"?<div className="realAuthForm">
         <b className="resetTitle">Recuperar a palavra-passe</b>
@@ -650,9 +656,10 @@ export function AccountCloud({s,setS,go,gate=false}){
           </>}
         <button type="button" className="linkButton" onClick={()=>{setMode("signin");setResetStep("request");setResetCode("");setMessage(null)}}>Voltar a «Entrar»</button>
       </div>
-      :<>{mode==="signup"&&<label className="socialConsent signupConsent"><input type="checkbox" checked={socialConsent} onChange={e=>setSocialConsent(e.target.checked)}/><span>Tenho 13 anos ou mais e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>}
+      :<>{mode==="signup"&&<div data-required-field="consent"><label className={`socialConsent signupConsent ${accountFields.flagged("consent")?"attention":""}`}><input data-required-focus="consent" aria-describedby={accountFields.flagged("consent")?"required-consent":undefined} type="checkbox" checked={socialConsent} onChange={e=>setSocialConsent(e.target.checked)}/><span>Tenho 13 anos ou mais e aceito os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.<RequiredMark/></span></label>
+        <RequiredMessage fields={accountFields} name="consent" quiet>Confirma que tens 13 anos ou mais e que aceitas os termos para criares conta.</RequiredMessage></div>}
       {socialProviders.length>0&&<div className="socialAuth">
-        {socialProviders.map(provider=><button key={provider.id} type="button" className={`socialButton ${provider.id}`} disabled={busy||(mode==="signup"&&!socialConsent)} onClick={()=>requestSignin({kind:"social",provider:provider.id})}>
+        {socialProviders.map(provider=><button key={provider.id} type="button" className={`socialButton ${provider.id}`} disabled={busy} onClick={accountFields.guard(()=>requestSignin({kind:"social",provider:provider.id}),["consent"])}>
           <span aria-hidden="true" className="socialIcon">{provider.id==="google"?"G":"⊞"}</span>{provider.label}
         </button>)}
         {mode!=="signup"&&<small className="socialClickConsent">Se ainda não tens conta, ao continuar confirmas que tens 13 anos ou mais e aceitas os <a href="/termos" target="_blank" rel="noopener">termos</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</small>}
@@ -660,9 +667,12 @@ export function AccountCloud({s,setS,go,gate=false}){
       </div>}
       <div className="realAuthForm">
         {mode==="signup"&&<label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome"/></label>}
-        <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nome@email.pt"/></label>
-        <label>Palavra-passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••"/></label>
-        <button disabled={busy||!email.trim()||password.length<8||(mode==="signup"&&!socialConsent)} onClick={()=>requestSignin({kind:"email"})}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
+        <div data-required-field="email"><label>Email{mode==="signup"&&<RequiredMark/>}<input data-required-focus="email" aria-invalid={accountFields.flagged("email")||undefined} type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nome@email.pt"/></label>
+        <RequiredMessage fields={accountFields} name="email" quiet>Escreve o teu email para continuares.</RequiredMessage></div>
+        <div data-required-field="password"><label>Palavra-passe{mode==="signup"&&<RequiredMark/>}<input data-required-focus="password" aria-invalid={accountFields.flagged("password")||undefined} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••"/></label>
+        <RequiredMessage fields={accountFields} name="password" quiet={mode!=="signup"}>A palavra-passe tem pelo menos 8 caracteres.</RequiredMessage></div>
+        {(mode==="signup"||accountFields.attempted)&&<MissingSummary fields={accountFields}/>}
+        <button disabled={busy} onClick={accountFields.guard(()=>requestSignin({kind:"email"}))}>{busy?"A processar…":mode==="signup"?"Criar conta":"Entrar"}</button>
         {mode==="signin"&&<button type="button" className="linkButton" onClick={()=>{setMode("reset");setResetStep("request");setMessage(null)}}>Esqueci-me da palavra-passe</button>}
       </div></>}
       {signinWarning&&<div className="logoutPrompt warn signinLocalWarning" role="alertdialog" aria-live="assertive" aria-label="Entrar na conta">
