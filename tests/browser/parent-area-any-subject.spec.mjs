@@ -1,6 +1,4 @@
 import {test,expect} from "@playwright/test";
-import {DIAGNOSTIC_BLUEPRINT} from "../../app/data/content.js";
-import {diagnosticAnchor,emptyScores,applyEvidence} from "../../app/lib/engine.js";
 
 // Erro em produção (2026-12-31): com Português ou FQ A ativo e sem Matemática A aberta
 // nesse carregamento, a Área dos Pais rebentava com «Motor matemático ainda não
@@ -21,17 +19,6 @@ function configuredState(activeSubjectId,{subjectIds=[activeSubjectId],mathDone=
     profile:{schoolYear:"11.º",recentGrade:"",syllabus:"most",examTiming:"thisYear",optionalTopics:[],taughtSubtopicIds:[]},
     _stateVersion:31,_savedAt:now
   };
-}
-
-// Matemática A ativa, com diagnóstico feito e uma Missão disponível para hoje.
-function mathMissionState(){
-  const state={...configuredState("math-a",{subjectIds:["math-a","portuguese"],mathDone:true}),scores:emptyScores()};
-  state.profile={...state.profile,schoolYear:"Já terminei o secundário"};
-  DIAGNOSTIC_BLUEPRINT.forEach((ref,index)=>{
-    const item=diagnosticAnchor(ref,2,state);
-    if(item)state.scores[item.themeId]=applyEvidence(state.scores[item.themeId],item,index%3!==0,"diagnostic");
-  });
-  return state;
 }
 
 function collectPageErrors(page){
@@ -77,40 +64,3 @@ for(const subjectId of ["portuguese","physics-chemistry-a"]){
     expect(errors).toEqual([]);
   });
 }
-
-// Mesmo problema noutro ecrã comum: recarregar a página durante o diagnóstico de Português,
-// com uma Missão de Matemática A em pausa, abre a Missão com Português ativo.
-test("a Missão de Matemática A retomada com Português ativo espera pelo motor e continua",async({page})=>{
-  const errors=collectPageErrors(page);
-  // Missão real, começada com Matemática A ativa.
-  await page.addInitScript(state=>{
-    if(!localStorage.getItem("a25"))localStorage.setItem("a25",JSON.stringify(state));
-  },mathMissionState());
-  await page.goto("/");
-  await page.getByRole("button",{name:"Agora não · ver a Home"}).click({timeout:30_000});
-  await page.getByRole("button",{name:"Começar Missão",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Responder",exact:true})).toBeVisible();
-  const question=await page.locator("h2").first().innerText();
-
-  const engine=await holdMathEngine(page);
-  await page.addInitScript(lastPosition=>{
-    const state=JSON.parse(localStorage.getItem("a25"));
-    state.activeSubjectId="portuguese";
-    state.subjectProgress={...state.subjectProgress,portuguese:{...(state.subjectProgress?.portuguese||{}),subjectId:"portuguese",diagnosticDone:false,lastPosition}};
-    localStorage.setItem("a25",JSON.stringify(state));
-  },{kind:"diagnostic",index:0});
-  await page.reload();
-  await expect.poll(engine.wasRequested,{timeout:15_000}).toBe(true);
-  await expect(page.locator(".cloudLoading")).toBeVisible();
-  engine.release();
-
-  await expect(page.getByText("Sessão retomada")).toBeVisible({timeout:15_000});
-  expect(await page.locator("h2").first().innerText()).toBe(question);
-  // Responder e avançar: é ao pedir a pergunta seguinte que a Missão usa o motor.
-  await page.locator(".opts button").first().click();
-  await page.getByRole("button",{name:"Responder",exact:true}).click();
-  await page.getByRole("button",{name:"Próxima pergunta",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Responder",exact:true})).toBeVisible();
-  await expect(page.getByText("Algo não correu como esperado")).toHaveCount(0);
-  expect(errors).toEqual([]);
-});

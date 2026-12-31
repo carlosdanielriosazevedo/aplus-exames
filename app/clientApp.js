@@ -446,6 +446,9 @@ export default function App(){
     const recoverDraft=[studyRecoverable,examRecoverable].filter(Boolean).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0]||null;
     const recovered=draftScreen(recoverDraft);
     const canRecover=!!recovered;
+    const activeSubjectId=recoveredState.activeSubjectId;
+    const pausedDiagnostic=["portuguese","physics-chemistry-a"].includes(activeSubjectId)
+      &&subjectProgressFor(recoveredState,activeSubjectId).lastPosition?.kind==="diagnostic";
     const preview=typeof window!=="undefined"?new URLSearchParams(window.location.search).get("preview"):null;
     if(preview==="subjects"){
       setScreen("subjectOnboard");
@@ -461,9 +464,12 @@ export default function App(){
     }else if(canRecover){
       setRecoveredSession(recoverDraft);
       // Reabrir a app: menu com "Continuar". Recarregar a página a meio: a pergunta.
-      setScreen(wasInSessionThisTab()?recovered:"home");
+      // Só com Matemática A ativa: estes rascunhos são dela. Com Português ou FQ A ativo,
+      // recarregar mantém a disciplina onde o aluno estava; a sessão de Matemática A fica em pausa.
+      setScreen(!wasInSessionThisTab()?"home"
+        :pausedDiagnostic?"resumeSubjectDiagnostic"
+        :!activeSubjectId||activeSubjectId==="math-a"?recovered:"home");
     }else{
-      const activeSubjectId=recoveredState.activeSubjectId;
       const subjectPaused=!!activeSubjectId&&(
         !!subjectProgressFor(recoveredState,activeSubjectId).lastPosition||
         (activeSubjectId==="portuguese"&&!!recoveredState.subjectSettings?.portuguese?.miniExamDraft)
@@ -471,8 +477,6 @@ export default function App(){
       const activeSubjectConfigured=!!activeSubjectId
         &&(recoveredState.selectedSubjectIds||[]).includes(activeSubjectId)
         &&(recoveredState.subjectSettings?.[activeSubjectId]?.profileConfigured===true||recoveredState.onboardingSharedProfileDone===true);
-      const pausedDiagnostic=subjectPaused&&["portuguese","physics-chemistry-a"].includes(activeSubjectId)
-        &&subjectProgressFor(recoveredState,activeSubjectId).lastPosition?.kind==="diagnostic";
       if(pausedDiagnostic&&wasInSessionThisTab())setScreen("resumeSubjectDiagnostic");
       else if(activeSubjectDiagnosticDone(recoveredState)||subjectPaused)setScreen("home");
       else{
