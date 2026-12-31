@@ -35,3 +35,26 @@ for(const complete of [true,false]){
   await testInfo.attach("feedback",{body:await page.screenshot(),contentType:"image/png"});
  });
 }
+
+test("revisão do Mini-exame · cada etapa explicada em português, sem códigos internos",async({page})=>{
+  const now=Date.now(),subjectId="math-a";
+  const state={goal:17,xp:120,diagnosticDone:true,diagnosticAnswers:0,scores:emptyScores(),selectedSubjectIds:[subjectId],activeSubjectId:subjectId,firstUseTourCompleted:true,onboardingSharedProfileDone:true,onboardingSubjectIds:[],subjectSettings:{[subjectId]:{profileConfigured:true,goal:17}},subjectProgress:{},profile:{schoolYear:"Já terminei o secundário",syllabus:"most",taughtSubtopicIds:[]},betaMode:"internal",_stateVersion:31,_savedAt:now,
+    lastExam:{id:"revisao",at:now,questionIds:["CRV2-12FCONT-STEPS-1","CRV2-10FUN-STEPS-1"],maxPoints:70,score20:3,total:2,answeredCount:2,correctCount:0,changes:[],answers:[
+      {steps:{factorization:"x²−9",simplification:"x+3"}},
+      {steps:{equation:"3x-12=0 ⇔ x=5",value:"5"}}
+    ]}};
+  await page.addInitScript(state=>{if(!localStorage.getItem("a25"))localStorage.setItem("a25",JSON.stringify(state))},state);
+  await page.goto("/");
+  await expect(page.locator(".adaptivePath")).toBeVisible({timeout:30_000});
+  await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:{...history.state,approvaScreen:"miniExamCompletedReview"}})));
+  const [limit,zero]=[page.locator(".reviewItem").nth(0),page.locator(".reviewItem").nth(1)];
+  // Copiar «x²−9» do enunciado não é fatorizar: 0/10, com a explicação do que falta.
+  await expect(limit.getByText("1. Fatorização de x²−9 · 0/10 pontos",{exact:true})).toBeVisible();
+  await expect(limit.getByText("«x²−9» é equivalente, mas ainda não está fatorizado: escreve-o como um produto de fatores.",{exact:true})).toBeVisible();
+  await expect(limit.getByText("2. Expressão simplificada para x≠3 · 10/10 pontos",{exact:true})).toBeVisible();
+  await expect(zero.getByText("Encontrámos resultados incompatíveis para a mesma grandeza.",{exact:false})).toBeVisible();
+  // O painel de pontos carrega à parte: sem esperar por ele, a verificação seguinte passava sempre.
+  await expect(page.locator(".completedExamReview .scoreLossExplanation")).toHaveCount(2);
+  await expect(page.locator(".completedExamReview")).not.toContainText(/not factored|(calculation|occasional) error|empty justification|conflicting results/iu);
+  await expect(page.locator(".completedExamReview .stepResults>div")).toHaveCount(6);
+});

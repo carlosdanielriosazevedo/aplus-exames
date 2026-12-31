@@ -9,10 +9,12 @@ const NAME=/^[\p{L}′'_ₙ]+(?:\([^()]*\))?$/u;
 
 // O teclado do telemóvel escreve «. » quando se carrega duas vezes no espaço. Um ponto seguido
 // de espaço só pode ser decimal entre dois algarismos («2. 5»), e esse não se toca.
+// Encostado a uma letra ou a um parêntese, o ponto é o sinal de vezes: «(x−3).(x+3)», «6x.(x²+1)²».
 export function cleanMathPunctuation(value){
   return String(value??"")
     .replace(/(^|\S)(\s*)\.[ \t\u00a0]+(?=(\S?))/gu,(match,before,space,after)=>/\d/.test(before)&&!space&&/\d/.test(after)?match:`${before} `)
     .replace(/[ \t]*[.,;]+[ \t]*(?=\r?\n|$)/gu,"")
+    .replace(/([\p{L}\d)²³′'])[ \t]*\.(?=[\p{L}(√])|([\p{L})²³′'])\.(?=\d)/gu,(match,left,before)=>`${left??before}·`)
     .trim();
 }
 
@@ -138,20 +140,33 @@ function expressionVerdict(spec,statements,accepts){
 }
 
 function valueVerdict(spec,statements,accepts){
-  if(statements.length<2)return null;
-  const found=statements.findIndex(accepts);
+  // «3×2²−2=10»: um cálculo sem nome também apresenta o valor, se os membros valerem o mesmo.
+  // Numa fração conta o último membro, porque a forma final pode ser pedida (irredutível).
+  const shows=row=>{
+    if(accepts(row))return true;
+    const sides=sidesOf(row);
+    return sides.length>1&&(spec.type==="fraction"?sides.slice(-1):sides).some(side=>accepts(side))&&numericIdentity(row)==="consistent";
+  };
+  const found=statements.findIndex(shows);
   if(found<0)return null;
   const variable=[spec.expected,statements[found]].map(row=>chainParts(row).name).find(name=>/^[a-z]$/.test(name||""))||null;
   const number=spec.type==="fraction"?`${spec.numerator}/${spec.denominator}`:String(spec.value);
   // Com tolerância, o valor pedido é aproximado: substituí-lo não prova nem desmente nada.
   const exact=!(Number(spec.tolerance)>0)&&polynomial(number)!==null;
-  return verdict(statements.filter((_,index)=>index!==found).map(row=>accepts(row)?"consistent":exact?againstValue(row,variable,number):"unknown"));
+  return verdict(statements.filter((_,index)=>index!==found).map(row=>shows(row)?"consistent":exact?againstValue(row,variable,number):"unknown"));
 }
 
 // `accepts(texto)`: a regra atual da etapa, aplicada a uma só afirmação.
 // Devolve null quando não há passos a mais ou quando falta o que a etapa pede.
 export function developmentVerdict(spec,value,accepts){
-  const statements=splitStatements(value);
-  if(!statements.length||statements.length>20)return null;
-  return spec.type==="expression"?expressionVerdict(spec,statements,accepts):valueVerdict(spec,statements,accepts);
+  const read=text=>{
+    const statements=splitStatements(text);
+    if(!statements.length||statements.length>20)return null;
+    return spec.type==="expression"?expressionVerdict(spec,statements,accepts):valueVerdict(spec,statements,accepts);
+  };
+  const result=read(value);
+  // «3.2²−2=10»: entre algarismos, o ponto tanto pode ser decimal como sinal de vezes. Antes de
+  // recusar a resolução, experimenta-se a outra leitura.
+  if(result==="correct"||!/\d\.\d/.test(value))return result;
+  return read(String(value).replace(/(\d)\.(?=\d)/g,"$1·"))==="correct"?"correct":result;
 }

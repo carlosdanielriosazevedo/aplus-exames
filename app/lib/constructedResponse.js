@@ -1,4 +1,4 @@
-import {canonicalPolynomial,equivalentPolynomial,equivalentPolynomialEquation} from "./polynomial.js";
+import {canonicalPolynomial,equivalentPolynomial,equivalentPolynomialEquation,polynomialFactorCount} from "./polynomial.js";
 export {CONSTRUCTED_RESPONSE_BANK} from "./constructedResponseBank.js";
 export {COMPLETION_RESPONSE_BANK} from "./completionResponseBank.js";
 import {scoreIaveStep,iaveSituationLabel,dependentStepCap,applyIaveGlobalPenalties,iaveGlobalPenalty} from "./iaveScoring.js";
@@ -20,6 +20,17 @@ export function isResponseAnswered(question,answer){
 
 function normalizedInput(value){return String(value??"").trim().replace(/−/g,"-").replace(/\s+/g,"").replace(",", ".")}
 function normalizedExpression(value){return normalizedInput(value).toLowerCase().replace(/′/g,"'").replace(/²/g,"^2").replace(/³/g,"^3").replace(/[×·]/g,"*").replace(/:/g,"/")}
+// A mesma expressão com outra notação não é outra resposta: «3·x», «3*x» e «3x»; «1,07⁵» e
+// «1,07^5». Compara só a escrita: o que é apenas equivalente não passa por aqui.
+function writtenForm(value){
+  const powers=String(value??"").replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu,power=>"^"+[...power].map(digit=>digit==="⁻"?"-":"⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(digit)).join(""));
+  return normalizedExpression(powers).replace(/([\p{L}\d)])\*(?=[\p{L}(√])/gu,"$1");
+}
+// Entre algarismos, o ponto tanto pode ser decimal como sinal de vezes («2.2+3» por «2×2+3»).
+const writtenForms=value=>[writtenForm(value),writtenForm(String(value??"").replace(/(\d)\.(?=\d)/g,"$1·"))];
+// «f(x)=», «P(5)=», «uₙ=» e «G=» só dizem o nome do que se calcula e podem faltar. «x=3»,
+// «y=2x−1», «x(2−x)=0» e «tg(45°)=h/20» não têm nome: a igualdade é a própria resposta.
+const withoutOptionalName=candidate=>String(candidate).replace(/^\s*(?:[fghsv\p{Lu}][′']*\([^()=]*\)|\p{L}(?:ₙ|_n)|\p{Lu}{1,2})\s*=/u,"");
 function normalizedWords(value){
   const base=String(value??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[−–—]/g,"-").replace(/\s+/g," ").trim();
   const numberWords={zero:"0",um:"1",uma:"1",dois:"2",duas:"2",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8",nove:"9",dez:"10"};
@@ -206,8 +217,8 @@ function stripOptionalUnit(spec,value){
   return value;
 }
 function prefixAccepted(spec,typedPrefix,expectedPrefix){
-  const typed=normalizedExpression(typedPrefix);
-  if([expectedPrefix,...(spec.prefixes||[])].some(prefix=>normalizedExpression(prefix)===typed))return true;
+  const typed=normalizedExpression(typedPrefix),written=writtenForms(typedPrefix);
+  if([expectedPrefix,...(spec.prefixes||[])].some(prefix=>normalizedExpression(prefix)===typed||written.includes(writtenForm(prefix))))return true;
   return (spec.prefixPatterns||[]).some(pattern=>new RegExp(pattern,"u").test(typed));
 }
 function chainValueConflicts(spec,segments,finalValue){
@@ -244,6 +255,14 @@ function gradeStep(spec,value){
   if(verdict==="conflict")return {...direct,reason:"conflicting_results"};
   if(verdict==="unknown")return {...direct,status:"needs_review",reason:"not_verified"};
   return direct;
+}
+
+// Numa etapa de fatorização, a forma é o exercício: «x²−9» é equivalente a «(x−3)(x+3)», mas é
+// só copiar o enunciado. Devolve quantos fatores a resposta tem de ter (0: não é essa a etapa).
+function requestedFactorCount(spec){
+  if(!/\bfac?toriza/iu.test(spec.label||""))return 0;
+  const count=polynomialFactorCount(normalizedExpression(spec.expected));
+  return count>1?count:0;
 }
 
 function gradeWholeStep(spec,value){
@@ -308,16 +327,18 @@ function gradeWholeStep(spec,value){
     }
   }
   if(spec.type==="expression"){
-    const input=withoutConstantDomain(normalizedExpression(value));
-    correct=hasText(value)&&[spec.expected,...(spec.accepted||[])].filter(Boolean).some(candidate=>{
-      const expected=normalizedExpression(candidate);
+    const input=withoutConstantDomain(normalizedExpression(value)),factors=requestedFactorCount(spec);
+    const answers=[spec.expected,...(spec.accepted||[])].filter(Boolean),candidates=answers.map(normalizedExpression),written=writtenForms(value);
+    const sameWriting=answers.some(answer=>[answer,withoutOptionalName(answer)].some(form=>written.includes(writtenForm(form))));
+    correct=hasText(value)&&(sameWriting||candidates.some(expected=>{
       if(expected===input)return true;
       if(spec.equationVariable&&equivalentPolynomialEquation(input,expected,spec.equationVariable))return true;
       const strip=s=>s.replace(/^f'\(x\)=/,"");
       const a=strip(input),b=strip(expected);
-      return a.includes("x")&&b.includes("x")&&equivalentPolynomial(a,b);
-    });
+      return a.includes("x")&&b.includes("x")&&equivalentPolynomial(a,b)&&(!factors||polynomialFactorCount(a)>=factors);
+    }));
     if(!input)reason="empty_expression";
+    else if(!correct&&factors&&input.split("=").every(part=>candidates.some(expected=>equivalentPolynomial(part,expected))))reason="not_factored";
   }
   if(spec.type==="text"){
     const input=normalizedWords(value);
@@ -453,6 +474,7 @@ function mathLearningErrorDiagnosis(stepResults=[],overallReason=null){
   const firstByPriority=[
     "conceptual_error",
     "conflicting_results",
+    "not_factored",
     "occasional_calculation_error",
     "copied_number_or_sign_error",
     "wrong_final_rounding",
@@ -471,6 +493,7 @@ function mathLearningErrorDiagnosis(stepResults=[],overallReason=null){
   const map={
     conceptual_error:{code:"conceptual_error",label:"Erro conceptual",message:"O método usado revela uma ideia matemática incorreta. Revê o conceito antes de repetir um exercício semelhante."},
     conflicting_results:{code:"internal_contradiction",label:"Resultados contraditórios",message:"A resolução apresenta resultados incompatíveis para a mesma grandeza. Confirma qual é a conclusão final."},
+    not_factored:{code:"not_factored",label:"Falta fatorizar",message:"A expressão é equivalente à do enunciado, mas não está escrita como um produto de fatores."},
     occasional_calculation_error:{code:"calculation_slip",label:"Erro de cálculo pontual",message:"O método está essencialmente correto, mas houve uma falha num cálculo intermédio ou final."},
     copied_number_or_sign_error:{code:"transcription_slip",label:"Erro de transcrição",message:"O raciocínio estava no caminho certo, mas um número ou sinal foi copiado incorretamente."},
     wrong_final_rounding:{code:"rounding_error",label:"Erro de arredondamento",message:"O valor antes do arredondamento está correto, mas a apresentação final foi arredondada incorretamente."},
@@ -534,6 +557,7 @@ export function stepFeedback(row){
   if(row.reason==="formal_notation_error")return row.onlyZeroPointSteps?"Foi identificada uma incorreção de simbologia apenas em etapas sem pontuação; não houve desvalorização global.":"Foi identificada uma incorreção de simbologia formal numa etapa pontuada. Aplicámos a desvalorização global prevista nos critérios IAVE.";
   if(row.reason==="calculation_error")return "O cálculo identificado não dá o valor esperado. Como não é seguro concluir automaticamente que se trata apenas de uma falha ocasional, esta classificação não é inferida sem evidência suficiente.";
   if(row.reason==="conflicting_results")return "Encontrámos resultados incompatíveis para a mesma grandeza. Não atribuímos estes pontos automaticamente.";
+  if(row.reason==="not_factored")return `«${row.answer}» é equivalente, mas ainda não está fatorizado: escreve-o como um produto de fatores.`;
   if(row.reason==="no_recognizable_work")return "Não identificámos cálculos ou uma explicação que permitam avaliar esta etapa.";
   if(row.status==="needs_review")return "Não conseguimos confirmar esta etapa. Pode estar incompleta ou escrita de uma forma que o corretor ainda não reconhece.";
   return `Identificado na tua resolução: ${row.answer||"Não identificado"}`;
