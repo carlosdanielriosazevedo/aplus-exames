@@ -663,3 +663,61 @@ test("Matemática A · reabrir a app com diagnóstico a meio abre no menu; recar
   expect(saved.responses).toHaveLength(2);
   await context.close();
 });
+
+// Recarregar mantém a disciplina ativa (product owner, 2026-12-31). Antes, com uma sessão de
+// Matemática A em pausa, recarregar a meio de Português ou FQ A abria a de Matemática A.
+function stateWithPausedMath(subjectState,mathKind){
+  const math=mathPendingAttempt(mathKind);
+  const subjectId=subjectState.activeSubjectId;
+  return {
+    draft:{...math.draft,betaMode:"internal",savedAt:Date.now()},
+    state:{...math.state,diagnosticDone:true,
+      selectedSubjectIds:["math-a",subjectId],activeSubjectId:subjectId,
+      subjectSettings:{...math.state.subjectSettings,...subjectState.subjectSettings},
+      subjectProgress:{...math.state.subjectProgress,...subjectState.subjectProgress}}
+  };
+}
+const pausedMathSessionId=page=>page.evaluate(()=>{
+  const draft=JSON.parse(localStorage.getItem("a25-active-exam-session-v1")||localStorage.getItem("a25-active-session-v1")||"null");
+  return draft?.sessionId||draft?.session?.sessionId||null;
+});
+
+for(const subjectId of ["portuguese","physics-chemistry-a"]){
+  for(const mathKind of ["mission","training","mini_exam"]){
+    test(`${subjectId} · recarregar a meio do diagnóstico volta à pergunta, com ${mathKind} de Matemática A em pausa`,async({page})=>{
+      const {state,draft}=stateWithPausedMath(pausedSubjectState(subjectId,2),mathKind);
+      await seed(page,state,draft);
+      await page.goto("/");
+      for(let round=0;round<2;round++){
+        await expect(page.getByRole("button",{name:"Responder",exact:true})).toBeVisible({timeout:30_000});
+        const saved=await page.evaluate(id=>{
+          const row=JSON.parse(localStorage.getItem("a25"));
+          return {active:row.activeSubjectId,screen:history.state?.approvaScreen,current:row.subjectProgress?.[id]?.lastPosition?.current};
+        },subjectId);
+        expect(saved).toEqual({active:subjectId,screen:"resumeSubjectDiagnostic",current:2});
+        // A sessão de Matemática A continua guardada.
+        expect(await pausedMathSessionId(page)).toBe(`adversarial-${mathKind}`);
+        if(!round)await page.reload();
+      }
+    });
+  }
+
+  test(`${subjectId} · recarregar noutra sessão da disciplina abre o menu dela; a Missão de Matemática A retoma-se em Matemática A`,async({page})=>{
+    const {state,draft}=stateWithPausedMath(completedState(subjectId),"mission");
+    await page.addInitScript(({state,draft})=>{
+      if(localStorage.getItem("a25"))return;
+      sessionStorage.setItem("approva-focus-tab-v1","1");
+      localStorage.setItem("a25",JSON.stringify(state));
+      localStorage.setItem("a25-active-session-v1",JSON.stringify(draft));
+    },{state,draft});
+    await page.goto("/");
+    await expect(page.getByRole("button",{name:"Aprender",exact:true})).toHaveAttribute("aria-current","page",{timeout:30_000});
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("a25")).activeSubjectId)).toBe(subjectId);
+
+    await page.getByRole("button",{name:/^Mudar de disciplina/u}).click();
+    await page.locator(".subjectWorkspaceCard:not(.current)").filter({has:page.getByText("Matemática A",{exact:true})}).click();
+    await continueFromHome(page);
+    await expect(page.getByRole("heading",{name:draft.current.q,exact:true})).toBeVisible();
+    expect(await pausedMathSessionId(page)).toBe("adversarial-mission");
+  });
+}
