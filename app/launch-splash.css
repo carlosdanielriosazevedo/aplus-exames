@@ -113,6 +113,7 @@ html.nativeApp{--approva-safe-top:0px}
 html.nativeApp body{padding-top:env(safe-area-inset-top,0px)}
 html.nativeApp .panel,html.nativeApp .dark,html.nativeApp .light{min-height:calc(100dvh - env(safe-area-inset-top,0px))}
 html.nativeApp .focusTop,html.nativeApp .sessionTop,html.nativeApp .friendsBetaRibbon{top:env(safe-area-inset-top,0px)}
+html.nativeApp .ptx-mobile-text-toggle,html.nativeApp .storageDurabilityBanner{top:calc(8px + env(safe-area-inset-top,0px))}
 
 /* Antes de a app arrancar (page.js): a página de entrada para quem chega pela primeira vez e,
    na app, o ecrã de arranque para quem já tem progresso (.returningStudent, layout.js). No

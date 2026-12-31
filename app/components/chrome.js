@@ -5,6 +5,7 @@ import {isFriendsBeta, friendsBetaRequested} from "../lib/friendsBeta";
 import {engagementSummary} from "../lib/engagement";
 import {weeklyCompetitiveXp} from "../lib/competition";
 import {SECONDARY_EXAM_SUBJECTS} from "../data/subjects";
+import {NATIVE_BACK_EVENT} from "../lib/nativeShell";
 
 // Nome da marca dentro de frases: texto simples, sem as duas cores (decisão do
 // product owner, 2026-12-01: o nome em duas cores parecia «antigo»). Onde a
@@ -102,9 +103,30 @@ function augmentStudentMenu(children,go,s,subjectId){
   parts[index]=cloneElement(body,body.props,[...Children.toArray(body.props.children),...extras]);
   return cloneElement(children,children.props,parts);
 }
+// O menu ••• fecha ao tocar fora (globals.css) e, aqui, com o botão «voltar» do Android, com Esc
+// e depois de escolher uma opção (algumas não mudam de ecrã e deixavam-no aberto).
+function useStudentMenu(){
+  const header=useRef(null);
+  useEffect(()=>{
+    const node=header.current;
+    const close=()=>{const menu=node?.querySelector(".studentMenu[open]");if(menu)menu.open=false;return menu||null};
+    const onBack=event=>{if(close())event.preventDefault()};
+    const onKey=event=>{if(event.key==="Escape")close()?.querySelector("summary")?.focus()};
+    const onChoose=event=>{if(event.target.closest?.(".studentMenu>div button"))close()};
+    window.addEventListener(NATIVE_BACK_EVENT,onBack);
+    document.addEventListener("keydown",onKey);
+    node?.addEventListener("click",onChoose);
+    return ()=>{
+      window.removeEventListener(NATIVE_BACK_EVENT,onBack);
+      document.removeEventListener("keydown",onKey);
+      node?.removeEventListener("click",onChoose);
+    };
+  },[]);
+  return header;
+}
 // O 🏆 mostra o XP competitivo desta semana na disciplina ativa: cada disciplina tem a sua
 // competição e o XP de disciplinas diferentes não se soma (decisão de 2026-12-13).
-export function StudentTop({s,go,children}){const daily=engagementSummary(s),subject=SECONDARY_EXAM_SUBJECTS.find(row=>row.id===s.activeSubjectId)||SECONDARY_EXAM_SUBJECTS[0],weekXp=weeklyCompetitiveXp(s,Date.now(),subject.id),pattern=latestPattern(s.subjectProgress?.[subject.id]),menu=children?augmentStudentMenu(children,go,s,subject.id):<details className="studentMenu"><summary aria-label="Abrir menu">•••</summary><div><button type="button" onClick={()=>go("curriculumSettings")}>Matéria dada na escola</button><button type="button" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button><button type="button" onClick={()=>go("goalSettings")}>Objetivo da disciplina</button><button type="button" onClick={()=>go("apronsoIntro")}>Apronso e como funciona a app</button>{isFriendsBeta(s)?<button type="button" onClick={()=>go("friendsBetaInfo")}>Informação do teste</button>:<button type="button" onClick={()=>go("account")}>Conta e progresso</button>}<button type="button" onClick={()=>go("parent")}>Área dos pais</button></div></details>;return <><header className="studentTop"><div className="studentTopIdentity"><Logo/><button type="button" className="subjectSwitcher" onClick={()=>go("subjectManager")} aria-label={`Mudar de disciplina. Disciplina atual: ${subject.name}`}><span aria-hidden="true">{subject.icon}</span><b>{subject.shortName||subject.name}</b><i aria-hidden="true">⌄</i></button></div><div className="studentTopActions"><button type="button" onClick={()=>go("home")} aria-label={`Sequência: ${daily.streak} dias`}>🔥 <b>{daily.streak}</b></button>{!isFriendsBeta(s)&&<button type="button" className="studentTopXp" onClick={()=>go("ranking")} aria-label={`${weekXp} XP esta semana em ${subject.shortName||subject.name}`}>🏆 <b>{weekXp}</b></button>}{menu}</div></header>{pattern&&<aside className="apronsoPatternInsight" aria-label="Padrão de aprendizagem identificado pelo Apronso"><b>🦉 O Apronso reparou num padrão</b><span><strong>{pattern.label}</strong> apareceu em {pattern.count} respostas. {pattern.status==="improving"?"Já estás a mostrar recuperação; vou continuar a confirmar.":pattern.message}</span><small>Isto é uma hipótese baseada no teu histórico, não uma conclusão definitiva. Deixa de ser destacada quando houver recuperação consistente.</small></aside>}</>}
+export function StudentTop({s,go,children}){const header=useStudentMenu(),daily=engagementSummary(s),subject=SECONDARY_EXAM_SUBJECTS.find(row=>row.id===s.activeSubjectId)||SECONDARY_EXAM_SUBJECTS[0],weekXp=weeklyCompetitiveXp(s,Date.now(),subject.id),pattern=latestPattern(s.subjectProgress?.[subject.id]),menu=children?augmentStudentMenu(children,go,s,subject.id):<details className="studentMenu"><summary aria-label="Abrir menu">•••</summary><div><button type="button" onClick={()=>go("curriculumSettings")}>Matéria dada na escola</button><button type="button" onClick={()=>go("profileSettings")}>Ano e percurso escolar</button><button type="button" onClick={()=>go("goalSettings")}>Objetivo da disciplina</button><button type="button" onClick={()=>go("apronsoIntro")}>Apronso e como funciona a app</button>{isFriendsBeta(s)?<button type="button" onClick={()=>go("friendsBetaInfo")}>Informação do teste</button>:<button type="button" onClick={()=>go("account")}>Conta e progresso</button>}<button type="button" onClick={()=>go("parent")}>Área dos pais</button></div></details>;return <><header className="studentTop" ref={header}><div className="studentTopIdentity"><Logo/><button type="button" className="subjectSwitcher" onClick={()=>go("subjectManager")} aria-label={`Mudar de disciplina. Disciplina atual: ${subject.name}`}><span aria-hidden="true">{subject.icon}</span><b>{subject.shortName||subject.name}</b><i aria-hidden="true">⌄</i></button></div><div className="studentTopActions"><button type="button" onClick={()=>go("home")} aria-label={`Sequência: ${daily.streak} dias`}>🔥 <b>{daily.streak}</b></button>{!isFriendsBeta(s)&&<button type="button" className="studentTopXp" onClick={()=>go("ranking")} aria-label={`${weekXp} XP esta semana em ${subject.shortName||subject.name}`}>🏆 <b>{weekXp}</b></button>}{menu}</div></header>{pattern&&<aside className="apronsoPatternInsight" aria-label="Padrão de aprendizagem identificado pelo Apronso"><b>🦉 O Apronso reparou num padrão</b><span><strong>{pattern.label}</strong> apareceu em {pattern.count} respostas. {pattern.status==="improving"?"Já estás a mostrar recuperação; vou continuar a confirmar.":pattern.message}</span><small>Isto é uma hipótese baseada no teu histórico, não uma conclusão definitiva. Deixa de ser destacada quando houver recuperação consistente.</small></aside>}</>}
 export function FriendsBetaRibbon({s}){const [queryActive,setQueryActive]=useState(false);useEffect(()=>setQueryActive(friendsBetaRequested(window.location.search)),[]);if(!(isFriendsBeta(s)||queryActive))return null;return <div className="friendsBetaRibbon"><b>🧪 TESTE PRIVADO</b><span>Conteúdo ainda em revisão · resultados provisórios</span></div>}
 
 const ROOT_SCREENS=new Set(["welcome","home","train","ranking","progress"]);
