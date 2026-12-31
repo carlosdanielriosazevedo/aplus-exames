@@ -47,7 +47,7 @@ test.describe("na app instalada",()=>{
     await openHome(page,"portuguese");
     const button=await dots(page).boundingBox();
     expect(button.y,"a página desce a altura da barra de estado").toBeGreaterThan(STATUS_BAR);
-    await page.touchscreen.tap(...centre(button));
+    await dots(page).tap(); // espera que o ecrã de abertura da app saia da frente
     await expect(panel(page)).toBeVisible();
     const box=await panel(page).boundingBox(),width=page.viewportSize().width;
     expect(box.y,"o painel não tapa os três pontos").toBeGreaterThanOrEqual(button.y+button.height);
