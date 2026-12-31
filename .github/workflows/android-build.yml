@@ -16,24 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {caso: normal, pasta: e2e, n: 1}
-          - {caso: normal, pasta: e2e, n: 2}
-          - {caso: normal, pasta: e2e, n: 3}
-          - {caso: normal, pasta: e2e, n: 4}
-          - {caso: aviso, pasta: e2e, n: 1}
-          - {caso: aviso, pasta: e2e, n: 2}
-          - {caso: aviso, pasta: e2e, n: 1, api: "36"}
-          - {caso: congelado, pasta: e2e-antes, n: 1}
-          - {caso: congelado, pasta: e2e, n: 1}
-          - {caso: congelado, pasta: e2e, n: 2}
-          - {caso: adb1, pasta: e2e-antes, n: 1}
-          - {caso: adb1, pasta: e2e, n: 1}
-          - {caso: adb2, pasta: e2e, n: 1}
-          - {caso: adb2, pasta: e2e, n: 2}
-          - {caso: site, pasta: e2e-antes, n: 1}
-          - {caso: site, pasta: e2e, n: 1}
-          - {caso: site, pasta: e2e, n: 2}
-          - {caso: app, pasta: e2e, n: 1}
+          - {caso: novo, pasta: e2e, n: 1}
+          - {caso: novo, pasta: e2e, n: 2}
+          - {caso: novo, pasta: e2e, n: 3, api: "36"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,9 +29,15 @@ jobs:
           for m in @playwright playwright playwright-core; do ln -sfn /tmp/approva-playwright/node_modules/$m node_modules/$m; done
       - uses: actions/download-artifact@v4
         with:
-          name: approva-android-e2e-apks-36
+          name: approva-android-e2e-apks-42
           path: /tmp/e2e-apks
-          run-id: 52982836502
+          run-id: 53027546302
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: approva-android-e2e-apks-41
+          path: /tmp/e2e-menu
+          run-id: 53027543403
           github-token: ${{ github.token }}
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -55,7 +46,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           APPROVA_WEB_APK: /tmp/e2e-apks/web.apk
-          APPROVA_PACKAGED_APK: /tmp/e2e-apks/packaged.apk
+          APPROVA_PACKAGED_APK: /tmp/e2e-menu/packaged.apk
           APPROVA_E2E_OUT: ${{ github.workspace }}/e2e-android
         with:
           api-level: ${{ matrix.api || '35' }}
@@ -64,7 +55,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash exp/caso.sh ${{ matrix.caso }} ${{ matrix.pasta }}
+          script: /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/exp.config.mjs
       - name: Capturas no registo
         if: always()
         run: |

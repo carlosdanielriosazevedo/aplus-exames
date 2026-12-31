@@ -296,7 +296,7 @@ export async function noteFailure(title){
   note(`falha · ${name}`,{pagina:await pageSummary(),primeiroPlano:foregroundPackage(),avisos:systemDialogs(),ecra:uiSummary()});
 }
 
-// A ligação adb ao emulador cai de vez em quando (2 em 28 execuções até 2026-12-31) e volta logo,
+// A ligação adb ao emulador cai de vez em quando (2 em 29 execuções até 2026-12-31) e volta logo,
 // mas o Playwright perde a app a meio. Só nesse caso, confirmado pelo adb (cada ligação tem o seu
 // número), o teste recomeça, uma vez. Qualquer outra falha conta à primeira.
 const adbConnection=()=>{adbTry("wait-for-device");return adbTry("devices","-l").match(/transport_id:(\d+)/)?.[1]||null};
