@@ -1,6 +1,7 @@
 "use client";
 import {pendingPhysicsChemistryAssessment} from "./lib/physicsChemistryFullExamDraft";
 import {hasPendingAssessment} from "./lib/pendingAssessment";
+import {screenNeedsMathEngine} from "./lib/mathEngineScreens";
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {AUTH_CHANGED_EVENT,cloudSessionHinted} from "./lib/cloudSessionHint";
 import {SaveProgressPrompt} from "./components/SaveProgressPrompt";
@@ -213,12 +214,6 @@ const recalibrateAllScores=mathEngineFn("recalibrateAllScores");
 const migratePedagogicalIds=mathEngineFn("migratePedagogicalIds");
 const scopedThemeScore=mathEngineFn("scopedThemeScore");
 const questionById=mathEngineFn("questionById");
-
-const MATH_ENGINE_SCREENS=new Set([
-  "home","diag","diagRun","diagResult","mission","missionResult",
-  "trainingSetup","trainingRun","progress","exams","miniExamIntro","miniExamRun",
-  "miniExamReview","miniExamResult","miniExamCompletedReview","parent"
-]);
 
 function subjectDiagnosticDone(state,subjectId){
   if(subjectId==="math-a")return !!state.diagnosticDone;
@@ -515,8 +510,7 @@ export default function App(){
   },[funnelKey]);
 
   useEffect(()=>{
-    const mathActive=(s.activeSubjectId==="math-a"||(!s.activeSubjectId&&MATH_ENGINE_SCREENS.has(screen)));
-    if(!hydrated||!mathActive||!MATH_ENGINE_SCREENS.has(screen)){
+    if(!hydrated||!screenNeedsMathEngine(screen,s.activeSubjectId)){
       if(mathEngineModule&&!mathEngineReady)setMathEngineReady(true);
       return;
     }
@@ -629,8 +623,8 @@ export default function App(){
     }}>Continuar</button></Shell>;
   }
 
-  const mathSurface=(s.activeSubjectId==="math-a"||(!s.activeSubjectId&&MATH_ENGINE_SCREENS.has(screen)))&&MATH_ENGINE_SCREENS.has(screen);
-  const diagnosticSurface=["diag","diagRun","diagResult"].includes(screen)&&s.activeSubjectId==="math-a";
+  const mathSurface=screenNeedsMathEngine(screen,s.activeSubjectId);
+  const diagnosticSurface=mathSurface&&["diag","diagRun","diagResult"].includes(screen);
   // Módulo já descarregado (por exemplo, durante o onboarding) conta como pronto logo no primeiro
   // desenho: o estado React só é atualizado depois e o ecrã de espera piscava.
   const engineReady=mathEngineReady||!!mathEngineModule;
