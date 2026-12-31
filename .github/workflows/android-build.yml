@@ -1,404 +1,57 @@
 name: Android build
-
-# Gera a app Android (Capacitor) a partir de mobile/.
-# Job "android" — a app que abre o site (server.url); é a que vai para a loja.
-# - APK de depuração: sempre (instalação direta para testes internos).
-# - AAB de lançamento assinado: só quando existem os segredos da chave de upload
-#   (ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD,
-#   ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD). É esse AAB que vai
-#   para o teste fechado da Google Play. A chave nunca fica no repositório.
-# Job "android-packaged" — a app empacotada (Fase 2 do plano «app de topo»): o
-#   código vai dentro da app e funciona sem rede. Por agora só um APK de teste
-#   («APProva+ Teste», pt.approvamais.app.teste), que se instala ao lado da app da
-#   loja. Passa para a loja depois de o product owner a confirmar no telemóvel
-#   (docs/operations/apps-nativas.md, «App empacotada — teste no telemóvel»).
-#   Gera também a app que abre o site com o mesmo nome de pacote e a mesma assinatura,
-#   para o teste de migração.
-# Job "android-emulator" — a app empacotada num emulador Android: migração sem perder o
-#   progresso (incluindo a primeira abertura sem rede), arranque, teclado, botão voltar,
-#   modo avião e capturas de ecrã (mobile/e2e/android.spec.mjs). À mão, com «login_e2e», também
-#   o login real contra produção com uma conta fictícia criada e apagada pela app
-#   (mobile/e2e/android-login.spec.mjs).
-
 on:
-  workflow_dispatch:
-    inputs:
-      login_e2e:
-        description: "Testar também o login real contra produção (cria e apaga uma conta fictícia)"
-        type: boolean
-        default: false
-      emulator_api:
-        description: "Versão do Android no emulador (API)"
-        type: choice
-        options: ["35", "36"]
-        default: "35"
   push:
-    branches: [main]
-    paths:
-      - "mobile/**"
-      - ".github/workflows/android-build.yml"
-      # A app empacotada leva o código do site: qualquer mudança nele muda a app.
-      - "app/**"
-      - "public/**"
-      - "scripts/build-mobile-web.mjs"
-      - "next.config.mjs"
-      - "package-lock.json"
-  pull_request:
-    branches: [main]
-    paths:
-      - "mobile/**"
-      - ".github/workflows/android-build.yml"
-      # A app empacotada leva o código do site: qualquer mudança nele muda a app.
-      - "app/**"
-      - "public/**"
-      - "scripts/build-mobile-web.mjs"
-      - "next.config.mjs"
-      - "package-lock.json"
-
+    branches: ["claude/exp-emulador"]
 permissions:
   contents: read
-
+  actions: read
 concurrency:
-  group: android-build-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: exp-emulador-${{ github.run_id }}
 jobs:
-  android:
+  exp:
+    name: ${{ matrix.caso }}-${{ matrix.pasta }}-${{ matrix.n }}-api${{ matrix.api || '35' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      APPROVA_VERSION_CODE: ${{ github.run_number }}
-      APPROVA_VERSION_NAME: "1.0.0"
-      HAS_UPLOAD_KEY: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
-
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {caso: sonda, pasta: e2e, n: 1}
+          - {caso: sonda, pasta: e2e, n: 2, api: "36"}
+          - {caso: aviso, pasta: e2e-antes, n: 1}
+          - {caso: aviso, pasta: e2e, n: 1}
+          - {caso: adb1, pasta: e2e, n: 1}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-
-      - name: Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-
-      - name: Dependências e sincronização Capacitor
-        working-directory: mobile
-        run: |
-          npm ci --no-audit --no-fund
-          npx cap sync android
-
-      - name: Ícone bloqueado intacto
-        run: |
-          node --input-type=module -e '
-            import {createHash} from "node:crypto";
-            import {readFileSync} from "node:fs";
-            const src=readFileSync("tests/unit/androidIconLock.test.mjs","utf8");
-            const locked=[...src.matchAll(/"([^"]+\.png)":"([0-9a-f]{64})"/g)];
-            if(locked.length<6)throw new Error("lista de ícones bloqueados não encontrada");
-            for(const [,path,hash] of locked){
-              const actual=createHash("sha256").update(readFileSync(path)).digest("hex");
-              if(actual!==hash)throw new Error(`${path} foi alterado — ícone bloqueado`);
-            }
-            console.log(`${locked.length} ícones bloqueados intactos`);
-          '
-
-      # O Maven Central às vezes falha aos runners partilhados (429, ou peças que «não existem»):
-      # até 3 tentativas. Da segunda em diante, --refresh-dependencies obriga o Gradle a pedir
-      # outra vez o que falhou, em vez de reaproveitar a falha que guardou (falhava em 4 s).
-      - name: APK de depuração
-        working-directory: mobile/android
-        run: |
-          for attempt in 1 2 3; do
-            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
-            ./gradlew --no-daemon $refresh assembleDebug && exit 0
-            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
-            sleep $((attempt * 30))
-          done
-          exit 1
-
-      - name: Verificar o APK
-        run: |
-          set -euo pipefail
-          apk=mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          rm -rf /tmp/apk && mkdir /tmp/apk && unzip -q "$apk" -d /tmp/apk
-          node -e '
-            const fs=require("fs");
-            const config=JSON.parse(fs.readFileSync("/tmp/apk/assets/capacitor.config.json","utf8"));
-            const plugins=JSON.parse(fs.readFileSync("/tmp/apk/assets/capacitor.plugins.json","utf8")).map(p=>p.pkg);
-            const fail=m=>{console.error("APK inválido: "+m);process.exit(1)};
-            if(config.appId!=="pt.approvamais.app")fail("appId "+config.appId);
-            if(config.server?.url!=="https://approvamais.pt")fail("server.url "+config.server?.url);
-            if(config.server?.errorPath!=="offline.html")fail("errorPath");
-            if(!/APProvaApp\/\d+/.test(config.appendUserAgent||""))fail("appendUserAgent");
-            for(const pkg of ["@capacitor/app","@capacitor/browser","@capacitor/splash-screen"])if(!plugins.includes(pkg))fail("plugin em falta: "+pkg);
-            if(!fs.existsSync("/tmp/apk/assets/public/offline.html"))fail("offline.html em falta");
-            console.log("APK OK:",config.appId,config.server.url,"plugins:",plugins.join(", "));
-          '
-          du -h "$apk"
-
-      - name: Chave de upload (segredos)
-        if: env.HAS_UPLOAD_KEY == 'true'
-        working-directory: mobile/android
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: |
-          umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > upload.jks
-          {
-            echo "storeFile=upload.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > keystore.properties
-
-      # Sem chave, o AAB sai sem assinatura: serve só para apanhar já erros da
-      # otimização (R8) da build de lançamento. Só o AAB assinado é guardado.
-      - name: AAB de lançamento
-        working-directory: mobile/android
-        run: |
-          for attempt in 1 2 3; do
-            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
-            ./gradlew --no-daemon $refresh bundleRelease && exit 0
-            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
-            sleep $((attempt * 30))
-          done
-          exit 1
-
-      - name: Apagar a chave do runner
-        if: always()
-        working-directory: mobile/android
-        run: rm -f upload.jks keystore.properties
-
-      - name: Guardar APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: approva-android-debug-${{ github.run_number }}
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
-
-      - name: Guardar AAB
-        if: env.HAS_UPLOAD_KEY == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: approva-android-release-${{ github.run_number }}
-          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 30
-
-  android-packaged:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    env:
-      APPROVA_VERSION_CODE: ${{ github.run_number }}
-      APPROVA_VERSION_NAME: "1.0.0"
-      APPROVA_TEST_ID_SUFFIX: ".teste"
-      # Servidor da API da app (tem de ser diferente de https://approvamais.pt).
-      APP_API_ORIGIN: "https://aplus-exames.vercel.app"
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node 24 (Capacitor)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-
-      - name: Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-
-      # A app que abre o site (como a da loja hoje), com o mesmo nome de pacote e a mesma
-      # chave de depuração que a empacotada: o emulador instala uma por cima da outra, como
-      # a atualização da Play, e verifica que o progresso guardado no telemóvel fica.
-      - name: App que abre o site (para o teste de migração)
-        working-directory: mobile
-        run: |
-          npm ci --no-audit --no-fund
-          npx cap sync android
-          cd android
-          ok=0
-          for attempt in 1 2 3; do
-            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
-            if ./gradlew --no-daemon $refresh assembleDebug; then ok=1; break; fi
-            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
-            sleep $((attempt * 30))
-          done
-          [ "$ok" = 1 ]
-          mkdir -p /tmp/e2e-apks
-          cp app/build/outputs/apk/debug/app-debug.apk /tmp/e2e-apks/web.apk
-          unzip -p /tmp/e2e-apks/web.apk assets/capacitor.config.json | grep -q '"url": *"https://approvamais.pt"'
-
-      # O site compila com Node 20 (como no beta-ci); o Capacitor pede Node 24.
-      - name: Node 20 (site)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Código do site para dentro da app (mobile/www)
-        run: |
-          npm ci --legacy-peer-deps --no-audit --no-fund
-          node scripts/build-mobile-web.mjs
-
-      - name: Node 24 (Capacitor, outra vez)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Configuração empacotada e sincronização Capacitor
-        working-directory: mobile
-        run: |
-          node scripts/packaged-config.mjs
-          npx cap sync android
-          # Nome no telemóvel, para não se confundir com a app da loja (só no CI).
-          sed -i 's|<string name="app_name">APProva+</string>|<string name="app_name">APProva+ Teste</string>|' android/app/src/main/res/values/strings.xml
-          grep -q 'APProva+ Teste' android/app/src/main/res/values/strings.xml
-
-      - name: Ícone bloqueado intacto
-        run: |
-          node --input-type=module -e '
-            import {createHash} from "node:crypto";
-            import {readFileSync} from "node:fs";
-            const src=readFileSync("tests/unit/androidIconLock.test.mjs","utf8");
-            const locked=[...src.matchAll(/"([^"]+\.png)":"([0-9a-f]{64})"/g)];
-            if(locked.length<6)throw new Error("lista de ícones bloqueados não encontrada");
-            for(const [,path,hash] of locked){
-              const actual=createHash("sha256").update(readFileSync(path)).digest("hex");
-              if(actual!==hash)throw new Error(`${path} foi alterado — ícone bloqueado`);
-            }
-            console.log(`${locked.length} ícones bloqueados intactos`);
-          '
-
-      - name: APK de teste da app empacotada
-        working-directory: mobile/android
-        run: |
-          for attempt in 1 2 3; do
-            refresh=""; [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
-            ./gradlew --no-daemon $refresh assembleDebug && exit 0
-            echo "Tentativa $attempt falhou; nova tentativa daqui a $((attempt * 30)) s."
-            sleep $((attempt * 30))
-          done
-          exit 1
-
-      - name: Verificar o APK empacotado
-        run: |
-          set -euo pipefail
-          apk=mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          rm -rf /tmp/apk && mkdir /tmp/apk && unzip -q "$apk" -d /tmp/apk
-          node -e '
-            const fs=require("fs");
-            const config=JSON.parse(fs.readFileSync("/tmp/apk/assets/capacitor.config.json","utf8"));
-            const plugins=JSON.parse(fs.readFileSync("/tmp/apk/assets/capacitor.plugins.json","utf8")).map(p=>p.pkg);
-            const shell=JSON.parse(fs.readFileSync("/tmp/apk/assets/public/approva-shell.json","utf8"));
-            const index=fs.readFileSync("/tmp/apk/assets/public/index.html","utf8");
-            const fail=m=>{console.error("APK empacotado inválido: "+m);process.exit(1)};
-            if(config.appId!=="pt.approvamais.app")fail("appId "+config.appId);
-            if(config.server?.url)fail("ainda abre o site: server.url "+config.server.url);
-            if(config.server?.hostname!=="approvamais.pt"||config.server?.androidScheme!=="https")fail("origem local (mantém os dados dos testadores)");
-            if(config.plugins?.CapacitorHttp?.enabled!==true)fail("CapacitorHttp desligado");
-            if(!/APProvaApp\/\d+/.test(config.appendUserAgent||""))fail("appendUserAgent");
-            if(shell.shell!=="packaged"||shell.apiOrigin!==process.env.APP_API_ORIGIN)fail("approva-shell.json "+JSON.stringify(shell));
-            if(/window\.location\.replace\(["\x27]https:\/\/approvamais\.pt/.test(index))fail("index.html ainda redireciona para o site");
-            if(!fs.existsSync("/tmp/apk/assets/public/_next/static"))fail("_next/static em falta");
-            if(fs.existsSync("/tmp/apk/assets/public/sw.js"))fail("service worker do site dentro da app");
-            for(const pkg of ["@capacitor/app","@capacitor/browser","@capacitor/splash-screen"])if(!plugins.includes(pkg))fail("plugin em falta: "+pkg);
-            console.log("APK empacotado OK: API",shell.apiOrigin,"· plugins:",plugins.join(", "));
-          '
-          du -h "$apk"
-
-      - name: Guardar APK de teste
-        uses: actions/upload-artifact@v4
-        with:
-          name: approva-android-packaged-test-${{ github.run_number }}
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
-
-      - name: APKs para o emulador
-        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk /tmp/e2e-apks/packaged.apk
-
-      - name: Guardar APKs do teste no emulador
-        uses: actions/upload-artifact@v4
-        with:
-          name: approva-android-e2e-apks-${{ github.run_number }}
-          path: /tmp/e2e-apks/
-          retention-days: 3
-
-  android-emulator:
-    needs: android-packaged
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Node 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      # O teste usa os motores do site para preparar o progresso e o Playwright para falar
-      # com a WebView da app por adb (sem browser).
-      - name: Dependências e Playwright
-        run: |
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: |
           npm ci --legacy-peer-deps --no-audit --no-fund
           npm install --prefix /tmp/approva-playwright --no-save --no-package-lock --legacy-peer-deps --no-audit --no-fund @playwright/test@1.55.0
-          ln -sfn /tmp/approva-playwright/node_modules/@playwright node_modules/@playwright
-          ln -sfn /tmp/approva-playwright/node_modules/playwright node_modules/playwright
-          ln -sfn /tmp/approva-playwright/node_modules/playwright-core node_modules/playwright-core
-
-      - name: APKs
-        uses: actions/download-artifact@v4
+          for m in @playwright playwright playwright-core; do ln -sfn /tmp/approva-playwright/node_modules/$m node_modules/$m; done
+      - uses: actions/download-artifact@v4
         with:
-          name: approva-android-e2e-apks-${{ github.run_number }}
+          name: approva-android-e2e-apks-36
           path: /tmp/e2e-apks
-
-      - name: Aceleração do emulador (KVM)
-        run: |
+          run-id: 52982836502
+          github-token: ${{ github.token }}
+      - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: App no emulador (Android 15 por defeito)
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         env:
           APPROVA_WEB_APK: /tmp/e2e-apks/web.apk
           APPROVA_PACKAGED_APK: /tmp/e2e-apks/packaged.apk
           APPROVA_E2E_OUT: ${{ github.workspace }}/e2e-android
-          APPROVA_LOGIN_E2E: ${{ inputs.login_e2e && 'true' || 'false' }}
         with:
-          api-level: ${{ inputs.emulator_api || '35' }}
+          api-level: ${{ matrix.api || '35' }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # Cada linha corre à parte. O login real só corre quando pedido à mão (login_e2e) e corre
-          # mesmo que o primeiro ficheiro falhe; o passo falha no fim se algum falhou.
-          script: |
-            /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/playwright.config.mjs android.spec.mjs || touch /tmp/approva-e2e-falhou
-            if [ "$APPROVA_LOGIN_E2E" = "true" ]; then /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/e2e/playwright.config.mjs android-login.spec.mjs || touch /tmp/approva-e2e-falhou; fi
-            test ! -f /tmp/approva-e2e-falhou
-
-      # Cópia reduzida das capturas e do relatório no próprio registo do job, para quem lê os
-      # registos pela API sem poder descarregar artefactos (o artefacto tem as capturas inteiras).
+          script: bash exp/caso.sh ${{ matrix.caso }} ${{ matrix.pasta }}
       - name: Capturas no registo
         if: always()
         run: |
@@ -413,11 +66,3 @@ jobs:
           [ -f e2e-android/report.json ] && { echo "::group::relatório"; cat e2e-android/report.json; echo "::endgroup::"; }
           for f in e2e-android/*logcat-crash.txt; do [ -s "$f" ] && { echo "::group::$f"; cat "$f"; echo "::endgroup::"; }; done
           true
-
-      - name: Guardar capturas e relatório
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: approva-android-emulator-${{ github.run_number }}
-          path: e2e-android/
-          retention-days: 14
