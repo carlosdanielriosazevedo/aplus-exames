@@ -23,7 +23,7 @@ Estado em 2026-12-06: **projeto criado, build Android no CI; nada submetido às 
 | Gravação na conta quando a app vai para segundo plano | `NativeShell.js` → `flushCloudNow` |
 | Sem cartão «Instala a APProva+» | `installPlatform.js` |
 | Sem «Continuar com Google/Microsoft» até haver login nativo | `socialSignIn.js` |
-| Ecrã «Sem ligação» quando o site não abre | `mobile/www/offline.html` (`server.errorPath`) |
+| Ecrã «Sem ligação» quando o site não abre; abre a app sozinho quando o site volta a responder | `mobile/www/offline.html` (`server.errorPath`) na primeira abertura; depois, `public/offline.html` (service worker do site) |
 | Áreas do entalhe e teclado | SystemBars do Capacitor (Android ponta a ponta) + `env(safe-area-inset-*)` já usado no CSS |
 | Lembrete diário local (pedido depois de uma Missão concluída; hora escolhida pelo aluno) | `DailyReminderLayer.js`, `dailyReminder.js` (LocalNotifications) |
 | Vibração leve ao acertar e ao concluir a Missão; som opcional (desligado por defeito) | `studyFeedback.js` (Haptics) |

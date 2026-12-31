@@ -1,7 +1,8 @@
 // APProva+ — service worker mínimo (Android/TWA).
 // Só faz uma coisa: se uma navegação falhar por falta de rede, mostra uma página
 // offline em português. Não guarda em cache páginas, dados da API nem progresso.
-const CACHE="approva-offline-v1";
+// Mudar a versão quando offline.html muda: é o que leva a página nova a quem já tem a antiga.
+const CACHE="approva-offline-v2";
 const OFFLINE_URL="/offline.html";
 
 self.addEventListener("install",event=>{
