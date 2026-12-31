@@ -3,7 +3,10 @@ export {CONSTRUCTED_RESPONSE_BANK} from "./constructedResponseBank.js";
 export {COMPLETION_RESPONSE_BANK} from "./completionResponseBank.js";
 import {scoreIaveStep,iaveSituationLabel,dependentStepCap,applyIaveGlobalPenalties,iaveGlobalPenalty} from "./iaveScoring.js";
 import {buildScoreExplainability} from "./scoreExplainability.js";
-import {cleanMathPunctuation,developmentVerdict} from "./stepDevelopment.js";
+import {cleanMathPunctuation,splitStatements} from "./mathWriting.js";
+import {developmentOutcome} from "./stepDevelopment.js";
+import {slipFeedback} from "./stepOutcome.js";
+export {stepOutcome} from "./stepOutcome.js";
 export function responseType(question){return question?.response?.type||"choice"}
 export function isConstructedResponse(question){return !["choice","completion"].includes(responseType(question))}
 export function completionFilledCount(question,answer){
@@ -23,11 +26,26 @@ function normalizedExpression(value){return normalizedInput(value).toLowerCase()
 // A mesma expressão com outra notação não é outra resposta: «3·x», «3*x» e «3x»; «1,07⁵» e
 // «1,07^5». Compara só a escrita: o que é apenas equivalente não passa por aqui.
 function writtenForm(value){
-  const powers=String(value??"").replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu,power=>"^"+[...power].map(digit=>digit==="⁻"?"-":"⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(digit)).join(""));
-  return normalizedExpression(powers).replace(/([\p{L}\d)])\*(?=[\p{L}(√])/gu,"$1");
+  const powers=String(value??"").replace(/\s[vV]\s/g," ou ").replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu,power=>"^"+[...power].map(digit=>digit==="⁻"?"-":"⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(digit)).join(""));
+  return trigonometricForm(normalizedExpression(powers)
+    // «∨» e «ou», «sen» e «sin», «tg» e «tan», «∫₀²» e «∫_0^2», «pi» e «π»
+    .replace(/∨/g,"ou").replace(/∧/g,"e").replace(/sen(?!ã)/g,"sin").replace(/tg/g,"tan").replace(/pi/g,"π").replace(/sqrt|raiz/g,"√")
+    .replace(/[₀₁₂₃₄₅₆₇₈₉]+/gu,run=>"_"+[...run].map(digit=>"₀₁₂₃₄₅₆₇₈₉".indexOf(digit)).join("")))
+    .replace(/([\p{L}\d)])\*(?=[\p{L}(√])/gu,"$1")
+    // «y−(−1)» e «y+1»; «2×3+(−1)×4» e «2×3−1×4»
+    .replace(/-\(-([^()+-]+)\)(?!\^)/g,"+$1").replace(/\+\(-([^()+-]+)\)(?!\^)/g,"-$1");
+}
+// «2cis(θ)», «2e^(iθ)» e «2(cos θ+i sin θ)» são a mesma forma trigonométrica, com ou sem
+// parênteses no ângulo.
+function trigonometricForm(text){
+  const form=angle=>`(cos(${angle})+isin(${angle}))`;
+  return text.replace(/cis\(([^()]*)\)/g,(match,angle)=>form(angle))
+    .replace(/e\^\(([^()]*)\)/g,(match,exponent)=>(exponent.match(/i/g)||[]).length===1?form(exponent.replace(/\*?i\*?/,"")):match)
+    .replace(/(sin|cos|tan|ln)\(([^()+-]*)\)(?![*/^\d(])/g,"$1$2");
 }
 // Entre algarismos, o ponto tanto pode ser decimal como sinal de vezes («2.2+3» por «2×2+3»).
-const writtenForms=value=>[writtenForm(value),writtenForm(String(value??"").replace(/(\d)\.(?=\d)/g,"$1·"))];
+// Numa lista, tanto se separa com vírgula como com ponto e vírgula («A=3, B=1, C=0»).
+const writtenForms=value=>[String(value??""),String(value??"").replace(/(\d)\.(?=\d)/g,"$1·"),String(value??"").replace(/,\s+/g,";")].map(writtenForm);
 // «f(x)=», «P(5)=», «uₙ=» e «G=» só dizem o nome do que se calcula e podem faltar. «x=3»,
 // «y=2x−1», «x(2−x)=0» e «tg(45°)=h/20» não têm nome: a igualdade é a própria resposta.
 const withoutOptionalName=candidate=>String(candidate).replace(/^\s*(?:[fghsv\p{Lu}][′']*\([^()=]*\)|\p{L}(?:ₙ|_n)|\p{Lu}{1,2})\s*=/u,"");
@@ -40,7 +58,7 @@ function escapeRegex(value){return String(value).replace(/[.*+?^$()|[\]\\{}]/g,"
 function conceptPresent(input,candidate){
   const concept=normalizedWords(candidate);
   if(!concept)return false;
-  if(/^-?\\d+(?:[.,]\\d+)?$/u.test(concept)){
+  if(/^-?\d+(?:[.,]\d+)?$/u.test(concept)){
     const escaped=escapeRegex(concept);
     const pattern=concept.startsWith("-")
       ?new RegExp("(?:^|[^0-9])"+escaped+"(?:$|[^0-9])","u")
@@ -209,12 +227,25 @@ function textFinalNumberContradictsExpected(spec,value){
 // item (opt-in), exceto a leitura de cadeias de igualdades, que vale para todos:
 // «r=√25=5» lia-se como formato inválido e dava zero.
 function stripOptionalUnit(spec,value){
-  if(!Array.isArray(spec?.optionalUnits)||!spec.optionalUnits.length||typeof value!=="string")return value;
-  for(const unit of spec.optionalUnits){
+  // «63,6°» quando a etapa já pede a amplitude em graus.
+  const units=[...(Array.isArray(spec?.optionalUnits)?spec.optionalUnits:[]),...(spec?.type==="numeric"&&/\bgraus\b/iu.test(spec.label||"")?["°","º","graus"]:[])];
+  if(!units.length||typeof value!=="string")return value;
+  for(const unit of units){
     const pattern=new RegExp("\\s*"+escapeRegex(unit)+"\\s*$","u");
     if(pattern.test(value))return value.replace(pattern,"");
   }
   return value;
+}
+// Unidades que o enunciado usa («a 20 m da base», «cobra 4 €»): o aluno pode escrevê-las no fim.
+const UNITS=[["€","euros","euro","eur"],["m/s"],["km/h"],["km","quilómetros"],["cm","centímetros"],["mm"],["m","metros"],["kg"],["g","gramas"],["s","segundos"],["min","minutos"],["anos"]];
+function withQuestionUnits(question,spec){
+  if(spec.type!=="numeric")return spec;
+  const label=String(spec.label||""),money=/preço|custo|juro|capital|montante|lucro|saldo/iu.test(label);
+  const uses=(text,before)=>group=>group.some(unit=>new RegExp(`(?:${before})${escapeRegex(unit)}(?![\\p{L}/])`,"u").test(text));
+  // «Valor de s′(2), em m/s» aceita só m/s; um preço, só euros.
+  const named=UNITS.filter(uses(label,"\\bem\\s+"));
+  const units=named.length?named:UNITS.filter(uses(String(question?.q||""),"\\d\\s*|\\bem\\s+")).filter(([unit])=>(unit==="€")===money);
+  return units.length?{...spec,optionalUnits:[...(Array.isArray(spec.optionalUnits)?spec.optionalUnits:[]),...units.flat()]}:spec;
 }
 function prefixAccepted(spec,typedPrefix,expectedPrefix){
   const typed=normalizedExpression(typedPrefix),written=writtenForms(typedPrefix);
@@ -237,26 +268,76 @@ function withoutConstantDomain(input){
   return input.replace(/(?:[,.;]|,?com)?\(?[ck]∈(?:ℝ|ir|r)\)?$/u,"");
 }
 
-// Regra da etapa sobre a resposta inteira; só quando ela não chega é que se limpa a pontuação
-// solta e se leem passos a mais. Nada do que já era aceite ou descontado muda.
-function gradeStep(spec,value){
-  let direct=gradeWholeStep(spec,value);
-  // Números em linhas diferentes não são um só número («1,07» e «98» não são 1,0798).
-  if(direct.correct&&["numeric","fraction"].includes(spec.type)&&/\S[^\S\n]*\n\s*\S/u.test(value))direct={...direct,status:"incorrect",correct:false,points:0,reason:"conflicting_results"};
-  const settled=row=>row.correct||row.status==="partial"||["instruction_violation","missing_required_work"].includes(row.reason);
-  if(settled(direct)||!hasText(value)||!["numeric","fraction","expression"].includes(spec.type))return direct;
-  const cleaned=cleanMathPunctuation(value);
-  if(cleaned!==value&&!cleaned.includes("\n")){
-    const retried=gradeWholeStep(spec,cleaned);
-    if(settled(retried))return {...retried,answer:value};
+// Resolução escrita na etapa, avaliada pelos critérios gerais do IAVE (stepDevelopment.js).
+// `others`: nomes das grandezas das outras etapas («1,42²=1,9881» não responde a «1,41²»).
+function developmentOf(spec,value,others=[]){
+  const expectedPrefix=String(spec.expected).includes("=")?String(spec.expected).split("=")[0]:null;
+  return developmentOutcome(spec,value,{accepts:statement=>gradeWholeStep(spec,statement).correct,isName:name=>prefixAccepted(spec,name,expectedPrefix),others,clean:statement=>stripOptionalUnit(spec,statement)});
+}
+function otherQuantities(question,spec){
+  return (question?.response?.steps||[]).filter(other=>other!==spec&&["numeric","fraction","expression"].includes(other.type)).flatMap(other=>{
+    const [first,...rest]=String(other.expected??"").split("="),expression=other.type==="expression";
+    const value=expression?rest.at(-1):other.type==="fraction"?`${other.numerator}/${other.denominator}`:String(other.value);
+    const named=rest.length&&(!expression||/^[\p{L}|‖][\p{L}\d₀-₉ₙ′'|‖_]*(?:\([^()]*\))?$/u.test(first.trim()));
+    return [...(named?[first]:[]),...(expression?[]:other.prefixes||[])].map(name=>({name,value,formula:expression}));
+  });
+}
+function withDevelopment(spec,direct,outcome){
+  if(outcome.verdict==="correct")return {...direct,status:"correct",correct:true,points:spec.points,reason:null,...(outcome.unread?{unverifiedSteps:true}:{})};
+  if(outcome.verdict==="notation"){
+    // Situação 18: a etapa fica certa; o ponto sai da soma das pontuações (gradeResponse).
+    const reason="formal_notation_error";
+    return {...direct,status:"correct",correct:true,points:spec.points,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",runningEquality:true,slips:[outcome.note]};
   }
-  const verdict=developmentVerdict(spec,correctedStepValue(value),statement=>gradeWholeStep(spec,statement).correct);
-  if(verdict==="correct")return {...direct,status:"correct",correct:true,points:spec.points,reason:null};
-  if(verdict==="conflict")return {...direct,reason:"conflicting_results"};
-  if(verdict==="unknown")return {...direct,status:"needs_review",reason:"not_verified"};
-  return direct;
+  if(outcome.verdict==="slip"){
+    // Situações 7 e 8: um ponto por cada engano, na etapa onde acontece.
+    const reason=outcome.errors.every(error=>error.copied)?"copied_number_or_sign_error":"occasional_calculation_error";
+    const points=Math.max(0,scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason})-(outcome.errors.length-1));
+    return {...direct,status:points?"partial":"incorrect",correct:false,points,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",slips:outcome.errors.map(error=>error.note),finalSlip:!!outcome.final};
+  }
+  if(outcome.verdict==="conflict")return {...direct,status:"incorrect",correct:false,points:0,reason:"conflicting_results"};
+  return direct.correct?direct:{...direct,status:"needs_review",reason:"not_verified"};
+}
+// Primeiro a regra da etapa sobre a resposta inteira; depois, a resolução escrita à volta dela.
+function gradeStep(spec,value,others=[]){
+  let direct=gradeWholeStep(spec,value);
+  const settled=row=>row.status==="partial"||["instruction_violation","missing_required_work"].includes(row.reason);
+  if(settled(direct)||!hasText(value)||!["numeric","fraction","expression"].includes(spec.type))return direct;
+  if(!direct.correct){
+    const cleaned=cleanMathPunctuation(value);
+    if(cleaned!==value&&!cleaned.includes("\n")){
+      const retried=gradeWholeStep(spec,cleaned);
+      if(settled(retried))return {...retried,answer:value};
+      if(retried.correct)direct={...retried,answer:value};
+    }
+  }
+  if(direct.correct&&spec.type==="expression")return direct;
+  // Números em linhas diferentes não são um só número («1,07» e «98» não são 1,0798).
+  if(direct.correct&&/\S[^\S\n]*\n\s*\S/u.test(value))direct={...direct,status:"incorrect",correct:false,points:0,reason:"conflicting_results"};
+  const outcome=developmentOf(spec,correctedStepValue(value),others);
+  if(outcome)return withDevelopment(spec,direct,outcome);
+  if(direct.correct)return direct;
+  // «336/1140 ⇔ 168/570», se se pede a fração irredutível: conta a forma da última afirmação.
+  const last=spec.type==="expression"?null:splitStatements(value).at(-1);
+  if(last&&last!==value){const closing=gradeWholeStep(spec,last);if(settled(closing))return {...closing,answer:value}}
+  // «1402,5517≈1402»: o valor está certo e só o arredondamento final falha (situação 15).
+  const parts=String(value).split(/\n|⇔/).at(-1).split(/[=≈]/).map(part=>part.trim()),values=parts.map(constantValue).filter(number=>number!==null);
+  if(!highConfidenceWrongFinalRounding(spec,{parts,values}))return direct;
+  const reason="wrong_final_rounding";
+  return {...direct,status:"partial",points:scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason}),reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high"};
 }
 
+// «2n+1» e «3+2(n−1)», «3+2t» e «2t+3»: polinómios iguais, comparados de forma exata, quando a
+// variável não é x.
+function sameOneVariablePolynomial(value,answers){
+  const read=text=>{
+    const plain=normalizedExpression(text),letters=[...new Set(plain.match(/\p{L}/gu)||[])];
+    // «F(2)» é um valor da função, não «F×2».
+    return letters.length===1&&!["x","e","i","π"].includes(letters[0])&&!plain.includes("=")&&!/\p{L}\((?:-?[\d.]+|\p{L})\)/u.test(plain)?{letter:letters[0],polynomial:canonicalPolynomial(plain.split(letters[0]).join("x"))}:null;
+  };
+  const typed=read(value);
+  return !!typed?.polynomial&&answers.some(answer=>{const wanted=read(withoutOptionalName(answer));return wanted?.letter===typed.letter&&wanted.polynomial===typed.polynomial});
+}
 // Numa etapa de fatorização, a forma é o exercício: «x²−9» é equivalente a «(x−3)(x+3)», mas é
 // só copiar o enunciado. Devolve quantos fatores a resposta tem de ter (0: não é essa a etapa).
 function requestedFactorCount(spec){
@@ -327,12 +408,15 @@ function gradeWholeStep(spec,value){
     }
   }
   if(spec.type==="expression"){
+    // «Primitiva de 2x−x²»: qualquer uma serve, também escrita com «+C».
+    if(/primitiva de/iu.test(spec.label||"")&&!/anula|\bcom\b/iu.test(spec.label)&&!/\bC\b/u.test(spec.expected)&&hasText(value))value=value.replace(/\s*\+\s*[ck]\s*$/iu,"");
     const input=withoutConstantDomain(normalizedExpression(value)),factors=requestedFactorCount(spec);
     const answers=[spec.expected,...(spec.accepted||[])].filter(Boolean),candidates=answers.map(normalizedExpression),written=writtenForms(value);
     const sameWriting=answers.some(answer=>[answer,withoutOptionalName(answer)].some(form=>written.includes(writtenForm(form))));
     correct=hasText(value)&&(sameWriting||candidates.some(expected=>{
       if(expected===input)return true;
       if(spec.equationVariable&&equivalentPolynomialEquation(input,expected,spec.equationVariable))return true;
+      if(sameOneVariablePolynomial(value,answers))return !factors;
       const strip=s=>s.replace(/^f'\(x\)=/,"");
       const a=strip(input),b=strip(expected);
       return a.includes("x")&&b.includes("x")&&equivalentPolynomial(a,b)&&(!factors||polynomialFactorCount(a)>=factors);
@@ -412,7 +496,7 @@ function constantValue(source){
   const value=n/d;return Number.isFinite(value)?value:null;
 }
 
-function gradeStepFromWorking(spec,lines,fullAnswer,usedUnlabelled=new Set()){
+function gradeStepFromWorking(spec,lines,fullAnswer,usedUnlabelled=new Set(),others=[]){
   const candidates=lines.map((value,index)=>({value,index,labelled:value.includes("=")})).filter(row=>row.labelled||!usedUnlabelled.has(row.index));
   const explicit=[];
   const expectedPrefix=String(spec.expected).includes("=")?String(spec.expected).split("=")[0]:null;
@@ -454,13 +538,15 @@ function gradeStepFromWorking(spec,lines,fullAnswer,usedUnlabelled=new Set()){
         const reason="occasional_calculation_error";
         return {...base,status:"partial",correct:false,points:scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason}),reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",answer:row.line};
       }
+      const development=row?developmentOf(spec,row.line,others):null;
+      if(development?.verdict==="slip"||development?.verdict==="notation")return withDevelopment(spec,{...base,answer:row.line},development);
       return {...base,status:right?"needs_review":"incorrect",reason:right?"conflicting_results":"calculation_error",classificationConfidence:right?"unknown":"low",answer:explicit.map(row=>row.line).join("\n")};
     }
     return {...base,status:"correct",correct:true,points:spec.points,reason:null,answer:explicit[0].line};
   }
   if(spec.type==="text"&&hasText(fullAnswer))candidates.push({value:fullAnswer,index:null,labelled:true});
   for(const candidate of candidates){
-    const result=gradeStep(spec,candidate.value);
+    const result=gradeStep(spec,candidate.value,others);
     if(result.correct||result.status==="partial")return {...result,matchedUnlabelledIndex:candidate.labelled?null:candidate.index};
   }
   const recognizable=lines.some(line=>canonicalPolynomial(normalizedExpression(line))!==null||/[=→∫√]/.test(line)||/[a-zÀ-ÿ]{3,}/i.test(line));
@@ -537,6 +623,8 @@ function mathLearningErrorDiagnosis(stepResults=[],overallReason=null){
 }
 
 export function stepFeedback(row){
+  const slip=slipFeedback(row);
+  if(slip)return slip;
   if(row.reason==="final_result_only")return "Nos itens de construção por etapas, o resultado final isolado não é pontuado: apresenta os cálculos e justificações necessários.";
   if(row.reason==="instruction_violation")return "Foi usado um processo que o enunciado excluía explicitamente. Esta etapa e apenas as etapas declaradas como dependentes recebem zero, de acordo com os critérios IAVE.";
   if(row.reason==="missing_required_work")return "Faltam os cálculos ou a justificação que o critério exige nesta etapa; por isso, esta etapa recebe zero pontos.";
@@ -610,10 +698,10 @@ export function gradeResponse(question,answer){
     const usedUnlabelled=new Set();
     const rawStepResults=question.response.steps.map(spec=>{
       if(hasText(answer?.steps?.[spec.id])){
-        const result=gradeStep(spec,answer.steps[spec.id]);
+        const result=gradeStep(withQuestionUnits(question,spec),answer.steps[spec.id],otherQuantities(question,spec));
         return !result.correct&&result.status!=="partial"&&spec.type==="text"?{...result,status:"needs_review",reason:"not_verified"}:result;
       }
-      const result=gradeStepFromWorking(spec,lines,fullAnswer,usedUnlabelled);
+      const result=gradeStepFromWorking(withQuestionUnits(question,spec),lines,fullAnswer,usedUnlabelled,otherQuantities(question,spec));
       if((result.correct||result.status==="partial")&&Number.isInteger(result.matchedUnlabelledIndex))usedUnlabelled.add(result.matchedUnlabelledIndex);
       return result;
     });
@@ -655,8 +743,10 @@ export function gradeResponse(question,answer){
     for(const row of stepResults){
       if(row.reason==="copied_data_error")globalReasons.push({reason:row.reason,difficultyReduced:row.difficultyReduced});
       if(row.reason==="excess_elements")globalReasons.push({reason:row.reason,affectsPerformance:row.affectsPerformance});
-      if(row.reason==="formal_notation_error")globalReasons.push({reason:row.reason,onlyZeroPointSteps:row.onlyZeroPointSteps});
     }
+    // A incorreção formal desconta uma vez na resposta, mesmo que apareça em várias etapas.
+    const notation=stepResults.filter(row=>row.reason==="formal_notation_error");
+    if(notation.length)globalReasons.push({reason:"formal_notation_error",onlyZeroPointSteps:notation.every(row=>row.onlyZeroPointSteps)});
     const points=applyIaveGlobalPenalties(stepPoints,globalReasons),globalPenalty=stepPoints-points,correct=points===maxPoints;
     const pendingPoints=stepResults.filter(row=>row.status==="needs_review").reduce((sum,row)=>sum+row.maxPoints,0);
     const globalPenalties=globalReasons.map(item=>({reason:item.reason,iaveSituation:iaveSituationLabel(item.reason),points:iaveGlobalPenalty(item.reason,item),classificationConfidence:"high"})).filter(item=>item.points>0);

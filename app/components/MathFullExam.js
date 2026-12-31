@@ -6,7 +6,7 @@ import {MATH_FULL_EXAM_BLUEPRINTS,mathFullExamBlueprint} from "../data/mathFullE
 import {MATH_OPTIONAL_THEMES} from "../data/mathFullExamModel1";
 import {applyMathFullExam,gradeMathFullExam,isMathOptionalTheme,mathFullExamDefaultTheme,mathFullExamDraftItemIds,mathFullExamRows} from "../lib/mathFullExam";
 import {clearMathFullExamDraft,hasMathFullExamDraft,loadMathFullExamDraft,saveMathFullExamDraft} from "../lib/mathFullExamDraft";
-import {isResponseAnswered,responseType,stepFeedback,studentResponseLabel,expectedResponseLabel} from "../lib/constructedResponse";
+import {isResponseAnswered,responseType,stepFeedback,stepOutcome,studentResponseLabel,expectedResponseLabel} from "../lib/constructedResponse";
 import {recordStudyActivity} from "../lib/engagement";
 import {effortXp,recordCompetitiveActivity} from "../lib/competition";
 import {claimSessionCompletion} from "../lib/reliability";
@@ -17,7 +17,7 @@ function StepEditor({item,value,onChange,disabled=false}){
   const steps=item.response.steps;
   const current=value?.steps||{};
   return <div className="constructedResponse mathExamSteps">
-    <p className="muted">Responde etapa a etapa. Cada etapa vale pontos próprios; uma etapa errada não anula as seguintes. Basta o que a etapa pede; passos a mais também contam, desde que estejam certos.</p>
+    <p className="muted">Responde etapa a etapa. Cada etapa vale pontos próprios; uma etapa errada não anula as seguintes. Basta o que a etapa pede. Se escreveres mais passos, um engano numa conta desconta 1 ponto, como no exame nacional.</p>
     {steps.map(step=><label key={step.id} htmlFor={`mfe-${item.id}-${step.id}`}>
       <b>{step.label}</b><span>{step.points} {step.points===1?"ponto":"pontos"}</span>
       <input id={`mfe-${item.id}-${step.id}`} type="text" autoComplete="off" spellCheck={false} disabled={disabled}
@@ -158,7 +158,7 @@ function MathFullExamAttempt({examId,s,setS,go,onRestart}){
         :<div className="reviewItemBody"><h2>{row.q}</h2>
           {responseType(row)==="choice"
             ?<><div className="reviewAnswer"><small>A tua resposta</small><p>{studentResponseLabel(row,answers[row.id])}</p></div><div className="reviewAnswer correctAnswer"><small>Resposta correta</small><p>{expectedResponseLabel(row)}</p></div></>
-            :<div className="stepResults">{grade.stepResults.map(step=><div key={step.stepId} className={step.correct?"correct":"incorrect"}><span>{step.correct?"✓":step.status==="partial"?"◐":"×"}</span><div><b>{step.label} · {pts(step.points)}/{step.maxPoints} pontos</b><small>A tua resposta: {String(answers[row.id]?.steps?.[step.stepId]||"").trim()||"Sem resposta"}</small>{!step.correct&&String(answers[row.id]?.steps?.[step.stepId]||"").trim()&&<small>{stepFeedback(step)}</small>}{!step.correct&&<small>Resposta esperada: {step.expected}</small>}</div></div>)}</div>}
+            :<div className="stepResults">{grade.stepResults.map(step=><div key={step.stepId} className={stepOutcome(step).className}><span>{stepOutcome(step).mark}</span><div><b>{step.label} · {pts(step.points)}/{step.maxPoints} pontos</b><small>A tua resposta: {String(answers[row.id]?.steps?.[step.stepId]||"").trim()||"Sem resposta"}</small>{(!step.correct||step.reason||step.unverifiedSteps)&&String(answers[row.id]?.steps?.[step.stepId]||"").trim()&&<small>{stepFeedback(step)}</small>}{!step.correct&&<small>Resposta esperada: {step.expected}</small>}</div></div>)}</div>}
           <div className="reviewResolution"><small>Resolução</small><p>{row.sol||"Ainda não existe uma resolução explicada para esta pergunta."}</p></div>
         </div>}
       </details>)}</div>

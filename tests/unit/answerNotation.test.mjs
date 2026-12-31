@@ -72,8 +72,11 @@ describe("ponto entre algarismos",()=>{
   it.each(["3.2²−2=10","f′(2)=3.2²−2=10","3.4−2=10","12−2=10","10=12−2","3×2²−2 = 12−2 = 10"])("«%s» apresenta o valor 10",text=>{
     expect(value(text)).toMatchObject({correct:true,points:12});
   });
-  it.each(["2.5","2,5","2×5","1.0","3.2²−2=11","3.2²−2","12−3=10","3.2²−2=9 ⇔ 10"])("«%s» não apresenta o valor 10",text=>{
+  it.each(["2.5","2,5","2×5","1.0","3.2²−2"])("«%s» não apresenta o valor 10",text=>{
     expect(value(text)).toMatchObject({correct:false,points:0});
+  });
+  it.each(["3.2²−2=11","12−3=10","3.2²−2=9 ⇔ 10"])("«%s» tem uma conta errada: menos 1 ponto",text=>{
+    expect(value(text)).toMatchObject({correct:false,points:11,status:"partial"});
   });
   it("numa expressão, só vale como sinal de vezes se a escrita for a pedida",()=>{
     expect(byId("CRV2-11CD-TV-STEPS-1","substitution")("s′(2)=2.2+3")).toMatchObject({correct:true});

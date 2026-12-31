@@ -34,6 +34,14 @@ describe("Matemática A · quantidade dos resultados em passos numéricos",()=>{
 
 describe("Matemática A · conclusão por palavras no zero da função",()=>{
   const zero=byId("CRV2-10FUN-STEPS-1");
+  it.each(["O zero de f é −4.","O zero de f é -4."])("«%s» não é a conclusão certa",text=>{
+    const conclusion=gradeResponse(zero,{steps:{conclusion:text}}).stepResults.find(row=>row.stepId==="conclusion");
+    expect(conclusion).toMatchObject({correct:false,points:0,status:"needs_review"});
+  });
+  it.each(["O zero de f é 4.","O zero é x=4","4 é o zero de f, porque f(4)=0","O zero da função é quatro."])("«%s» está certa",text=>{
+    const conclusion=gradeResponse(zero,{steps:{conclusion:text}}).stepResults.find(row=>row.stepId==="conclusion");
+    expect(conclusion).toMatchObject({correct:true,points:10});
+  });
   it("atribui crédito à conclusão explícita no terceiro campo",()=>{
     const result=gradeResponse(zero,{steps:{equation:"3x-12=0",value:"x=4",conclusion:"O zero de f é 4."}});
     const conclusion=result.stepResults.find(row=>row.stepId==="conclusion");
