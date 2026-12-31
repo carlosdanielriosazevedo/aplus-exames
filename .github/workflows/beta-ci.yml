@@ -63,7 +63,7 @@ jobs:
           /tmp/approva-playwright/node_modules/.bin/playwright test --config=playwright.config.mjs --list
           echo "::endgroup::"
           echo "PLAYWRIGHT_START $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          timeout --signal=TERM --kill-after=20s 12m /tmp/approva-playwright/node_modules/.bin/playwright test --config=playwright.config.mjs
+          timeout --signal=TERM --kill-after=20s 17m /tmp/approva-playwright/node_modules/.bin/playwright test --config=playwright.config.mjs
           result=$?
           echo "PLAYWRIGHT_END $(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$result"
           exit "$result"

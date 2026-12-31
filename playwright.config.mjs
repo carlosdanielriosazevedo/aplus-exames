@@ -5,7 +5,7 @@ export default defineConfig({
   fullyParallel:false,
   workers:1,
   timeout:120_000,
-  globalTimeout:10*60_000,
+  globalTimeout:15*60_000, // a bateria inteira gasta 8 a 10 min no CI (2026-12-31)
   expect:{timeout:10_000},
   reporter:[["list"],["./tests/browser/test-begin-reporter.cjs"]],
   use:{
