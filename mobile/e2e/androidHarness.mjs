@@ -1,7 +1,7 @@
 // Funções partilhadas pelos testes da app Android no emulador (mobile/e2e/*.spec.mjs).
 // O Playwright liga-se à WebView da app por adb; teclado, botão voltar, modo avião e capturas
 // de ecrã são os do próprio Android.
-import {expect,_android as android} from "@playwright/test";
+import {expect,test,_android as android} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -62,6 +62,7 @@ export function foregroundPackage(){
 export function pidOf(){return adbTry("shell","pidof",PKG).trim()||null}
 
 let device=null;
+let currentPage=null;
 export const pageErrors=[];
 export const consoleErrors=[];
 // Pedidos que falharam (endereço sem parâmetros e estado): um 404 dentro da app empacotada é
@@ -100,9 +101,24 @@ export async function launch(label){
     if(!webview)await sleep(500);
   }
   if(!webview)webview=await device.webView({pkg:PKG},{timeout:30_000});
-  const page=await webview.page();
+  const page=currentPage=await webview.page();
   watch(page,label);
   return {page,nativeMs:Number.isFinite(nativeMs)?nativeMs:null,launchedAt:before};
+}
+
+// Só para a app que abre o site: depende da rede do emulador, que no arranque ainda pode estar a
+// ligar-se. Faz o que um aluno faria («Tentar outra vez») e regista o que estava no ecrã.
+export async function waitSite(page,ready){
+  for(let attempt=1;;attempt++){
+    try{await expect(ready).toBeVisible({timeout:45_000});return}
+    catch(error){
+      note(`site · tentativa ${attempt} sem abrir`,await pageSummary());
+      if(attempt===3)throw error;
+      const retry=page.getByRole("button",{name:"Tentar outra vez",exact:true});
+      if(await retry.isVisible().catch(()=>false))await retry.click();
+      else await page.reload().catch(()=>{});
+    }
+  }
 }
 
 // Tempo até ao primeiro conteúdo, no relógio do telemóvel (desde o toque no ícone).
@@ -161,6 +177,29 @@ export function uiSummary(){
   return uiNodes().filter(n=>n.text||n.res).map(n=>`${n.pkg.split(".").at(-1)}:${n.res.split("/").at(-1)||"-"}:${n.text.slice(0,40)}`).slice(0,40);
 }
 
+// Avisos do Android por cima do ecrã («Pixel Launcher isn't responding»): são de outra app do
+// emulador, mas tapam a nossa e ficam com os toques. Devolve os processos de que se queixam.
+export function systemDialogs(){
+  const windows=adbTry("shell","dumpsys","window","windows");
+  return [...new Set([...windows.matchAll(/Application (?:Not Responding|Error): ([\w.]+)/gu)].map(match=>match[1]))];
+}
+// Fecha-os. Se um for sobre a APProva+, não é ruído do emulador: é a app que falhou.
+export async function closeSystemDialogs(){
+  for(let i=0;i<5;i++){
+    const processes=systemDialogs();
+    if(processes.includes(PKG))throw new Error("a APProva+ falhou ou deixou de responder: o Android mostrou um aviso");
+    if(!processes.length)return;
+    note("aviso do Android fechado",processes);
+    adbTry("shell","am","broadcast","-a","android.intent.action.CLOSE_SYSTEM_DIALOGS");
+    await sleep(1500);
+  }
+  throw new Error(`aviso do Android que não fecha: ${uiSummary().join(" | ")}`);
+}
+// Vezes que a app deixou de responder desde o arranque do emulador (registo do Android).
+export function appNotResponding(){
+  return adbTry("logcat","-d","-b","events","-s","am_anr").split("\n").filter(line=>line.includes(PKG));
+}
+
 // Toque real no ecrã (abre o teclado do Android), a partir da posição do elemento na página.
 export async function tapElement(page,locator){
   await locator.scrollIntoViewIfNeeded();
@@ -168,12 +207,15 @@ export async function tapElement(page,locator){
   const box=await locator.boundingBox();
   if(!box)throw new Error("elemento sem posição no ecrã");
   const dpr=await page.evaluate(()=>window.devicePixelRatio||1);
-  const bounds=webviewBounds();
-  const x=Math.round((bounds?.left||0)+(box.x+box.width/2)*dpr);
-  const y=Math.round((bounds?.top||0)+(box.y+box.height/2)*dpr);
+  await closeSystemDialogs();
+  let bounds=webviewBounds();
+  for(let i=0;i<3&&!bounds;i++){await sleep(1000);bounds=webviewBounds()}
+  if(!bounds)throw new Error(`a app não está à vista; no ecrã: ${uiSummary().join(" | ")}`);
+  const x=Math.round(bounds.left+(box.x+box.width/2)*dpr);
+  const y=Math.round(bounds.top+(box.y+box.height/2)*dpr);
   note("webview · toque",{bounds,dpr,box:{x:Math.round(box.x),y:Math.round(box.y),w:Math.round(box.width),h:Math.round(box.height)},x,y});
   // Um toque fora da WebView cairia na barra de navegação do Android (voltar/início).
-  if(bounds&&(y<bounds.top||y>bounds.bottom||x<bounds.left||x>bounds.right))throw new Error(`toque fora da app: ${x},${y}`);
+  if(y<bounds.top||y>bounds.bottom||x<bounds.left||x>bounds.right)throw new Error(`toque fora da app: ${x},${y}`);
   adb("shell","input","tap",String(x),String(y));
 }
 
@@ -241,8 +283,47 @@ export async function completeMission(page){
   await expect(page.getByRole("heading",{name:"Missão concluída",exact:true})).toBeVisible({timeout:30_000});
 }
 
+// O que a app mostrava (a página pode já não responder).
+async function pageSummary(){
+  if(!currentPage||currentPage.isClosed())return "página fechada";
+  const read=currentPage.evaluate(()=>({url:location.href,texto:document.body?.innerText?.replace(/\s+/g," ").slice(0,300)||""}));
+  return Promise.race([read,sleep(5000).then(()=>"sem resposta")]).catch(error=>`erro: ${error.message.split("\n")[0]}`);
+}
+// Quando um teste falha: captura e resumo do ecrã, que ficam no registo do job.
+export async function noteFailure(title){
+  const name=title.split(":")[0];
+  try{shot(`falha-${name.normalize("NFD").replace(/[^\w]+/gu,"-")}`)}catch{}
+  note(`falha · ${name}`,{pagina:await pageSummary(),primeiroPlano:foregroundPackage(),avisos:systemDialogs(),ecra:uiSummary()});
+}
+
+// A ligação adb ao emulador cai de vez em quando (2 em 29 execuções até 2026-12-31) e volta logo,
+// mas o Playwright perde a app a meio. Só nesse caso, confirmado pelo adb (cada ligação tem o seu
+// número), o teste recomeça, uma vez. Qualquer outra falha conta à primeira.
+const adbConnection=()=>{adbTry("wait-for-device");return adbTry("devices","-l").match(/transport_id:(\d+)/)?.[1]||null};
+async function adbDropped(connection){
+  for(let i=0;i<5;i++){ // o adb pode demorar um instante a mostrar a ligação nova
+    if(adbConnection()!==connection)return true;
+    await sleep(1000);
+  }
+  return false;
+}
+export function onDevice(run){
+  return async()=>{
+    const connection=adbConnection();
+    try{return await run()}
+    catch(error){
+      if(!await adbDropped(connection))throw error;
+      note("ligação adb caiu · teste repetido",{teste:test.info().title,erro:error.message.replace(/\u001b\[\d+m/g,"").split("\n")[0]});
+    }
+    test.info().setTimeout(2*test.info().timeout);
+    await connectDevice();
+    await run();
+  };
+}
+
 // Liga ao emulador e prepara-o (sem animações; teclado do ecrã mesmo com teclado físico).
 export async function connectDevice(){
+  await device?.close().catch(()=>{});
   [device]=await android.devices({omitDriverInstall:true});
   if(!device)throw new Error("nenhum emulador ligado ao adb");
   device.setDefaultTimeout(60_000);
@@ -253,6 +334,11 @@ export async function connectDevice(){
   adb("shell","settings","put","global","transition_animation_scale","0");
   adb("shell","settings","put","global","animator_duration_scale","0");
   adbTry("shell","settings","put","secure","show_ime_with_hard_keyboard","1");
+  // Uma app do emulador que bloqueie é fechada, sem aviso por cima do ecrã. Se for a APProva+, o
+  // teste «sem falhas» encontra-a no registo do Android (appNotResponding).
+  adb("shell","settings","put","global","hide_error_dialogs","1");
+  adbTry("logcat","-b","events","-G","2M");
+  await closeSystemDialogs();
   return device;
 }
 
