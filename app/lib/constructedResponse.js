@@ -58,7 +58,7 @@ function escapeRegex(value){return String(value).replace(/[.*+?^$()|[\]\\{}]/g,"
 function conceptPresent(input,candidate){
   const concept=normalizedWords(candidate);
   if(!concept)return false;
-  if(/^-?\\d+(?:[.,]\\d+)?$/u.test(concept)){
+  if(/^-?\d+(?:[.,]\d+)?$/u.test(concept)){
     const escaped=escapeRegex(concept);
     const pattern=concept.startsWith("-")
       ?new RegExp("(?:^|[^0-9])"+escaped+"(?:$|[^0-9])","u")
