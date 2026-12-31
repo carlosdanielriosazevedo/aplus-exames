@@ -629,7 +629,7 @@ export default function App(){
   // desenho: o estado React só é atualizado depois e o ecrã de espera piscava.
   const engineReady=mathEngineReady||!!mathEngineModule;
   const recoveryReady=diagnosticRecoveryReady||!!diagnosticRecoveryModule;
-  if(mathSurface&&(!engineReady||(diagnosticSurface&&!recoveryReady)))return <Shell><Logo/><div className="cloudLoading">A preparar Matemática A…</div></Shell>;
+  if(mathSurface&&(!engineReady||(diagnosticSurface&&!recoveryReady)))return <Shell><Logo/><div className="cloudLoading">{screen==="parent"?"A preparar a Área dos Pais…":"A preparar Matemática A…"}</div></Shell>;
 
   // Retomar a sessão de Matemática A em pausa, seja ela qual for (Missão, treino,
   // diagnóstico ou Mini-exame), sempre por um botão «Continuar sessão» explícito.

@@ -67,7 +67,7 @@ for(const subjectId of ["portuguese","physics-chemistry-a"]){
     await page.getByLabel("Abrir menu").click();
     await page.getByRole("button",{name:"Área dos pais",exact:true}).click();
     // Enquanto o motor carrega: ecrã de espera, não um erro.
-    await expect(page.locator(".cloudLoading")).toBeVisible();
+    await expect(page.locator(".cloudLoading")).toHaveText("A preparar a Área dos Pais…");
     await expect.poll(engine.wasRequested).toBe(true);
     engine.release();
 
