@@ -10,7 +10,8 @@ for(const complete of [true,false]){
   await page.addInitScript(({state,draft})=>{sessionStorage.setItem("approva-focus-tab-v1","1");/* sessão a decorrer neste separador */localStorage.setItem("a25",JSON.stringify(state));localStorage.setItem("a25-active-session-v1",JSON.stringify(draft))},{state,draft});
   await page.goto("/");
   await expect(page.getByRole("heading",{name:current.q,exact:true})).toBeVisible({timeout:30_000});
-  await page.locator('[id="practice-CRV2-10FUN-STEPS-1-equation"]').fill("3x-12=0");
+  // Resposta de um testador (2026-12-31): a equação pedida, a resolução e um ponto do teclado.
+  await page.locator('[id="practice-CRV2-10FUN-STEPS-1-equation"]').fill(complete?"3x-12 =.  0\n<=> 3x = 12 <=>\nx= 4":"3x-12=0");
   await page.locator('[id="practice-CRV2-10FUN-STEPS-1-value"]').fill("x=4");
   await page.locator('[id="practice-CRV2-10FUN-STEPS-1-conclusion"]').fill(complete?"O zero de f é 4.":"Não sei concluir.");
   await page.getByRole("button",{name:"Responder",exact:true}).click();
