@@ -16,7 +16,7 @@ Estado em 2026-12-06: **projeto criado, build Android no CI; nada submetido às 
 ## O que a app faz de diferente do site
 | Comportamento | Onde |
 |---|---|
-| Botão voltar do Android recua um ecrã; no início, a app vai para segundo plano (não fecha) | `NativeShell.js` |
+| Botão voltar do Android fecha o menu ••• se estiver aberto; senão recua um ecrã; no início, a app vai para segundo plano (não fecha) | `NativeShell.js`, `StudentTop` (`chrome.js`) |
 | Ícones da barra de estado claros/escuros conforme o fundo do ecrã | `NativeShell.js` (SystemBars) |
 | Ecrã de abertura aprovado (o mesmo da app instalada pelo browser) | `layout.js` (classe `.nativeApp` antes da 1.ª pintura) + `launch-splash.css` |
 | Links para outros sites abrem no browser dentro da app | `NativeShell.js` (Browser) |

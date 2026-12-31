@@ -974,7 +974,7 @@ button,input,select,textarea{max-width:100%}
   .subjectSwitcher b{font-size:12px}
   .studentTopActions{gap:5px;flex:0 0 auto}
   .studentTopActions>button,.studentMenu>summary{min-width:42px;width:42px;height:42px;padding:0}
-  .studentMenu>div{position:fixed;z-index:80;top:70px;right:12px;left:12px;width:auto;max-height:calc(100dvh - 92px);overflow:auto}
+  .studentMenu>div{top:calc(100% + 8px);width:min(320px,calc(100vw - 32px));max-height:calc(100dvh - 160px);overflow:auto}
   .studentMenu div button{min-height:48px;font-size:14px}
   .studentNav{height:auto;min-height:72px;padding:6px max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
   .studentNav button{min-height:54px;padding:4px 1px}
@@ -1050,7 +1050,6 @@ button,input,select,textarea{max-width:100%}
   .subjectSwitcher{max-width:56vw}
   .subjectSwitcher i{display:none}
   .studentTopActions>button:not(:last-child){display:none}
-  .studentMenu>div{left:8px;right:8px}
   .learnIntro h1,.sectionIntro h1,.panel h1{font-size:29px}
   .learnIntro span{max-width:100%}
   .yearSelector,.trainingSetupPage .chips.yearSelector{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -2302,3 +2301,11 @@ body{overflow-x:clip}
 .fqaCompetencyGrid article .collectingNote{grid-column:1/-1;font-size:12px}
 /* Índices em FQ A (N_A → N com índice A, 2026-12-12): não aumentam a altura da linha. */
 .sciSub{font-size:.72em;line-height:0;vertical-align:-.28em}
+
+/* Menu ••• (testador, 2026-12-31): na app instalada o painel tapava os três pontos, a única
+   forma de o fechar. Abre agora sempre por baixo do botão. Enquanto está aberto, a área do
+   botão cobre o ecrã todo, transparente e por baixo do painel: tocar fora fecha o menu e não
+   ativa o que está atrás. Fecha também com «voltar» e Esc (StudentTop, chrome.js). */
+.studentMenu[open]>div{z-index:80}
+.studentMenu[open]>summary,.studentMenu[open]>summary:hover{transform:none}
+.studentMenu[open]>summary::before{content:"";position:fixed;z-index:79;inset:0;cursor:default}

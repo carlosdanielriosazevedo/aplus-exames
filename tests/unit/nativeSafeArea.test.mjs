@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 
 // Teste na app Android (2026-12-11): com a página por baixo da barra de estado,
 // cada ecrã somava env(safe-area-inset-top) à sua maneira e o topo saltava ao
@@ -22,5 +22,22 @@ describe("barra de estado nas apps",()=>{
     // Só os painéis fixos por cima do ecrã (Missão diária) usam a barra diretamente.
     expect(bare.length).toBeGreaterThan(0);
     for(const rule of bare)expect(rule).toMatch(/\.dailyMission(Overlay|Modal)\{/);
+  });
+  // `top` num elemento fixo ou sticky conta-se a partir do ecrã, não do corpo da página: na app,
+  // sem regra própria, fica debaixo da barra de estado. O menu ••• abria assim por cima dos três
+  // pontos e não se conseguia fechar (testador, 2026-12-31).
+  it("o que fica preso ao topo do ecrã tem uma regra para a app",()=>{
+    const root=new URL("../../app/",import.meta.url);
+    const onlyOutsidePhones=[".queueTitle",".ptx-passage",".ptx-question-card"]; // painel de revisão e colunas de ecrã largo
+    const missing=[];
+    for(const file of readdirSync(root,{recursive:true}).filter(name=>name.endsWith(".css"))){
+      const css=readFileSync(new URL(file,root),"utf8").replace(/\/\*[\s\S]*?\*\//g,"");
+      for(const [,selectors,body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+        if(!/position\s*:\s*(?:fixed|sticky)/.test(body)||!/(?:^|;)\s*top\s*:/.test(body))continue;
+        for(const selector of selectors.split(",").map(row=>row.trim()))
+          if(!onlyOutsidePhones.includes(selector)&&!new RegExp(`html\\.nativeApp ${selector.replace(/[.*+?^$()|[\]\\]/g,"\\$&")}(?=[,{])`).test(native))missing.push(`${file}: ${selector}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
