@@ -17,7 +17,7 @@ function StepEditor({item,value,onChange,disabled=false}){
   const steps=item.response.steps;
   const current=value?.steps||{};
   return <div className="constructedResponse mathExamSteps">
-    <p className="muted">Responde etapa a etapa. Cada etapa vale pontos próprios; uma etapa errada não anula as seguintes.</p>
+    <p className="muted">Responde etapa a etapa. Cada etapa vale pontos próprios; uma etapa errada não anula as seguintes. Basta o que a etapa pede; passos a mais também contam, desde que estejam certos.</p>
     {steps.map(step=><label key={step.id} htmlFor={`mfe-${item.id}-${step.id}`}>
       <b>{step.label}</b><span>{step.points} {step.points===1?"ponto":"pontos"}</span>
       <input id={`mfe-${item.id}-${step.id}`} type="text" autoComplete="off" spellCheck={false} disabled={disabled}
