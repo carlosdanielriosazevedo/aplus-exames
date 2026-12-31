@@ -89,9 +89,21 @@ corre em cada build Android e verifica, como um aluno faria:
 - tempo de abertura medido no relógio do telemóvel (primeira e segunda abertura);
 - toque real no campo da nota: o teclado do Android não o pode tapar;
 - botão voltar (nunca fecha a app de repente) e regresso pelo ícone;
-- nenhum erro de JavaScript nem crash.
+- nenhum erro de JavaScript, nenhum crash, e a app nunca deixou de responder.
 As capturas de ecrã e o relatório ficam no artefacto `approva-android-emulator-N` (e uma cópia
-reduzida no registo do job, passo «Capturas no registo»).
+reduzida no registo do job, passo «Capturas no registo»). Quando um teste falha, fica também uma
+captura `falha-…` e, no relatório, o que a página e o Android mostravam.
+
+Em 29 execuções até 2026-12-31, 8 falharam por causa do próprio emulador, sem culpa da app. Desde
+então (`mobile/e2e/androidHarness.mjs`):
+- **aviso «Pixel Launcher isn't responding»**: tapava a app e ficava com os toques. O teste fecha-o
+  no início e manda o Android fechar a app bloqueada sem aviso (`hide_error_dialogs`). Se quem
+  bloqueia é a APProva+, o teste falha;
+- **queda da ligação adb**: o teste recomeça, uma vez, só quando o adb confirma a queda. O
+  relatório diz «ligação adb caiu · teste repetido»;
+- **o site não abre à primeira** (só na app que abre o site, com a rede do emulador ainda a
+  ligar-se): toca em «Tentar outra vez», como um aluno, até 3 tentativas.
+Nenhuma outra falha é repetida: um teste vermelho é para investigar.
 
 **Login real contra produção** (`mobile/e2e/android-login.spec.mjs`, só à mão: Actions → Android
 build → Run workflow → marcar «login_e2e»): cria uma conta fictícia (`approva-e2e-…@example.com`,
