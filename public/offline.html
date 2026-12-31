@@ -14,6 +14,7 @@
   p{font-size:16px;line-height:1.5;color:#4d566b;margin:0 0 20px}
   button{width:100%;min-height:52px;border:0;border-radius:14px;background:#f59e0b;color:#102b42;font-weight:800;font-size:17px;cursor:pointer}
   small{display:block;margin-top:14px;font-size:13px;color:#4d566b}
+  [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -21,8 +22,55 @@
   <div class="logo">APProva<b>+</b></div>
   <h1>Estás sem internet</h1>
   <p>A APProva+ precisa de ligação para abrir. O teu progresso continua guardado neste dispositivo.</p>
-  <button type="button" onclick="location.reload()">Tentar novamente</button>
+  <button type="button" id="retry">Tentar outra vez</button>
+  <small id="hint" role="status" hidden>Ainda sem ligação. Confirma a rede e volta a tentar.</small>
   <small>Assim que a ligação voltar, a app abre onde ficaste.</small>
 </section></main>
+<script>
+    // O service worker (sw.js) mostra esta página, guardada no dispositivo, quando não há rede.
+    // O mesmo código está em mobile/www/offline.html, a página da app na primeira abertura.
+    (function(){
+      var SITE="/",KEY="approva-offline";
+      function leave(){window.location.reload()}
+      var retry=document.getElementById("retry"),hint=document.getElementById("hint");
+      var last={},timer=null,leaving=false;
+      try{last=JSON.parse(sessionStorage.getItem(KEY))||{}}catch(e){}
+      // Voltar aqui pouco depois de sair quer dizer que a tentativa falhou. Se foi o aluno a tentar,
+      // a frase explica-o; se foi a página sozinha, a próxima tentativa demora o dobro, para nunca
+      // ficar a recarregar sem parar (por exemplo, com o servidor em baixo).
+      var failed=Date.now()-(last.at||0)<120000;
+      hint.hidden=!(failed&&last.byHand);
+      var wait=failed&&!last.byHand?Math.min(last.wait*2,60000):2000;
+      function open(byHand){
+        if(leaving)return;
+        leaving=true;clearTimeout(timer);
+        try{sessionStorage.setItem(KEY,JSON.stringify({at:Date.now(),wait:wait,byHand:byHand}))}catch(e){}
+        leave();
+      }
+      retry.addEventListener("click",function(){
+        if(navigator.onLine===false){hint.hidden=false;return}
+        retry.disabled=true;retry.textContent="A ligar…";
+        open(true);
+      });
+      // Sozinha: só sai daqui quando o site responde. Não basta o evento «online»: o telemóvel pode
+      // dizer que tem rede e o pedido falhar à mesma (rede a mudar, DNS ainda por responder).
+      function probe(){
+        clearTimeout(timer);
+        if(leaving||document.hidden)return;
+        var done=false;
+        function again(){
+          if(done)return;
+          done=true;clearTimeout(timer);
+          timer=setTimeout(probe,wait);
+          wait=Math.min(wait*2,60000);
+        }
+        timer=setTimeout(again,8000);
+        fetch(SITE+"offline.html",{method:"HEAD",mode:"no-cors",cache:"no-store"}).then(function(){if(!done){done=true;open(false)}},again);
+      }
+      timer=setTimeout(probe,wait);
+      window.addEventListener("online",probe);
+      document.addEventListener("visibilitychange",probe);
+    })();
+</script>
 </body>
 </html>
