@@ -300,13 +300,20 @@ export async function noteFailure(title){
 // mas o Playwright perde a app a meio. Só nesse caso, confirmado pelo adb (cada ligação tem o seu
 // número), o teste recomeça, uma vez. Qualquer outra falha conta à primeira.
 const adbConnection=()=>{adbTry("wait-for-device");return adbTry("devices","-l").match(/transport_id:(\d+)/)?.[1]||null};
+async function adbDropped(connection){
+  for(let i=0;i<5;i++){ // o adb pode demorar um instante a mostrar a ligação nova
+    if(adbConnection()!==connection)return true;
+    await sleep(1000);
+  }
+  return false;
+}
 export function onDevice(run){
   return async()=>{
     const connection=adbConnection();
     try{return await run()}
     catch(error){
-      if(adbConnection()===connection)throw error;
-      note("ligação adb caiu · teste repetido",{teste:test.info().title,erro:error.message.split("\n")[0]});
+      if(!await adbDropped(connection))throw error;
+      note("ligação adb caiu · teste repetido",{teste:test.info().title,erro:error.message.replace(/\u001b\[\d+m/g,"").split("\n")[0]});
     }
     test.info().setTimeout(2*test.info().timeout);
     await connectDevice();

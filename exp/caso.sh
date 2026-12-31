@@ -9,6 +9,7 @@ case $caso in
   congelado) adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell su 0 kill -STOP $(adb shell pidof $L);;
   adb1) (espera "service workers registados"; sleep 9; echo "### adb reconnect"; adb reconnect device) &;;
   adb2) (espera "arranque · segunda abertura"; sleep 12; echo "### adb reconnect"; adb reconnect device) &;;
+  site) adb shell su 0 iptables -I OUTPUT -p udp --dport 53 -j REJECT; echo "### DNS bloqueado"; (sleep 45; adb shell su 0 iptables -D OUTPUT -p udp --dport 53 -j REJECT; echo "### DNS de volta") &;;
   app) (espera "arranque · segunda abertura"; sleep 1; echo "### app bloqueada"; adb shell su 0 kill -STOP $(adb shell pidof $APP); adb shell input tap 500 1200) &;;
 esac
 /tmp/approva-playwright/node_modules/.bin/playwright test --config=mobile/$pasta/playwright.config.mjs android.spec.mjs; echo "### CASO $caso $pasta SAIDA $?"

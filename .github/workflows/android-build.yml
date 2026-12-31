@@ -16,11 +16,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {caso: sonda, pasta: e2e, n: 1}
-          - {caso: sonda, pasta: e2e, n: 2, api: "36"}
-          - {caso: aviso, pasta: e2e-antes, n: 1}
+          - {caso: normal, pasta: e2e, n: 1}
+          - {caso: normal, pasta: e2e, n: 2}
+          - {caso: normal, pasta: e2e, n: 3}
+          - {caso: normal, pasta: e2e, n: 4}
           - {caso: aviso, pasta: e2e, n: 1}
+          - {caso: aviso, pasta: e2e, n: 2}
+          - {caso: aviso, pasta: e2e, n: 1, api: "36"}
+          - {caso: congelado, pasta: e2e-antes, n: 1}
+          - {caso: congelado, pasta: e2e, n: 1}
+          - {caso: congelado, pasta: e2e, n: 2}
+          - {caso: adb1, pasta: e2e-antes, n: 1}
           - {caso: adb1, pasta: e2e, n: 1}
+          - {caso: adb2, pasta: e2e, n: 1}
+          - {caso: adb2, pasta: e2e, n: 2}
+          - {caso: site, pasta: e2e-antes, n: 1}
+          - {caso: site, pasta: e2e, n: 1}
+          - {caso: site, pasta: e2e, n: 2}
+          - {caso: app, pasta: e2e, n: 1}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
