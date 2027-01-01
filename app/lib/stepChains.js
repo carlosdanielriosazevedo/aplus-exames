@@ -95,7 +95,8 @@ export function ownSpec(spec,value,nameOptional){
 
 // ---------- dificuldade ----------
 const trivial=value=>near(Math.abs(value),0)||near(Math.abs(value),1);
-const termsIn=text=>(compact(text).replace(/\(-(?=[\d.,]+\))/g,"(").match(/(?<=[\p{L}\d)²³])[-+]/gu)||[]).length+1;
+// Só as parcelas fora de parênteses: «3+2n» não é mais fácil de usar do que «3+2(n−1)».
+const termsIn=text=>(compact(text).replace(/\([^()]*\)/g,"()").match(/(?<=[\p{L}\d)²³])[-+]/gu)||[]).length+1;
 // Um valor 0 ou ±1, ou uma expressão com menos parcelas ou de grau mais baixo, poupa contas nas
 // etapas seguintes.
 function simpler(own,expected){
