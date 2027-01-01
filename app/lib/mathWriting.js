@@ -58,6 +58,16 @@ export function structure(value){
   if(depth!==0||parts.some(part=>!part)||(parts.length<2&&open!=="{"))return null;
   return {open,close,parts};
 }
+// Parcelas («3», «+2(10−1)») ou fatores de uma conta, fora de parênteses.
+export function piecesOf(text,separator){
+  const pieces=[];let depth=0,start=0;
+  [...text].forEach((char,index)=>{
+    if("([{".includes(char))depth++;
+    else if(")]}".includes(char))depth--;
+    else if(!depth&&index>start&&separator.test(char)&&!/[-+*/^(]/.test(text[index-1])){pieces.push(text.slice(start,index));start=index}
+  });
+  return [...pieces,text.slice(start)];
+}
 export const isPlainNumber=value=>/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)%?$/.test(compact(value));
 export const isPlainFraction=value=>/^[+-]?\d+\/\d+$/.test(compact(value));
 // Uma resposta final («5», «5π/6», «√13», «−1+2i», «(3,4)»), por oposição a uma conta por fazer

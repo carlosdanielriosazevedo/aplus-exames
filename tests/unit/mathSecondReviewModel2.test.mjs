@@ -47,9 +47,14 @@ describe("Matemática A · Modelo 2 · casos do revisor",()=>{
     for(const value of ["(y−4)(y+1)=0","y²=3y+4","y^2-3y-4=0","2y^2-6y-8=0","-y^2+3y+4=0"]){
       expect(points("MFE2-12EXPL-SUBSTITUICAO","quadratic",value),value).toBe(5);
     }
-    for(const value of ["(2^x)²−3·2^x−4=0","y^2-3y+4=0","(y-4)(y-1)=0"]){
+    for(const value of ["(2^x)²−3·2^x−4=0","(y-4)(y-1)=0"]){
       expect(points("MFE2-12EXPL-SUBSTITUICAO","quadratic",value),value).toBe(0);
     }
+    // «+4» por «−4» é um sinal do enunciado mal copiado (situação 6): a etapa conta e perde-se
+    // 1 ponto no total.
+    const copied=gradeResponse(item("MFE2-12EXPL-SUBSTITUICAO"),{steps:{quadratic:"y^2-3y+4=0"}});
+    expect(copied.stepResults[0]).toMatchObject({points:5,correct:false,reason:"copied_data_error"});
+    expect(copied.points).toBe(4);
   });
 
   it("#26 aceita −2/x+1 e 2(1−ln(2))",()=>{

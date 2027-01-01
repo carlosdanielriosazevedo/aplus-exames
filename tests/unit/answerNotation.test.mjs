@@ -72,8 +72,11 @@ describe("ponto entre algarismos",()=>{
   it.each(["3.2²−2=10","f′(2)=3.2²−2=10","3.4−2=10","12−2=10","10=12−2","3×2²−2 = 12−2 = 10"])("«%s» apresenta o valor 10",text=>{
     expect(value(text)).toMatchObject({correct:true,points:12});
   });
-  it.each(["2.5","2,5","2×5","1.0","3.2²−2"])("«%s» não apresenta o valor 10",text=>{
+  it.each(["2.5","2,5","1.0","3.2²−2","3×2²−2"])("«%s» não apresenta o valor 10",text=>{
     expect(value(text)).toMatchObject({correct:false,points:0});
+  });
+  it("«2×5» e «12−2» só não têm a passagem final: menos 1 ponto",()=>{
+    for(const text of ["2×5","12−2","f′(2)=3×4−2=12−2"])expect(value(text),text).toMatchObject({correct:false,points:11,reason:"incomplete_step"});
   });
   it.each(["3.2²−2=11","12−3=10","3.2²−2=9 ⇔ 10"])("«%s» tem uma conta errada: menos 1 ponto",text=>{
     expect(value(text)).toMatchObject({correct:false,points:11,status:"partial"});
@@ -81,6 +84,7 @@ describe("ponto entre algarismos",()=>{
   it("numa expressão, só vale como sinal de vezes se a escrita for a pedida",()=>{
     expect(byId("CRV2-11CD-TV-STEPS-1","substitution")("s′(2)=2.2+3")).toMatchObject({correct:true});
     expect(byId("CRV2-10FUN-AFIM-STEPS-1","model")("C(x)=4+1.5x")).toMatchObject({correct:true});
-    expect(byId("CRV2-10FUN-AFIM-STEPS-1","model")("C(x)=4+15x")).toMatchObject({correct:false,points:0});
+    // «15» por «1,5» é um dado mal copiado (situação 6): não é o modelo certo.
+    expect(byId("CRV2-10FUN-AFIM-STEPS-1","model")("C(x)=4+15x")).toMatchObject({correct:false,status:"partial",reason:"copied_data_error"});
   });
 });

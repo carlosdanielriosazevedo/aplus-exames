@@ -67,3 +67,28 @@ test("revisão do Mini-exame · cada etapa explicada em português, sem códigos
   await expect(page.locator(".completedExamReview .stepResults>div")).toHaveCount(9);
   await testInfo.attach("etapa-com-desconto",{body:await slip.screenshot(),contentType:"image/png"});
 });
+
+test("revisão do Mini-exame · um erro não volta a descontar nas etapas seguintes",async({page},testInfo)=>{
+  const now=Date.now(),subjectId="math-a";
+  const state={goal:17,xp:120,diagnosticDone:true,diagnosticAnswers:0,scores:emptyScores(),selectedSubjectIds:[subjectId],activeSubjectId:subjectId,firstUseTourCompleted:true,onboardingSharedProfileDone:true,onboardingSubjectIds:[],subjectSettings:{[subjectId]:{profileConfigured:true,goal:17}},subjectProgress:{},profile:{schoolYear:"Já terminei o secundário",syllabus:"most",taughtSubtopicIds:[]},betaMode:"internal",_stateVersion:31,_savedAt:now,
+    lastExam:{id:"revisao",at:now,questionIds:["CRV2-10FUN-STEPS-1","CRV2-10GA-DIST-STEPS-1"],maxPoints:70,score20:3,total:2,answeredCount:2,correctCount:0,changes:[],answers:[
+      "3x+12=0\n3x=−12\nx=−4\nO zero de f é −4.",
+      "Δx=4\nΔy=2\nAB=√(4²+2²)\nAB=√20"
+    ]}};
+  await page.addInitScript(state=>{if(!localStorage.getItem("a25"))localStorage.setItem("a25",JSON.stringify(state))},state);
+  await page.goto("/");
+  await expect(page.locator(".adaptivePath")).toBeVisible({timeout:30_000});
+  await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:{...history.state,approvaScreen:"miniExamCompletedReview"}})));
+  const [zero,distance]=[0,1].map(index=>page.locator(".reviewItem").nth(index));
+  // «+12» por «−12»: 1 ponto no total, e o resto conta a partir daí.
+  await expect(zero).toContainText("Copiaste mal um dado do enunciado: «+12» em vez de «−12».");
+  await expect(zero.getByText("2. Valor obtido para x · 15/15 pontos",{exact:true})).toBeVisible();
+  await expect(zero).toContainText("Continuaste bem a partir do teu resultado anterior.");
+  await expect(zero.locator(".scoreLossExplanation")).toContainText("Um dado do enunciado mal copiado tira 1 ponto ao total da pergunta, como no exame nacional.");
+  // Δy errado vale zero; a fórmula e a distância seguem o valor do aluno e contam por inteiro.
+  await expect(distance.getByText("2. Diferença das ordenadas · 0/7 pontos",{exact:true})).toBeVisible();
+  await expect(distance.getByText("3. Aplicação da fórmula da distância · 11/11 pontos",{exact:true})).toBeVisible();
+  await expect(distance.getByText("4. Distância entre os pontos · 10/10 pontos",{exact:true})).toBeVisible();
+  await expect(page.locator(".completedExamReview")).not.toContainText(/upstream|copied data|incomplete step|conceptual error/iu);
+  await testInfo.attach("erro-em-cadeia",{body:await distance.screenshot(),contentType:"image/png"});
+});
