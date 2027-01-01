@@ -7,7 +7,7 @@ import {loadPortugueseWritingMemory,recordPortugueseWritingMemory,savePortuguese
 import {writingResolvedAttentions,writingActivePreAnswerFocus} from "../lib/portugueseWritingProgress";
 import {portugueseMiniExamDraftSnapshot} from "../lib/portugueseMiniExamDraft";
 import {classifyPortugueseFullExamResults} from "../lib/portugueseFullExamClassification";
-import {portugueseCriterionLevelResult} from "../lib/portugueseEngine";
+import {gradePortugueseStudentResponse,isPortugueseOpenResponse,portugueseCriterionLevelResult} from "../lib/portugueseEngine";
 import {useKeyboardAwareness} from "../lib/keyboardAwareness";
 import {clearExamElapsed,useExamClock} from "../lib/examClock";
 import {textAnswerGiven,writtenAnswerMinimumHint,writtenAnswerTooShort,requiresWrittenMinimum} from "../lib/writtenAnswerMinimum";
@@ -21,9 +21,10 @@ function answerFilled(item,value){
   return textAnswerGiven(item,value);
 }
 
+// A escolha múltipla e a resposta curta têm uma resposta certa: a app corrige-as, como nas missões.
+const isClosed=item=>!isPortugueseOpenResponse(item);
 function resultFor(item,value){
-  if(item.responseType!=="multiple-choice")return {final:false,correct:null};
-  return {final:true,correct:Number.isInteger(value)&&value===item.answerIndex};
+  return isClosed(item)?gradePortugueseStudentResponse(item,value):{final:false,correct:null};
 }
 
 // Níveis pré-preenchidos pela antiga correção automática não foram escolhidos pelo
@@ -65,9 +66,9 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
   const item=exam.items[index];
   const block=exam.blocks.find(candidate=>candidate.itemIds.includes(item.id));
   const answeredCount=useMemo(()=>exam.items.filter(row=>answerFilled(row,answers[row.id])).length,[answers,exam.items]);
-  const deterministicItems=exam.items.filter(row=>row.responseType==="multiple-choice");
+  const deterministicItems=exam.items.filter(isClosed);
   const deterministicCorrect=deterministicItems.filter(row=>resultFor(row,answers[row.id]).correct).length;
-  const openItems=exam.items.filter(row=>row.responseType!=="multiple-choice");
+  const openItems=exam.items.filter(isPortugueseOpenResponse);
   const rubricCriteria=openItems.flatMap(row=>(row.rubric?.criteria||[]).map(criterion=>({itemId:row.id,criterionId:criterion.id})));
   const reviewedCriteria=rubricCriteria.filter(({itemId,criterionId})=>selfAssessment[itemId]?.[criterionId]?.status).length;
   const revisedOpenItems=openItems.filter(row=>(revisions[row.id]||[]).length>0).length;
@@ -149,7 +150,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
 
   const buildResults=()=>exam.items.map(row=>{
     const value=answers[row.id];
-    if(row.responseType==="multiple-choice"){
+    if(isClosed(row)){
       const result=resultFor(row,value);
       return {itemId:row.id,status:answerFilled(row,value)?"final":"unanswered",final:true,correct:answerFilled(row,value)?result.correct:null,points:result.correct?row.maxPoints:0,maxPoints:row.maxPoints,gradingMode:row.gradingMode,classificationMode:row.classificationMode||null};
     }
@@ -229,7 +230,7 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
       </header>
       <section className="ptx-summary">
         <div><strong>{answeredCount}/{exam.itemCount}</strong><span>respondidas</span></div>
-        <div><strong>{deterministicCorrect}/{deterministicItems.length}</strong><span>certas nas escolhas múltiplas</span></div>
+        <div><strong>{deterministicCorrect}/{deterministicItems.length}</strong><span>certas nas perguntas objetivas</span></div>
         <div><strong>{reviewedCriteria}/{rubricCriteria.length}</strong><span>critérios autoavaliados</span></div>
         <div><strong>{revisedOpenItems}/{openItems.length}</strong><span>respostas abertas melhoradas</span></div>
       </section>
@@ -267,13 +268,13 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
             const rowRevisions=revisions[row.id]||[];
             const editing=Object.prototype.hasOwnProperty.call(revisionDrafts,row.id);
             const priorPattern=writingMemoryInsight(writingMemory,row,{excludeAttemptId:attemptId});
-            const openStatus=row.responseType==="multiple-choice"?null:!answerFilled(row,value)?(requiresWrittenMinimum(row)&&writtenAnswerTooShort(value)?"Curta demais":"Sem resposta"):summary.complete?"Revisão concluída":"Por rever";
+            const openStatus=isClosed(row)?null:!answerFilled(row,value)?(requiresWrittenMinimum(row)&&writtenAnswerTooShort(value)?"Curta demais":"Sem resposta"):summary.complete?"Revisão concluída":"Por rever";
             return <article id={"ptx-review-"+row.id} className="ptx-review-item" key={row.id}>
-              <div className="ptx-review-top"><span>{row.id.split("-").at(-1)}</span>{row.responseType==="multiple-choice"?<strong className={result.correct?"is-correct":"is-wrong"}>{answerFilled(row,value)?(result.correct?"Correta":"A rever"):"Sem resposta"}</strong>:<strong className={summary.complete?"is-correct":"is-pending"}>{openStatus}</strong>}</div>
+              <div className="ptx-review-top"><span>{row.id.split("-").at(-1)}</span>{isClosed(row)?<strong className={result.correct?"is-correct":"is-wrong"}>{answerFilled(row,value)?(result.correct?"Correta":"A rever"):"Sem resposta"}</strong>:<strong className={summary.complete?"is-correct":"is-pending"}>{openStatus}</strong>}</div>
               {reviewBlock.type==="single-item"&&row.stimulus&&<p className="ptx-review-stimulus">{row.stimulus}</p>}<h3>{row.prompt}</h3>
-              {row.responseType==="multiple-choice"?<>
-                <p><b>A tua resposta:</b> {Number.isInteger(value)?row.options[value]:"—"}</p>
-                {!result.correct&&<p><b>Resposta correta:</b> {row.options[row.answerIndex]}</p>}
+              {isClosed(row)?<>
+                <p><b>A tua resposta:</b> {(row.responseType==="multiple-choice"?row.options[value]:String(value||"").trim())||"—"}</p>
+                {!result.correct&&<p><b>Resposta correta:</b> {row.responseType==="multiple-choice"?row.options[row.answerIndex]:row.acceptedAnswers?.[0]}</p>}
                 <p className="ptx-explanation">{row.explanation}</p>
               </>:<>
                 <p className="ptx-open-answer"><b>A tua resposta atual:</b> {String(value||"").trim()||"—"}</p>
@@ -335,8 +336,8 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
     <div className="ptx-workspace">
       <aside className={`ptx-passage ${mobileTextOpen?"is-mobile-open":""}`}><span className="ptx-passage-label">{block.type==="shared-passage"?(isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · texto-base`:`Texto-base · questões ${exam.items.indexOf(block.items[0])+1}–${exam.items.indexOf(block.items.at(-1))+1}`):"Suporte da questão"}</span><h2>{block.type==="shared-passage"?block.title:(item.passageTitle||"Item autónomo")}</h2><p>{block.type==="shared-passage"?block.passageText:item.stimulus}</p></aside>
       <section className="ptx-question-card">
-        <div className="ptx-question-meta"><span>{isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · Item ${item.groupItemNumber??index+1}`:`Questão ${index+1}`}</span><span>{item.responseType==="multiple-choice"?"Escolha múltipla":item.responseType==="extended-writing"?"Produção escrita":"Resposta restrita"}</span></div>{isFullExam&&<div className={`ptx-classification-badge ${item.classificationMode==="best-of-five"?"is-optional":"is-mandatory"}`}>{item.classificationMode==="best-of-five"?"Item opcional · contam os 3 melhores de 5":"Item obrigatório"}</div>}<h2>{item.prompt}</h2>
-        {item.responseType==="multiple-choice"?<div className="ptx-options">{item.options.map((option,optionIndex)=><button key={optionIndex} className={answers[item.id]===optionIndex?"is-selected":""} onClick={()=>setAnswer(optionIndex)}><span>{String.fromCharCode(65+optionIndex)}</span>{option}</button>)}</div>:<div className="ptx-open-editor">
+        <div className="ptx-question-meta"><span>{isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · Item ${item.groupItemNumber??index+1}`:`Questão ${index+1}`}</span><span>{item.responseType==="multiple-choice"?"Escolha múltipla":item.responseType==="extended-writing"?"Produção escrita":item.responseType==="short-answer"?"Resposta curta":"Resposta restrita"}</span></div>{isFullExam&&<div className={`ptx-classification-badge ${item.classificationMode==="best-of-five"?"is-optional":"is-mandatory"}`}>{item.classificationMode==="best-of-five"?"Item opcional · contam os 3 melhores de 5":"Item obrigatório"}</div>}<h2>{item.prompt}</h2>
+        {item.responseType==="multiple-choice"?<div className="ptx-options">{item.options.map((option,optionIndex)=><button key={optionIndex} className={answers[item.id]===optionIndex?"is-selected":""} onClick={()=>setAnswer(optionIndex)}><span>{String.fromCharCode(65+optionIndex)}</span>{option}</button>)}</div>:item.responseType==="short-answer"?<input className="portugueseShortAnswer" aria-label="A tua resposta" value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>:<div className="ptx-open-editor">
           {activeWritingFocus.available&&!dismissedWritingFocus[item.id]&&<aside className="ptx-memory-focus" aria-label="Foco antes de responder">
             <div className="ptx-memory-focus-head"><div><span>Memória de escrita</span><strong>Antes de responder, escolhe 1–2 pontos para vigiar</strong></div><button type="button" onClick={()=>setDismissedWritingFocus(current=>({...current,[item.id]:true}))}>Ocultar</button></div>
             <p>Este lembrete vem do histórico de avaliações e revisões anteriores no mesmo domínio. Pontos que deixaram de ser atenção recorrente nas tentativas recentes deixam de aparecer aqui.</p>
