@@ -4,7 +4,7 @@
 // A app não dá nota a estas respostas (decisões de 2026-12-06 e 2026-12-14). Estas funções dizem a que
 // nível do exame corresponde o que o aluno escolheu e o que falta para o seguinte; os pontos só servem
 // para mostrar a tabela do exame: não se somam, não se guardam e não contam para nada.
-import {EXPOSITORY_ITEM_IDS,LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,PORTUGUESE_EXAM_GRIDS,TYPE_B_WEIGHT} from "../data/portugueseExamCriteria.js";
+import {EXPOSITORY_ITEM_IDS,LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,PORTUGUESE_EXAM_GRIDS,TYPE_B_ALONE,TYPE_B_WEIGHT} from "../data/portugueseExamCriteria.js";
 
 export const TOPIC_LEVELS=Object.freeze([
   {id:"met",label:"Explicado"},
@@ -58,7 +58,7 @@ const statusFor=(points,max)=>points>=max?"met":points>0?"partial":"not-yet";
 // Peso dos erros e pontos que restam na correção linguística.
 export function languageOutcome(points,{a,b}){
   const weight=a+TYPE_B_WEIGHT*b;
-  return {weight,points:LANGUAGE_SCALES[points].find(([limit])=>weight<=limit)?.[1]??0};
+  return {weight,points:a>0&&b>=(TYPE_B_ALONE[points]??Infinity)?0:LANGUAGE_SCALES[points].find(([limit])=>weight<=limit)?.[1]??0};
 }
 // Números que o aluno pode escolher: até ao primeiro que já vale zero («4 ou mais»).
 export function errorChoices(points,type){
@@ -147,4 +147,4 @@ export function examLengthRule(item,words){
   return {applies:true,off,zero,deduction:zero?0:Math.min(LENGTH_RULES.maxDeduction,off*LENGTH_RULES.pointsPerWord)};
 }
 
-export {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,TYPE_B_WEIGHT};
+export {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,TYPE_B_ALONE,TYPE_B_WEIGHT};

@@ -1,6 +1,6 @@
 "use client";
 import {useId,useState} from "react";
-import {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,LINKING_LEVELS,TOPIC_LEVELS,errorChoices,examLengthRule,gridEntry,gridOutcome,portugueseExamGrid} from "../lib/portugueseExamGrid";
+import {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,LINKING_LEVELS,TOPIC_LEVELS,TYPE_B_ALONE,errorChoices,examLengthRule,gridEntry,gridOutcome,portugueseExamGrid} from "../lib/portugueseExamGrid";
 import {portugueseWordCount} from "../lib/portugueseWordLimit";
 
 const plural=(value,one,many)=>`${value} ${value===1?one:many}`;
@@ -86,5 +86,5 @@ function scaleRows(max){
   return LANGUAGE_SCALES[max].map(([limit,value],index,rows)=>{
     const from=index?rows[index-1][0]+1:0;
     return {points:value,text:index?(from===limit?String(limit):`${from} a ${limit}`)+".":`até ${limit}.`};
-  }).concat({points:0,text:`mais de ${LANGUAGE_SCALES[max].at(-1)[0]}.`});
+  }).concat({points:0,text:`mais de ${LANGUAGE_SCALES[max].at(-1)[0]}${TYPE_B_ALONE[max]?`, ou ${plural(TYPE_B_ALONE[max],"erro","erros")} do tipo B com algum do tipo A`:""}.`});
 }

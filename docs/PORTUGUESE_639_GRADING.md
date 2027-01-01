@@ -34,13 +34,13 @@ Outras formas válidas de dizer o mesmo contam. Em dúvida entre dois níveis, v
 - **Tipo B:** sintaxe e palavras usadas com um sentido que não têm.
 - O mesmo erro na mesma palavra conta uma vez.
 
-O aluno conta os erros. A tabela do exame cruza os dois tipos; a app usa uma conta que dá o mesmo resultado: erros A + 2 × erros B.
+O aluno conta os erros. A tabela do exame cruza os dois tipos; a app usa uma conta que dá o mesmo resultado (erros A + 2 × erros B), com duas exceções.
 
 | Cotação | Pontos que restam, conforme essa soma |
 |---|---|
 | 3 | até 1 → 3; 2 → 2; 3 → 1; mais → 0 |
-| 2 | até 1 → 2; 2 ou 3 → 1; mais → 0 |
-| 14 | até 2 → 14; até 5 → 11; até 8 → 8; até 11 → 5; até 14 → 2; mais → 0 |
+| 2 | até 1 → 2; 2 ou 3 → 1; mais → 0. **Exceção:** 1 erro B com algum erro A → 0 |
+| 14 | até 2 → 14; até 5 → 11; até 8 → 8; até 11 → 5; até 14 → 2; mais → 0. **Exceção:** 6 erros B com algum erro A → 0 |
 
 ## Texto longo
 
@@ -67,7 +67,7 @@ O aluno conta os erros. A tabela do exame cruza os dois tipos; a app usa uma con
 - **Apoio no texto.** Se o enunciado manda apoiar a resposta em elementos do texto, um tópico sem esse apoio tem falhas.
 - **Textos curtos de Escrita.** Não há este formato no exame. Usam a grelha do item 7, a mais próxima.
 - **Exposição no Grupo III.** Em 2026 saíram a apreciação crítica (1.ª fase) e o texto de opinião (2.ª fase e época especial). Quatro textos longos do banco pedem uma exposição: os níveis do género seguem a mesma lógica, com aspetos em vez de argumentos.
-- **Duas células por confirmar.** O texto extraído dos PDF não deixa ver com certeza dois valores das tabelas: 1 erro B com 1 erro A, na cotação de 2 pontos, e 6 erros B com 1 ou 2 erros A, na de 14. A app segue a mesma conta, que dá 1 e 2 pontos; a outra leitura possível é zero.
+- **As duas exceções da correção linguística.** Vistas na página, e não só no texto extraído do PDF: nas tabelas da época especial de 2026 (páginas 12 e 15), essas células estão fora da tabela, e fora da tabela o parâmetro vale zero.
 
 ## Limites
 

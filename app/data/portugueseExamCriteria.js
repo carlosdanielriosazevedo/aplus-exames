@@ -11,6 +11,9 @@ export const LANGUAGE_SCALES=Object.freeze({
   2:[[1,2],[3,1]],
   14:[[2,14],[5,11],[8,8],[11,5],[14,2]]
 });
+// Duas exceções a essa conta (vistas nas tabelas da prova, na época especial de 2026): a partir de 1 erro do
+// tipo B, na cotação de 2 pontos, e de 6, na de 14, um só erro do tipo A dá zero.
+export const TYPE_B_ALONE=Object.freeze({2:1,14:6});
 
 export const LANGUAGE_ERRORS=Object.freeze([
   {id:"a",label:"Erros do tipo A",text:"Pontuação claramente errada, ortografia e acentos, maiúsculas, palavras mal divididas no fim da linha, formas mal flexionadas, citações e títulos mal assinalados.",example:"«O Rui, saiu» (vírgula entre o sujeito e o verbo); «à muito tempo», em vez de «há»."},

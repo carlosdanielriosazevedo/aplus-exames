@@ -50,10 +50,16 @@ describe("grelha da prova 639",()=>{
   // [erros A, erros B, pontos], nas três cotações.
   it.each([
     [3,[[0,0,3],[1,0,3],[2,0,2],[3,0,1],[4,0,0],[0,1,2],[1,1,1],[2,1,0],[0,2,0]]],
-    [2,[[0,0,2],[1,0,2],[2,0,1],[3,0,1],[4,0,0],[0,1,1],[2,1,0]]],
-    [14,[[2,0,14],[3,0,11],[8,0,8],[9,0,5],[14,0,2],[15,0,0],[0,1,14],[1,1,11],[6,1,8],[1,2,11],[2,2,8],[2,3,8],[5,3,5],[0,4,8],[1,4,5],[1,5,5],[4,5,2],[5,5,0],[0,7,2],[0,8,0]]]
+    [2,[[0,0,2],[1,0,2],[2,0,1],[3,0,1],[4,0,0],[0,1,1],[1,1,0],[2,1,0]]],
+    [14,[[2,0,14],[3,0,11],[8,0,8],[9,0,5],[14,0,2],[15,0,0],[0,1,14],[1,1,11],[6,1,8],[1,2,11],[2,2,8],[2,3,8],[5,3,5],[0,4,8],[1,4,5],[1,5,5],[4,5,2],[5,5,0],[0,6,2],[1,6,0],[2,6,0],[0,7,2],[0,8,0]]]
   ])("correção linguística de %s pontos",(max,cases)=>{
     for(const [a,b,points] of cases)expect(languageOutcome(max,{a,b}).points,`${a} A, ${b} B`).toBe(points);
+  });
+  it("para cada número de erros do tipo B, quantos do tipo A ainda deixam pontos",()=>{
+    const most=(max,b)=>Array.from({length:20},(_,a)=>a).filter(a=>languageOutcome(max,{a,b}).points>0).at(-1)??null;
+    expect([0,1,2].map(b=>most(3,b))).toEqual([3,1,null]);
+    expect([0,1,2].map(b=>most(2,b))).toEqual([3,0,null]);
+    expect([0,1,2,3,4,5,6,7,8].map(b=>most(14,b))).toEqual([14,12,10,8,6,4,0,0,null]);
   });
   it("as escolhas de erros vão até ao primeiro número que já vale zero",()=>{
     expect(errorChoices(3,"a")).toEqual([0,1,2,3,4]);
