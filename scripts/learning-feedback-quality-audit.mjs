@@ -63,22 +63,19 @@ assert.ok((mathSlip.errorDiagnosis?.whatWasCorrect||[]).length>=1);
 assert.ok(mathSlip.errorDiagnosis?.whereItFailed);
 assert.match(mathSlip.errorDiagnosis?.nextAction||"",/Mantém/i);
 
-// Os exames de Português deixaram de ter correção automática nas respostas abertas
-// (decisão do product owner, 2026-12-06): não há diagnóstico automático a mostrar.
+// As respostas abertas de Português deixaram de ter correção automática (decisão do product
+// owner, 2026-12-06): não há diagnóstico automático a mostrar. Desde 2027-01-01, o aluno corrige-as
+// com a grelha da prova 639, nas missões e nos exames.
 // O mesmo vale para as explicações escritas de FQ A desde 2026-12-14: sem nota, logo sem
-// diagnóstico automático. Os ecrãs de FQ A não podem voltar a mostrá-lo.
-const uiFiles=[
-  "app/components/PortugueseSubject.js"
-];
+// diagnóstico automático. Estes ecrãs não podem voltar a mostrá-lo.
+for(const file of ["app/components/PortugueseSubject.js","app/components/PortuguesePassageMiniExam.js"]){
+  const source=fs.readFileSync(file,"utf8");
+  assert.ok(!source.includes("errorDiagnosis"),file+": Portuguese open answers must not show an automatic diagnosis");
+  assert.ok(source.includes("<PortugueseExamGrid"),file+": Portuguese open answers must show the exam grid");
+}
 for(const file of ["app/components/PhysicsChemistrySubject.js","app/components/PhysicsChemistryMiniExam.js","app/components/PhysicsChemistryExam.js"]){
   const source=fs.readFileSync(file,"utf8");
   assert.ok(!source.includes("errorDiagnosis"),file+": FQ A written answers must not show an automatic diagnosis");
   assert.ok(source.includes("PhysicsChemistryWrittenReview"),file+": FQ A written answers must show the grid");
-}
-for(const file of uiFiles){
-  const source=fs.readFileSync(file,"utf8");
-  assert.ok(source.includes("errorDiagnosis"),file+": diagnosis is not rendered");
-  assert.ok(source.includes("diagnosticCard"),file+": focused feedback is not rendered");
-  assert.ok(!source.includes("&&feedbackSummary.errorDiagnosis"),file+": stale undefined feedbackSummary reference remains");
 }
 console.log("✓ learning feedback: preserve-correct-work, focused gap, contradiction and Math first-error diagnosis validated");

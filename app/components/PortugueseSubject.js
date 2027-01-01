@@ -14,8 +14,7 @@ import {PORTUGUESE_COMPETENCIES} from "../data/portugueseFoundation";
 import {PORTUGUESE_ITEMS,portugueseItemById} from "../data/portugueseContent";
 import {withoutSuspendedItems} from "../lib/contentSuspensions";
 import {portugueseLiteraryWorkById,portugueseLiteraryWorksForYear} from "../data/portugueseLiteraryWorks";
-import {PORTUGUESE_RUBRIC_EVIDENCE,assessPortugueseRubricObservation,buildAdaptivePortugueseMission,buildPortugueseDiagnostic,PORTUGUESE_SELF_ASSESSMENT_MODE,gradePortugueseResponse,gradePortugueseStudentResponse,portugueseCoverage,portugueseRubricGuidance,restorePortugueseRubricEvidence,portugueseRevisionCompare,portugueseRevisionEvidenceCompare,rubricObservationEvidenceSnapshot} from "../lib/portugueseEngine";
-import {portugueseObservationGuidance} from "../lib/portugueseObservationGuidance";
+import {assessPortugueseGridCheck,buildAdaptivePortugueseMission,buildPortugueseDiagnostic,gradePortugueseResponse,gradePortugueseStudentResponse,gridAssessmentFromResult,portugueseCoverage,restorePortugueseRubricEvidence} from "../lib/portugueseEngine";
 import {portugueseWordLimitFeedback} from "../lib/portugueseWordLimit";
 import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordSubjectSession,resetSubjectProgress,subjectProgressFor,quarantineUnrecoverableSubjectSession,restoredSubjectAnswer,todaysMissionAssignment,assignDailyMission} from "../lib/subjectProgress";
 import {clearPortugueseMiniExamDraft} from "../lib/portugueseMiniExamDraft";
@@ -27,7 +26,7 @@ import {portugueseTaxonomyForYear} from "../data/portugueseTaxonomy";
 import {portugueseMiniExamMeta,portugueseMiniExamsForYear} from "../data/portuguesePassagePrototype";
 import {PORTUGUESE_FULL_EXAM_MODELS,isPortugueseFullExamId,portugueseFullExamModel} from "../lib/portugueseFullExams";
 import {isFriendsBeta} from "../lib/friendsBeta";
-import ScoreLossExplanation from "./ScoreLossExplanation";
+import PortugueseExamGrid from "./PortugueseExamGrid";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./RequiredFields";
@@ -136,7 +135,6 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const [feedback,setFeedback]=useState(null);
   // Depois de Responder: descer até ao início da correção se estiver fora do ecrã.
   useRevealFeedback(!!feedback);
-  const [editingCriterionId,setEditingCriterionId]=useState(null);
   const [results,setResults]=useState([]);
   const [missionFocus,setMissionFocus]=useState(null);
   const missionEvidenceFocus=missionFocus?.targetEvidenceObservations||[];
@@ -188,7 +186,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     if(progress.lastPosition){resume();return}
     const sessionId=createSubjectSessionId("portuguese",kind);
     setSession({sessionId,kind,label,domain,items,current:0});
-    setAnswer(null);setFeedback(null);setEditingCriterionId(null);setResults([]);
+    setAnswer(null);setFeedback(null);setResults([]);
     setS(prev=>beginSubjectSession(clearPortugueseMiniExamDraft(prev),{subjectId:"portuguese",sessionId,kind,label,domain,items}));
   }
 
@@ -265,7 +263,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     setSession({sessionId:saved.sessionId,kind:saved.kind,label:saved.label,domain:saved.domain,items,current});
     setResults(saved.results||[]);
     const restored=saved.currentResult?.final?saved.currentResult:restorePortugueseRubricEvidence(items[current],saved.currentResult);
-    setAnswer(restoredSubjectAnswer(saved,items[current])??restored?.responseText??null);setFeedback(restored);setEditingCriterionId(null);
+    setAnswer(restoredSubjectAnswer(saved,items[current])??restored?.responseText??null);setFeedback(restored);
   }
 
   useEffect(()=>{
@@ -281,7 +279,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     if(progress.lastPosition||miniExamDraft){window.alert("Há uma avaliação em curso. Continua e conclui a sessão antes de repor o progresso.");return}
     if(!window.confirm("Repor apenas o progresso de Português? O progresso de Matemática A não será alterado."))return;
     setS(prev=>clearPortugueseMiniExamDraft(resetSubjectProgress(prev,"portuguese")));
-    setSession(null);setResults([]);setAnswer(null);setFeedback(null);setEditingCriterionId(null);setMissionFocus(null);
+    setSession(null);setResults([]);setAnswer(null);setFeedback(null);setMissionFocus(null);
   }
 
   if(!session&&view==="diagnostic")return <Shell>
@@ -470,7 +468,6 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   // (um recurso expressivo, uma função sintática) só precisam de texto.
   const answered=isChoice?Number.isInteger(answer):textAnswerGiven(item,answer);
   const minimumHint=!isChoice&&!isShort&&!feedback?writtenAnswerMinimumHint(answer):null;
-  const rubricGuidance=feedback&&!feedback.final&&feedback.rubricCompleted?portugueseRubricGuidance(feedback):null;
   const wordLimitFeedback=!isChoice&&!isShort?portugueseWordLimitFeedback(item,answer):null;
 
   function submit(){
@@ -484,9 +481,9 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     setS(prev=>advanceSubjectSession(prev,"portuguese",{sessionId:session.sessionId,current:session.current,results,currentResult:nextFeedback,currentAnswer:answer}));
   }
 
-  function recordRubricEvidence(criterionId,observationId,evidence){
-    const nextFeedback=assessPortugueseRubricObservation(feedback,criterionId,observationId,evidence);
-    setFeedback(nextFeedback);setEditingCriterionId(null);
+  function recordGridCheck(check,entry){
+    const nextFeedback=assessPortugueseGridCheck(feedback,check,entry);
+    setFeedback(nextFeedback);
     setS(prev=>advanceSubjectSession(prev,"portuguese",{sessionId:session.sessionId,current:session.current,results,currentResult:nextFeedback,currentAnswer:nextFeedback.responseText}));
   }
 
@@ -501,12 +498,12 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
       return;
     }
     setS(prev=>advanceSubjectSession(prev,"portuguese",{sessionId:session.sessionId,current:session.current+1,results:nextResults,currentAnswer:null}));
-    setResults(nextResults);setSession(current=>({...current,current:current.current+1}));setAnswer(null);setFeedback(null);setEditingCriterionId(null);
+    setResults(nextResults);setSession(current=>({...current,current:current.current+1}));setAnswer(null);setFeedback(null);
   }
 
   function pauseSession(){
     setS(prev=>advanceSubjectSession(prev,"portuguese",{sessionId:session.sessionId,current:session.current,results,currentResult:feedback,currentAnswer:answer}));
-    setSession(null);setEditingCriterionId(null);go("home");
+    setSession(null);go("home");
   }
 
   return <Shell className="studySessionShell"><StudySessionHeader progress={((session.current+1)/session.items.length)*100} label={`${session.current+1}/${session.items.length}`} onExit={pauseSession} exitLabel="Guardar e sair"/><div className="sessionContext"><small>{session.label}</small><b>{PORTUGUESE_DOMAIN_LABELS[item.domain]} · {item.year}</b></div>
@@ -514,22 +511,17 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     <article className="portugueseQuestion"><div className="portugueseStimulus">{item.stimulus}</div><h2>{item.prompt}</h2>
       {isChoice?<div className="portugueseOptions">{item.options.map((option,index)=><button type="button" disabled={!!feedback} key={option} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>
       :isShort?<input className="portugueseShortAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>
-      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}</div>{minimumHint&&<small className="writtenMinimumHint">{minimumHint}</small>}</>}
+      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}<small>{wordLimitFeedback.exam}</small></div>{minimumHint&&<small className="writtenMinimumHint">{minimumHint}</small>}</>}
     </article>
-    {feedback&&<div data-feedback-start className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.gradingMode===PORTUGUESE_SELF_ASSESSMENT_MODE?(feedback.rubricCompleted?"Autoavaliação concluída":"Compara a tua resposta com a grelha"):feedback.rubricCompleted?"Avaliação automática provisória":"A app está a avaliar a tua resposta"}</b>
+    {feedback&&<div data-feedback-start className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.rubricCompleted?"Autoavaliação concluída":"Corrige a tua resposta como no exame"}</b>
       {feedback.final&&<><span className="portugueseCorrectAnswer"><b>Resposta certa: {isChoice?`${String.fromCharCode(65+item.answerIndex)} — ${item.options[item.answerIndex]}`:isShort?(item.acceptedAnswers?.[0]||""):item.referenceAnswer||""}</b></span><span className="portugueseAnswerExplanation">{item.explanation}</span></>}
-      {!feedback.final&&(!feedback.rubricCompleted||editingCriterionId)&&(()=>{const observations=feedback.criteria.flatMap(criterion=>criterion.observations.map(observation=>({criterion,observation})));const selected=observations.find(row=>row.observation.id===editingCriterionId)||observations.find(row=>row.observation.status==="pending");if(!selected)return null;const {criterion,observation}=selected;const index=observations.indexOf(selected);return <div className="guidedRubric"><div className="guidedRubricProgress"><span>Verificação {index+1} de {observations.length}</span><span>{criterion.label} · {criterion.points} pt na grelha</span></div><p>{observation.label}</p><span className="guidedRubricPrompt">Na tua resposta, que evidência encontras desta observação?</span>{(()=>{const guidance=portugueseObservationGuidance(item,criterion,observation);return <div className="rubricEvidenceGuide"><div><b>Conta como evidência</b><span>{guidance.counts}</span></div><div><b>Não chega</b><span>{guidance.notEnough}</span></div></div>})()}<div className="guidedRubricChoices">{PORTUGUESE_RUBRIC_EVIDENCE.map(option=><button type="button" className={observation.status===option.id?"selected":""} key={option.id} onClick={()=>recordRubricEvidence(criterion.id,observation.id,option.id)}><b>{option.label}</b><small>{option.description}</small></button>)}</div></div>})()}
-      {!feedback.final&&feedback.rubricCompleted&&!editingCriterionId&&<><span>{feedback.gradingMode===PORTUGUESE_SELF_ASSESSMENT_MODE?"Esta é a tua autoavaliação: a app não dá nota às respostas abertas. A resposta submetida fica fechada; compara-a com a resposta de referência e leva os pontos em falta para a próxima resposta.":"A app analisou automaticamente a tua resposta por observação. A resposta submetida fica fechada; usa esta correção para aprender e responder melhor numa próxima questão."}</span>{Number.isFinite(feedback.provisionalPoints)&&<><div className="autoAssessmentScore"><b>{String(feedback.provisionalPoints).replace(".",",")} / {feedback.maxPoints} pontos</b><small>estimativa provisória · confiança {feedback.autoAssessmentConfidence??"—"}%</small></div><ScoreLossExplanation result={feedback}/></>}
-      {feedback.feedbackSummary&&<div className="automaticFeedbackPanel">
-        {feedback.feedbackSummary.strengths.length>0&&<section className="automaticFeedbackGood"><b>O que fizeste bem</b>{feedback.feedbackSummary.strengths.map(row=><div key={row.id}><strong>✓ {row.label}</strong>{row.evidence&&<blockquote>“{row.evidence}”</blockquote>}<span>{row.message}</span></div>)}</section>}
-        {feedback.feedbackSummary.gaps.length>0&&<section className="automaticFeedbackImprove"><b>O que falta melhorar</b>{feedback.feedbackSummary.gaps.map(row=><div key={row.id}><strong>{row.message}</strong><span>{row.label}</span>{row.evidence&&<blockquote>Na tua resposta: “{row.evidence}”</blockquote>}</div>)}</section>}
-        {feedback.feedbackSummary.errorDiagnosis&&feedback.feedbackSummary.errorDiagnosis.code!=="correct_or_near_correct"&&<p className="automaticFeedbackNext"><b>{feedback.feedbackSummary.errorDiagnosis.label}:</b> {feedback.feedbackSummary.errorDiagnosis.message}</p>}
-        {feedback.feedbackSummary.diagnosticCard?.preserveCorrectWork&&<p className="automaticFeedbackNext"><b>Mantém:</b> {feedback.feedbackSummary.diagnosticCard.whatYouKnow}</p>}
-        <p className="automaticFeedbackNext"><b>Para subir este resultado:</b> {feedback.feedbackSummary.nextAction}</p>
-      </div>}<ul className="rubricEvidenceSummary">{feedback.criteria.map(criterion=>{const option=PORTUGUESE_RUBRIC_EVIDENCE.find(row=>row.id===criterion.status);return <li key={criterion.id}><span>{criterion.label}</span><b>{option?.label||"Pendente"}</b><ul className="rubricObservationSummary">{criterion.observations.map(observation=>{const observationOption=PORTUGUESE_RUBRIC_EVIDENCE.find(row=>row.id===observation.status);return <li key={observation.id}><span>{observation.label}</span><b>{observationOption?.label||"Pendente"}</b></li>})}</ul></li>})}</ul><div className="rubricGuidance"><b>Próximo passo</b><p>{rubricGuidance.nextAction}</p><small>A resposta atual não pode ser alterada depois de veres a correção.</small>{rubricGuidance.reviewObservations.length>0&&<ul className="rubricGuidanceTargets">{rubricGuidance.reviewObservations.map(observation=><li key={`${observation.criterionId}:${observation.id}`}><span><b>{observation.action.title}</b><small>{observation.label}</small><em>{observation.action.action}</em><i>{observation.action.hint}</i></span></li>)}</ul>}<div><span><strong>{rubricGuidance.observed.length}</strong> critérios sólidos</span><span><strong>{rubricGuidance.needsReview.length}</strong> a rever</span><span><strong>{rubricGuidance.uncertain.length}</strong> dúvidas</span></div></div>{feedback.revisionHistory?.length>0&&<details><summary>Ver histórico de revisões</summary><div className="rubricRevisionHistory">{feedback.revisionHistory.map((row,index)=>{const next=feedback.revisionHistory[index+1]?.responseText??feedback.responseText;const delta=portugueseRevisionCompare(row.responseText,next);const evidenceRows=Array.isArray(row.rubricObservationEvidence)?row.rubricObservationEvidence:[];const nextEvidence=feedback.revisionHistory[index+1]?.rubricObservationEvidence??rubricObservationEvidenceSnapshot(feedback);const evidenceEvolution=portugueseRevisionEvidenceCompare(evidenceRows,{criteria:nextEvidence.map(evidence=>({id:evidence.criterionId,observations:[{id:evidence.observationId,status:evidence.evidence,evidence:evidence.studentEvidence||[]}]}))});return <div key={row.revision}><b>{row.revision===0?"Resposta inicial":`Revisão ${row.revision}`}</b><p>{row.responseText}</p>{delta.changed&&<small>Evolução para a versão seguinte: {delta.afterWords} palavras · {delta.addedWords} palavras novas · {delta.removedWords} removidas.</small>}{evidenceRows.length>0&&<div className="rubricRevisionEvidence"><span>Evidência desta versão</span><ul>{evidenceRows.map(evidence=>{const criterion=feedback.criteria.find(row=>row.id===evidence.criterionId);const observation=criterion?.observations?.find(row=>row.id===evidence.observationId);const option=PORTUGUESE_RUBRIC_EVIDENCE.find(row=>row.id===evidence.evidence);return <li key={`${evidence.criterionId}:${evidence.observationId}`}><b>{observation?.label||evidence.observationId}</b><span>{criterion?.label||evidence.criterionId} · {option?.label||"Pendente"}</span></li>})}</ul>{evidenceEvolution.some(evidence=>evidence.direction!=="same")&&<div className="rubricRevisionTransitions"><span>Evolução por critério</span><ul>{evidenceEvolution.filter(evidence=>evidence.direction!=="same").map(evidence=><li key={`${evidence.criterionId}:${evidence.observationId}`}><b>{evidence.beforeLabel} → {evidence.afterLabel}</b><span>{feedback.criteria.find(criterion=>criterion.id===evidence.criterionId)?.observations?.find(observation=>observation.id===evidence.observationId)?.label||evidence.observationId}</span></li>)}</ul></div>}</div>}</div>})}</div></details>}{item.referenceAnswer&&<details><summary>Comparar com uma resposta de referência</summary><p>{item.referenceAnswer}</p></details>}</>}
+      {!feedback.final&&<>
+        {item.referenceAnswer&&<details className="focusDisclosure" open><summary>Resposta de referência</summary><p>{item.referenceAnswer}</p></details>}
+        <PortugueseExamGrid key={item.id} item={item} response={feedback.responseText} assessment={gridAssessmentFromResult(feedback)} onAssess={recordGridCheck}/>
+      </>}
     </div>}
     {feedback&&<ContentReportButton item={item} s={s} setS={setS} subjectId="portuguese" compact/>}
-    <div className="questionActionBar">{!feedback?<button className="primary" disabled={!answered} onClick={submit}>Responder</button>:<button className="primary" disabled={!feedback.final&&!feedback.rubricCompleted} onClick={next}>{!feedback.final&&!feedback.rubricCompleted?"Avalia todas as observações":session.current===session.items.length-1?"Ver resultado":"Próxima pergunta"}</button>}</div>
+    <div className="questionActionBar">{!feedback?<button className="primary" disabled={!answered} onClick={submit}>Responder</button>:<button className="primary" disabled={!feedback.final&&!feedback.rubricCompleted} onClick={next}>{!feedback.final&&!feedback.rubricCompleted?"Avalia todos os critérios":session.current===session.items.length-1?"Ver resultado":"Próxima pergunta"}</button>}</div>
     <button className="pauseLink" onClick={pauseSession}>Guardar e continuar depois</button>
   </Shell>;
 }

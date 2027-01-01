@@ -7,6 +7,7 @@ const studyModeHub=readFileSync(new URL("../app/components/StudyModeHub.js",impo
 const learnPanel=readFileSync(new URL("../app/components/PortugueseLearnPanel.js",import.meta.url),"utf8");
 const taxonomy=readFileSync(new URL("../app/data/portugueseTaxonomy.js",import.meta.url),"utf8");
 const component=readFileSync(new URL("../app/components/PortuguesePassageMiniExam.js",import.meta.url),"utf8");
+const grid=readFileSync(new URL("../app/components/PortugueseExamGrid.js",import.meta.url),"utf8");
 const route=readFileSync(new URL("../app/components/PortuguesePassageMiniExamRoute.js",import.meta.url),"utf8");
 const css=readFileSync(new URL("../app/portugues-mini-exame/passage-mini-exam.css",import.meta.url),"utf8");
 const globalCss=readFileSync(new URL("../app/globals.css",import.meta.url),"utf8");
@@ -68,12 +69,11 @@ assert.doesNotMatch(component,/Voltar às respostas/u,"um exame já terminado n�
 assert.match(route,/recordSubjectSession/u,"a conclusão deve ficar no progresso canónico da disciplina");
 assert.match(component,/As respostas abertas não têm nota automática/u,"a execução deve explicar que as respostas abertas não têm nota automática");
 assert.match(component,/const \[selfAssessment,setSelfAssessment\]=useState\(\(\)=>studentAssessmentOnly\(initialDraft\?\.selfAssessment\)\)/u,"a revisão deve recuperar e guardar a autoavaliação por critério na tentativa");
-assert.match(component,/PORTUGUESE_SELF_ASSESSMENT_LEVELS/u,"a autoavaliação deve consumir estados explícitos da camada pedagógica");
-assert.match(component,/criterionFeedback/u,"a revisão deve produzir feedback pedagógico por critério");
-assert.match(component,/selfAssessmentSummary/u,"a revisão deve calcular o próximo passo sem produzir nota");
-assert.match(component,/onClick=\{\(\)=>updateCriterion\(row,criterion\.id/u,"o aluno deve escolher o nível de cada critério na revisão");
-assert.match(component,/row\.rubric\?\.criteria/u,"os critérios apresentados devem vir da grelha editorial do item");
-assert.match(component,/critérios avaliados/u,"a revisão deve tornar visível o progresso da autoavaliação");
+// Desde 2027-01-01, a grelha é a da prova 639 (app/lib/portugueseExamGrid.js), a mesma das missões.
+assert.match(component,/gridOutcome\(row,selfAssessment\[row\.id\]\)/u,"a revisão deve calcular o que falta avaliar sem produzir nota");
+assert.match(component,/onAssess=\{\(check,entry\)=>updateCriterion\(row,check\.id/u,"o aluno deve escolher o nível de cada critério na revisão");
+assert.match(grid,/portugueseExamGrid\(item\)/u,"os critérios apresentados devem vir da grelha do exame");
+assert.match(grid,/critérios avaliados/u,"a revisão deve tornar visível o progresso da autoavaliação");
 assert.match(component,/pendingOpenReviewRows/u,"Português deve distinguir respostas abertas concluídas das ainda por rever.");
 assert.match(component,/Ir para a próxima por rever/u,"Português deve ter o mesmo atalho de revisão usado em FQ A.");
 assert.match(component,/Revisão concluída/u,"cada resposta aberta deve mostrar quando a revisão por critérios terminou.");

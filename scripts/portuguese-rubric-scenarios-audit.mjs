@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {applyPortugueseRubricObservations} from "../app/data/portugueseRubrics.js";
+import {withPortugueseAnswerTopics} from "../app/data/portugueseAnswerTopics.js";
+import {gridEntry,portugueseExamChecks} from "../app/lib/portugueseExamGrid.js";
 import {advanceSubjectSession,beginSubjectSession,subjectProgressFor} from "../app/lib/subjectProgress.js";
 import {
-  assessPortugueseRubricObservation,gradePortugueseResponse,portugueseRubricGuidance,portugueseObservationAction,
+  assessPortugueseGridCheck,assessPortugueseRubricObservation,gradePortugueseResponse,gradePortugueseStudentResponse,portugueseRubricGuidance,portugueseObservationAction,
   restorePortugueseRubricEvidence,rubricObservationEvidenceSnapshot
 } from "../app/lib/portugueseEngine.js";
 
@@ -11,7 +13,7 @@ const directory=new URL("../content/vnext/portuguese/foundation/",import.meta.ur
 const sourceItems=readdirSync(directory)
   .filter(file=>/^portuguese-639-(pilot|wave\d+)\.json$/.test(file))
   .flatMap(file=>JSON.parse(readFileSync(new URL(file,directory),"utf8")).items);
-const items=applyPortugueseRubricObservations(sourceItems)
+const items=withPortugueseAnswerTopics(applyPortugueseRubricObservations(sourceItems))
   .filter(item=>["restricted-response","extended-writing"].includes(item.responseType));
 
 function assessScenario(item,evidenceFor){
@@ -52,20 +54,20 @@ for(const item of items){
   assert.ok(uncertain.criteria.every(criterion=>criterion.status==="unsure"),`${item.id}: dúvida não foi preservada`);
   assert.match(portugueseRubricGuidance(uncertain).nextAction,/referência/,`${item.id}: dúvida não remeteu para comparação`);
 
-  const lockedSnapshot={
-    rubricId:partial.rubricId,
-    responseText:partial.responseText,
-    rubricObservationEvidence:rubricObservationEvidenceSnapshot(partial)
-  };
-  const restored=restorePortugueseRubricEvidence(item,lockedSnapshot);
-  assert.equal(restored.responseText,partial.responseText,`${item.id}: a resposta submetida perdeu-se na retoma`);
-  assert.deepEqual(rubricObservationEvidenceSnapshot(restored),lockedSnapshot.rubricObservationEvidence,`${item.id}: a avaliação automática perdeu-se na retoma`);
-  assert.ok(rubricObservationEvidenceSnapshot(partial).some(row=>row.studentEvidence.length>0),`${item.id}: não foi preservada evidência do aluno`);
-  assert.equal(restored.points,null,`${item.id}: retomar uma avaliação provisória não pode criar classificação final`);
+  // A sessão guarda a grelha do exame, a que o aluno preenche (2027-01-01), com o nível e os erros escolhidos.
+  const choice={topic:{status:"partial"},linking:{status:"met"},level:{level:2},errors:{a:1,b:1}};
+  let assessed=gradePortugueseStudentResponse(item,item.referenceAnswer);
+  for(const check of portugueseExamChecks(item))assessed=assessPortugueseGridCheck(assessed,check,gridEntry(item,check,choice[check.kind]));
+  assert.equal(assessed.rubricCompleted,true,`${item.id}: a grelha do exame não ficou concluída`);
   let progressState=beginSubjectSession({}, {subjectId:"portuguese",kind:"mission",label:"Auditoria",items:[item]});
-  progressState=advanceSubjectSession(progressState,"portuguese",{current:0,results:[],currentResult:partial});
-  const persisted=subjectProgressFor(progressState,"portuguese").lastPosition.currentResult;
-  assert.equal(persisted.responseText,partial.responseText,`${item.id}: o progresso alterou a resposta depois de submetida`);
+  progressState=advanceSubjectSession(progressState,"portuguese",{current:0,results:[],currentResult:assessed});
+  const persisted=JSON.parse(JSON.stringify(subjectProgressFor(progressState,"portuguese").lastPosition.currentResult));
+  assert.equal(persisted.responseText,item.referenceAnswer,`${item.id}: o progresso alterou a resposta depois de submetida`);
+  const restored=restorePortugueseRubricEvidence(item,persisted);
+  assert.equal(restored.responseText,item.referenceAnswer,`${item.id}: a resposta submetida perdeu-se na retoma`);
+  assert.deepEqual(rubricObservationEvidenceSnapshot(restored),rubricObservationEvidenceSnapshot(assessed),`${item.id}: a autoavaliação perdeu-se na retoma`);
+  assert.ok(rubricObservationEvidenceSnapshot(restored).some(row=>row.studentEvidence.length>0),`${item.id}: não foi preservada evidência do aluno`);
+  assert.equal(restored.points,null,`${item.id}: retomar uma autoavaliação não pode criar classificação final`);
 }
 
 console.log(`✓ cenários adversariais de Português: ${items.length} grelhas · forte, parcial, ausente e incerto · resposta submetida fechada · persistência atómica`);

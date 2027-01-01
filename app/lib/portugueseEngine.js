@@ -3,6 +3,8 @@ import {PORTUGUESE_DOMAINS,PORTUGUESE_RELEASE_POLICY} from "../data/portugueseFo
 import {assessEvidence,aggregateCriterionAssessment,automaticRubricSummary,automaticFeedbackForCriteria} from "./automaticEvidenceGrader.js";
 import {portugueseObservationGuidance} from "./portugueseObservationGuidance.js";
 import {buildScoreExplainability} from "./scoreExplainability.js";
+import {writtenWordCount} from "./writtenAnswerMinimum.js";
+import {currentGridAssessment,portugueseExamChecks,portugueseExamGrid} from "./portugueseExamGrid.js";
 
 const WRITTEN_DOMAIN_IDS=PORTUGUESE_DOMAINS.filter(domain=>domain.writtenExam).map(domain=>domain.id);
 const RESPONSE_PRIORITY={"multiple-choice":0,"short-answer":1,"restricted-response":2,"extended-writing":3};
@@ -19,12 +21,11 @@ const RUBRIC_EVIDENCE_IDS=new Set(PORTUGUESE_RUBRIC_EVIDENCE.map(option=>option.
 // Decisão do product owner (2026-12-06): a correção automática das respostas abertas
 // de Português fica desligada. Medida contra respostas escritas para o efeito, errava
 // mesmo em respostas curtas: uma leitura forte e uma leitura errada tinham a mesma
-// nota (docs/content-quality/segunda-revisao-ia-triagem-modelo2.md). O aluno compara
-// a resposta com a grelha e assinala cada observação. A app não atribui pontos, não
-// gera feedback automático e não usa a correção automática como evidência.
+// nota (docs/content-quality/segunda-revisao-ia-triagem-modelo2.md). O aluno corrige a
+// resposta com a grelha da prova 639 (docs/PORTUGUESE_639_GRADING.md). A app não atribui
+// pontos, não gera feedback automático e não usa a correção automática como evidência.
 // gradePortugueseResponse continua disponível para auditorias e calibração. Voltar a
-// ligar esta opção não basta: a revisão dos exames (PortuguesePassageMiniExam) passou a
-// usar só a autoavaliação.
+// ligar esta opção não basta: as missões e a revisão dos exames só mostram a grelha.
 export const PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING=false;
 export const PORTUGUESE_SELF_ASSESSMENT_MODE="self-assessment-rubric";
 const AUTOMATIC_RUBRIC_MODE="automatic-rubric-provisional";
@@ -47,11 +48,19 @@ function withRubricCompletion(result,criteria){
   return {...result,criteria,rubricCompleted,status:rubricCompleted?"self-assessed-awaiting-review":"awaiting-rubric",finalScore:null};
 }
 
-function rubricIdFor(item){
-  const signature=(item.rubric?.criteria||[]).map(criterion=>`${criterion.id}:${criterion.points}:${criterion.label}:${(criterion.observations||[]).map(observation=>`${observation.id}=${observation.label}`).join(";")}`).join("|");
+function fingerprintOf(signature){
   let fingerprint=2166136261;
   for(let index=0;index<signature.length;index++)fingerprint=Math.imul(fingerprint^signature.charCodeAt(index),16777619);
-  return `${item.id}:rubric-v1:${(fingerprint>>>0).toString(36)}`;
+  return (fingerprint>>>0).toString(36);
+}
+function rubricIdFor(item){
+  const signature=(item.rubric?.criteria||[]).map(criterion=>`${criterion.id}:${criterion.points}:${criterion.label}:${(criterion.observations||[]).map(observation=>`${observation.id}=${observation.label}`).join(";")}`).join("|");
+  return `${item.id}:rubric-v1:${fingerprintOf(signature)}`;
+}
+// Versão da grelha do exame com que o aluno se corrige (app/lib/portugueseExamGrid.js).
+function examGridIdFor(item){
+  const signature=portugueseExamGrid(item).parameters.map(parameter=>`${parameter.id}:${parameter.points}:${parameter.checks.map(check=>`${check.id}=${check.label}`).join(";")}`).join("|");
+  return `${item.id}:exam-grid-v1:${fingerprintOf(signature)}`;
 }
 
 export function assessPortugueseRubricCriterion(result,criterionId,evidence){
@@ -62,7 +71,8 @@ export function assessPortugueseRubricCriterion(result,criterionId,evidence){
   return withRubricCompletion(result,criteria);
 }
 
-export function assessPortugueseRubricObservation(result,criterionId,observationId,evidence){
+// `value` é o que o aluno escolheu além do estado: o nível do exame ou o número de erros.
+export function assessPortugueseRubricObservation(result,criterionId,observationId,evidence,value=null){
   if(!result||result.final||result.status==="unanswered")return result;
   if(!RUBRIC_EVIDENCE_IDS.has(evidence))throw new Error(`Unsupported rubric evidence: ${evidence}`);
   const criterion=result.criteria?.find(row=>row.id===criterionId);
@@ -70,7 +80,7 @@ export function assessPortugueseRubricObservation(result,criterionId,observation
   if(!criterion.observations?.some(observation=>observation.id===observationId))throw new Error(`Unknown rubric observation: ${criterionId}/${observationId}`);
   const criteria=result.criteria.map(row=>{
     if(row.id!==criterionId)return row;
-    const observations=row.observations.map(observation=>observation.id===observationId?{...observation,status:evidence,studentEvidence:evidence==="observed"||evidence==="partial"?[String(result.responseText||"")].filter(Boolean):[]}:observation);
+    const observations=row.observations.map(observation=>observation.id===observationId?{...observation,status:evidence,...(value?{value}:{}),studentEvidence:evidence==="observed"||evidence==="partial"?[String(result.responseText||"")].filter(Boolean):[]}:observation);
     return {...row,observations,status:criterionStatus(observations)};
   });
   return withRubricCompletion(result,criteria);
@@ -83,13 +93,15 @@ export function rubricEvidenceSnapshot(result){
 
 export function rubricObservationEvidenceSnapshot(result){
   if(!result||result.final)return [];
-  return (result.criteria||[]).flatMap(criterion=>(criterion.observations||[]).map(observation=>({criterionId:criterion.id,observationId:observation.id,evidence:RUBRIC_EVIDENCE_IDS.has(observation.status)?observation.status:"pending",studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})));
+  return (result.criteria||[]).flatMap(criterion=>(criterion.observations||[]).map(observation=>({criterionId:criterion.id,observationId:observation.id,evidence:RUBRIC_EVIDENCE_IDS.has(observation.status)?observation.status:"pending",...(observation.value?{value:observation.value}:{}),studentEvidence:Array.isArray(observation.studentEvidence)?observation.studentEvidence.slice(0,3):Array.isArray(observation.evidence)?observation.evidence.slice(0,3):[]})));
 }
 
 export function restorePortugueseRubricEvidence(item,snapshot){
-  if(!snapshot||snapshot.rubricId!==rubricIdFor(item))return null;
-  const responseText=snapshot.responseText||"resposta submetida";
   const selfAssessed=!PORTUGUESE_OPEN_RESPONSE_AUTOMATIC_GRADING&&isPortugueseOpenResponse(item);
+  if(!snapshot)return null;
+  // A grelha mudou enquanto a sessão esteve em pausa: a resposta fica e a autoavaliação recomeça.
+  if(snapshot.rubricId!==(selfAssessed?examGridIdFor(item):rubricIdFor(item)))return selfAssessed&&snapshot.responseText?portugueseSelfAssessmentResult(item,snapshot.responseText):null;
+  const responseText=snapshot.responseText||"resposta submetida";
   let result=selfAssessed?portugueseSelfAssessmentResult(item,responseText):gradePortugueseResponse(item,responseText);
   if(!result.final){
     result={...result,
@@ -105,7 +117,7 @@ export function restorePortugueseRubricEvidence(item,snapshot){
     for(const row of snapshot.rubricObservationEvidence){
       const criterion=result.criteria.find(candidate=>candidate.id===row.criterionId);
       if(RUBRIC_EVIDENCE_IDS.has(row.evidence)&&criterion?.observations.some(observation=>observation.id===row.observationId)){
-        result=assessPortugueseRubricObservation(result,row.criterionId,row.observationId,row.evidence);
+        result=assessPortugueseRubricObservation(result,row.criterionId,row.observationId,row.evidence,row.value);
         if(Array.isArray(row.studentEvidence)) result={...result,criteria:result.criteria.map(candidate=>candidate.id===row.criterionId?{...candidate,observations:candidate.observations.map(observation=>observation.id===row.observationId?{...observation,studentEvidence:row.studentEvidence.slice(0,3)}:observation)}:candidate)};
       }
     }
@@ -240,10 +252,7 @@ export function shortAnswerCore(value){
   return text;
 }
 
-export function portugueseWordCount(value){
-  const normalized=String(value??"").trim();
-  return normalized?normalized.split(/\s+/u).filter(Boolean).length:0;
-}
+export const portugueseWordCount=writtenWordCount;
 
 export function gradePortugueseResponse(item,response){
   if(!item)throw new Error("Portuguese item is required.");
@@ -345,35 +354,37 @@ export function gradePortugueseResponse(item,response){
   throw new Error(`Unsupported Portuguese response type: ${item.responseType}`);
 }
 
-// Resposta aberta à espera da autoavaliação do aluno: a grelha do item, com todas as
-// observações por assinalar. Um critério sem observações recebe uma, com o seu texto.
+// Resposta aberta à espera da autoavaliação do aluno: a grelha do exame, com tudo por assinalar.
 export function portugueseSelfAssessmentResult(item,response){
   if(!item)throw new Error("Portuguese item is required.");
   const responseText=String(response??"");
   const words=portugueseWordCount(responseText);
   const min=item.wordLimit?.min??0;
   const max=item.wordLimit?.max??Number.POSITIVE_INFINITY;
-  const criteria=words>0?(item.rubric?.criteria||[]).map(criterion=>{
-    const source=(criterion.observations||[]).length?criterion.observations:[{id:criterion.id+"-auto",label:criterion.label}];
-    return {...criterion,status:"pending",observable:true,observations:source.map(observation=>({...observation,status:"pending",studentEvidence:[]}))};
-  }):[];
+  const criteria=words>0?portugueseExamGrid(item).parameters.map(({id,label,points,checks})=>({
+    id,label,points,status:"pending",observable:true,observations:checks.map(check=>({id:check.id,label:check.label,status:"pending",studentEvidence:[]}))
+  })):[];
   return {
     status:words>0?"awaiting-rubric":"unanswered",final:false,responseText,correct:null,points:null,provisionalPoints:null,finalScore:null,
-    maxPoints:item.maxPoints,gradingMode:PORTUGUESE_SELF_ASSESSMENT_MODE,rubricId:rubricIdFor(item),rubricCompleted:false,
+    maxPoints:item.maxPoints,gradingMode:PORTUGUESE_SELF_ASSESSMENT_MODE,rubricId:examGridIdFor(item),rubricCompleted:false,
     wordCount:words,wordLimit:{min,max,within:words>=min&&words<=max},criteria
   };
 }
 
-// Exames: o aluno escolhe um nível por critério (portugueseSelfAssessment.js). O resultado
-// não tem pontos; os níveis passam a evidência da grelha, como nas missões.
+// O que o aluno escolhe na grelha (portugueseExamGrid.js) passa a evidência, sem pontos: nas missões,
+// uma escolha de cada vez; nos exames, todas as da resposta.
 const RUBRIC_EVIDENCE_FOR_LEVEL={met:"observed",partial:"partial","not-yet":"not-observed"};
-export function portugueseCriterionLevelResult(item,response,levels={}){
+const LEVEL_FOR_RUBRIC_EVIDENCE=Object.fromEntries(Object.entries(RUBRIC_EVIDENCE_FOR_LEVEL).map(([level,evidence])=>[evidence,level]));
+export function assessPortugueseGridCheck(result,check,{status,value=null}){
+  return assessPortugueseRubricObservation(result,check.parameterId,check.id,RUBRIC_EVIDENCE_FOR_LEVEL[status],value);
+}
+export function gridAssessmentFromResult(result){
+  return Object.fromEntries((result?.criteria||[]).flatMap(criterion=>criterion.observations).filter(observation=>LEVEL_FOR_RUBRIC_EVIDENCE[observation.status]).map(observation=>[observation.id,{status:LEVEL_FOR_RUBRIC_EVIDENCE[observation.status],...(observation.value?{value:observation.value}:{})}]));
+}
+export function portugueseCriterionLevelResult(item,response,assessment={}){
   let result=portugueseSelfAssessmentResult(item,response);
   if(result.status==="unanswered")return result;
-  for(const criterion of result.criteria){
-    const evidence=RUBRIC_EVIDENCE_FOR_LEVEL[levels?.[criterion.id]?.status];
-    if(evidence)result=assessPortugueseRubricCriterion(result,criterion.id,evidence);
-  }
+  for(const [id,entry] of Object.entries(currentGridAssessment(item,assessment)))result=assessPortugueseGridCheck(result,portugueseExamChecks(item).find(check=>check.id===id),entry);
   return result;
 }
 
@@ -459,19 +470,20 @@ export function buildAdaptivePortugueseMission(items,{progress,domain=null,compe
   const priorities=portugueseCompetencePriorities(eligible,progress,{domain});
   const needById=new Map(priorities.map(row=>[row.competencyId,row.need]));
   const evidencePriorityIds=new Set(priorities.filter(row=>row.rubricNeed>0).slice(0,3).map(row=>row.competencyId));
+  // O foco usa o nome geral de cada ponto da grelha: o texto do tópico diria a resposta de uma pergunta
+  // que ainda vai aparecer.
+  const checksByItem=new Map(eligible.filter(isPortugueseOpenResponse).map(item=>[item.id,portugueseExamChecks(item)]));
   const targetEvidenceObservations=[];
   for(const item of eligible){
     if(!evidencePriorityIds.has(item.competencyId))continue;
-    for(const criterion of item.rubric?.criteria||[]){
-      for(const observation of criterion.observations||[]){
-        const stored=progress?.competence?.[item.competencyId]?.rubricEvidenceByObservation?.[observation.id];
-        if(["partial","not-observed","unsure"].includes(stored?.status)){
-          targetEvidenceObservations.push({competencyId:item.competencyId,criterionId:criterion.id,observationId:observation.id,label:observation.label,status:stored.status});
-        }
+    for(const check of checksByItem.get(item.id)||[]){
+      const stored=progress?.competence?.[item.competencyId]?.rubricEvidenceByObservation?.[check.id];
+      if(["partial","not-observed","unsure"].includes(stored?.status)){
+        targetEvidenceObservations.push({competencyId:item.competencyId,criterionId:check.parameterId,observationId:check.id,label:check.focus,status:stored.status});
       }
     }
   }
-  const uniqueEvidenceObservations=[...new Map(targetEvidenceObservations.map(row=>[row.competencyId+":"+row.observationId,row])).values()].slice(0,4);
+  const uniqueEvidenceObservations=targetEvidenceObservations.filter((row,index,rows)=>rows.findIndex(other=>other.label===row.label)===index).slice(0,4);
   const targetObservationIds=new Set(uniqueEvidenceObservations.map(row=>row.observationId));
   const sessionRows=[...(progress?.sessions||[]),...(progress?.missionHistory||[])];
   const exposure=new Map();
@@ -498,7 +510,7 @@ export function buildAdaptivePortugueseMission(items,{progress,domain=null,compe
     const pool=candidates.length?candidates:eligible.filter(item=>!selected.includes(item));
     pool.sort((a,b)=>{
       const score=item=>{
-        const observationMatch=(item.rubric?.criteria||[]).some(criterion=>(criterion.observations||[]).some(observation=>targetObservationIds.has(observation.id)));
+        const observationMatch=(checksByItem.get(item.id)||[]).some(check=>targetObservationIds.has(check.id));
         const matchBoost=observationMatch?1.15:0;
         const repeatPenalty=(exposure.get(item.id)||0)*1.4;
         const familyPenalty=item.templateId?(templateExposure.get(item.templateId)||0)*.18:0;

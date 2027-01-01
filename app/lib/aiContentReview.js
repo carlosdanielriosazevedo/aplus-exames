@@ -14,7 +14,9 @@ const REVIEWED_FIELDS=[
   // fazia parte da impressão digital; mudar a política passa a exigir nova revisão.
   "stepwisePolicy",
   // Exemplo completo de resposta mostrado na revisão (Português, Modelo 2).
-  "exampleAnswer"
+  "exampleAnswer",
+  // Os dois tópicos com que o aluno corrige a resposta aberta de Português.
+  "answerTopics"
 ];
 
 export function aiReviewFingerprint(item){

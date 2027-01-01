@@ -27,7 +27,7 @@ Todo o conteúdo de Português da APProva+ deve ser desenhado e revisto contra o
 1. Escolha múltipla e respostas objetivamente determináveis podem ter correção automática quando a equivalência é segura.
 2. Respostas restritas e produção escrita devem decompor a correção em critérios observáveis alinhados com a lógica dos critérios IAVE.
 3. A app pode assinalar evidência por critério e apoiar autoavaliação/revisão, mas não deve inventar uma classificação final automática quando a resposta exige juízo humano.
-4. Os critérios devem distinguir conteúdo/adequação ao pedido, organização/coerência, fundamentação quando aplicável e correção linguística conforme o tipo de item e o referencial IAVE.
+4. Os critérios devem distinguir conteúdo/adequação ao pedido, organização/coerência, fundamentação quando aplicável e correção linguística conforme o tipo de item e o referencial IAVE. A grelha em uso está em `docs/PORTUGUESE_639_GRADING.md`.
 5. Limites de extensão, regras de desvalorização e situações especiais só devem ser aplicados quando sustentados pelos critérios oficiais relevantes.
 6. Sempre que o IAVE atualizar critérios ou o referencial curricular mudar, a matriz de conteúdo/correção deve ser revista antes de promover novos itens a produção.
 

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {
-  PORTUGUESE_RUBRIC_EVIDENCE,assessPortugueseRubricCriterion,assessPortugueseRubricObservation,buildAdaptivePortugueseMission,buildPortugueseDiagnostic,gradePortugueseResponse,normalizePortugueseAnswer,
+  PORTUGUESE_RUBRIC_EVIDENCE,assessPortugueseGridCheck,assessPortugueseRubricCriterion,assessPortugueseRubricObservation,buildAdaptivePortugueseMission,buildPortugueseDiagnostic,gradePortugueseResponse,gradePortugueseStudentResponse,normalizePortugueseAnswer,
   portugueseCompetencePriorities,portugueseCoverage,portugueseMissionPool,portugueseRubricGuidance,portugueseStructuralChallenge,portugueseWordCount,restorePortugueseRubricEvidence,rubricEvidenceSnapshot,rubricObservationEvidenceSnapshot
 } from "../app/lib/portugueseEngine.js";
 import {applyPortugueseRubricObservations} from "../app/data/portugueseRubrics.js";
+import {withPortugueseAnswerTopics} from "../app/data/portugueseAnswerTopics.js";
+import {gridEntry,portugueseExamChecks} from "../app/lib/portugueseExamGrid.js";
 
 const contentDir=new URL("../content/vnext/portuguese/foundation/",import.meta.url);
 const packFiles=readdirSync(contentDir)
@@ -17,7 +19,7 @@ const packFiles=readdirSync(contentDir)
 const packs=packFiles.map(name=>JSON.parse(readFileSync(new URL(name,contentDir),"utf8")));
 const rawItems=packs.flatMap(pack=>pack.items);
 const expectedTotal=[...packs].reverse().find(pack=>Number.isInteger(pack.bankSizeAfterWave))?.bankSizeAfterWave||rawItems.length;
-const items=applyPortugueseRubricObservations(rawItems);
+const items=withPortugueseAnswerTopics(applyPortugueseRubricObservations(rawItems));
 const byId=id=>items.find(item=>item.id===id);
 
 assert.equal(items.length,expectedTotal,"o motor deve receber o banco completo declarado pela vaga mais recente");
@@ -51,10 +53,15 @@ assert.equal(guided.status,"self-assessed-awaiting-review");
 assert.equal(guided.rubricCompleted,true);
 assert.equal(guided.final,false);
 assert.equal(guided.points,null,"a autoavaliação nunca pode produzir uma classificação final");
-const restored=restorePortugueseRubricEvidence(items.find(item=>item.id==="PT639-FND-005"),{rubricId:guided.rubricId,rubricEvidence:rubricEvidenceSnapshot(guided),rubricObservationEvidence:rubricObservationEvidenceSnapshot(guided)});
-assert.deepEqual(rubricObservationEvidenceSnapshot(restored),rubricObservationEvidenceSnapshot(guided),"a evidência por observação deve sobreviver à retoma");
-const legacy=restorePortugueseRubricEvidence(items.find(item=>item.id==="PT639-FND-005"),{rubricId:guided.rubricId,rubricEvidence:rubricEvidenceSnapshot(guided)});
-assert.deepEqual(rubricEvidenceSnapshot(legacy),rubricEvidenceSnapshot(guided),"sessões antigas com evidência apenas por critério devem continuar recuperáveis");
+// A retoma usa a grelha do exame, a que o aluno preenche (2027-01-01).
+let assessed=gradePortugueseStudentResponse(byId("PT639-FND-005"),"A fotografia guarda uma memória e confronta a identidade atual com uma identidade passada.");
+for(const check of portugueseExamChecks(byId("PT639-FND-005")))assessed=assessPortugueseGridCheck(assessed,check,gridEntry(byId("PT639-FND-005"),check,check.kind==="errors"?{a:2,b:0}:{status:"met"}));
+assert.equal(assessed.rubricCompleted,true);
+assert.equal(assessed.points,null,"a grelha do exame também nunca produz uma classificação");
+const restored=restorePortugueseRubricEvidence(byId("PT639-FND-005"),{rubricId:assessed.rubricId,responseText:assessed.responseText,rubricObservationEvidence:rubricObservationEvidenceSnapshot(assessed)});
+assert.deepEqual(rubricObservationEvidenceSnapshot(restored),rubricObservationEvidenceSnapshot(assessed),"a evidência por observação deve sobreviver à retoma");
+const legacy=restorePortugueseRubricEvidence(byId("PT639-FND-005"),{rubricId:assessed.rubricId,rubricEvidence:rubricEvidenceSnapshot(assessed)});
+assert.deepEqual(rubricEvidenceSnapshot(legacy),rubricEvidenceSnapshot(assessed),"sessões antigas com evidência apenas por critério devem continuar recuperáveis");
 assert.equal(restorePortugueseRubricEvidence(byId("PT639-FND-005"),{rubricId:"stale",rubricEvidence:[]}),null,"uma grelha editorial alterada invalida a evidência antiga");
 const guidance=portugueseRubricGuidance(guided);
 assert.equal(guidance.complete,true);
@@ -89,9 +96,9 @@ for(const domain of ["leitura","educacao-literaria","escrita","gramatica"]){
   assert.ok(mission.items.length>=7);
 }
 
-const evidenceTargetItem=items.find(item=>item.responseType==="restricted-response"&&item.rubric?.criteria?.some(criterion=>(criterion.observations||[]).length>0));
-assert.ok(evidenceTargetItem,"o banco deve conter pelo menos uma resposta aberta com observações rubricadas");
-const evidenceTargetObservation=evidenceTargetItem.rubric.criteria.flatMap(criterion=>(criterion.observations||[]).map(observation=>({criterionId:criterion.id,...observation}))).find(Boolean);
+const evidenceTargetItem=items.find(item=>item.responseType==="restricted-response");
+assert.ok(evidenceTargetItem,"o banco deve conter pelo menos uma resposta aberta");
+const evidenceTargetObservation=portugueseExamChecks(evidenceTargetItem).find(check=>check.id==="ligacao")||portugueseExamChecks(evidenceTargetItem)[0];
 assert.ok(evidenceTargetObservation,"o alvo de evidência deve ter uma observação concreta");
 
 const adaptiveProgress={
@@ -120,7 +127,8 @@ assert.ok(priorities.findIndex(row=>row.competencyId==="pt-leitura-inferencia")<
 const adaptive=buildAdaptivePortugueseMission(items,{progress:adaptiveProgress});
 assert.equal(adaptive.items.length,7);
 assert.ok(adaptive.targetEvidenceObservations.some(row=>row.observationId===evidenceTargetObservation.id),"a missão deve identificar a observação que ficou parcial");
-assert.ok(adaptive.items.some(item=>(item.rubric?.criteria||[]).some(criterion=>(criterion.observations||[]).some(observation=>observation.id===evidenceTargetObservation.id))),"uma evidência parcial deve orientar efetivamente a seleção de pelo menos um item com a mesma observação");
+assert.ok(adaptive.targetEvidenceObservations.every(row=>!items.some(item=>(item.answerTopics||[]).includes(row.label))),"o foco da missão não pode mostrar um tópico da resposta de uma pergunta que ainda vai aparecer");
+assert.ok(adaptive.items.some(item=>portugueseExamChecks(item).some(check=>check.id===evidenceTargetObservation.id)),"uma evidência parcial deve orientar efetivamente a seleção de pelo menos um item com a mesma observação");
 assert.equal(new Set(adaptive.items.map(item=>item.id)).size,7);
 assert.ok(["structural-proxy","editorial-provisional"].includes(adaptive.challengeSource));
 assert.ok(adaptive.targetCompetencyIds.includes("pt-leitura-inferencia"));

@@ -32,7 +32,8 @@ describe("Português · autoavaliação nas respostas abertas",()=>{
     expect(result).toMatchObject({status:"awaiting-rubric",final:false,points:null,provisionalPoints:null,gradingMode:PORTUGUESE_SELF_ASSESSMENT_MODE,rubricCompleted:false});
     expect(result.feedbackSummary).toBeUndefined();
     expect(result.scoreExplainability).toBeUndefined();
-    expect(result.criteria.length).toBe(OPEN.rubric.criteria.length);
+    // Desde 2027-01-01, a grelha é a da prova 639 (app/lib/portugueseExamGrid.js).
+    expect(result.criteria.map(criterion=>criterion.id)).toEqual(["conteudo-discurso","correcao-linguistica"]);
     for(const criterion of result.criteria){
       expect(criterion.observations.length).toBeGreaterThan(0);
       expect(criterion.observations.every(observation=>observation.status==="pending")).toBe(true);
@@ -68,13 +69,13 @@ describe("Português · autoavaliação nas respostas abertas",()=>{
     expect(restored.provisionalPoints).toBeNull();
   });
 
-  it("nos exames, os níveis escolhidos por critério dão a evidência da grelha, sem pontos",()=>{
+  it("nos exames, as escolhas do aluno dão a evidência da grelha, sem pontos",()=>{
     const item=PORTUGUESE_FULL_PRACTICE_EXAM_2.items.find(row=>row.id==="PT639-FULL2-G1-Q1");
-    const [first,second]=item.rubric.criteria;
-    const halfway=portugueseCriterionLevelResult(item,ANSWER,{[first.id]:{status:"met",source:"student"}});
+    const content={"topico-1":{status:"met",source:"student"},"topico-2":{status:"met",source:"student"},ligacao:{status:"met",source:"student"}};
+    const halfway=portugueseCriterionLevelResult(item,ANSWER,content);
     expect(halfway.rubricCompleted).toBe(false);
     expect(halfway.criteria[0].observations.every(observation=>observation.status==="observed")).toBe(true);
-    const done=portugueseCriterionLevelResult(item,ANSWER,{[first.id]:{status:"met"},[second.id]:{status:"not-yet"}});
+    const done=portugueseCriterionLevelResult(item,ANSWER,{...content,"correcao-linguistica":{status:"not-yet",value:{a:4,b:0}}});
     expect(done).toMatchObject({rubricCompleted:true,points:null,provisionalPoints:null,gradingMode:PORTUGUESE_SELF_ASSESSMENT_MODE});
     expect(done.criteria[1].status).toBe("not-observed");
     expect(portugueseCriterionLevelResult(item,"",{}).status).toBe("unanswered");
