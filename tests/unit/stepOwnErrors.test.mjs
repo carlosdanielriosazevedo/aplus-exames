@@ -25,6 +25,9 @@ const CHAINS=[
   ["CRV2-11TRIG-STEPS-1",{reference:"π/3",second:"2π/3",set:"S={π/3; 2π/3}"},[0,12,13]],
   ["CRV2-11PE-STEPS-1",{expression:"2×3+1×4",value:"10",conclusion:"Os vetores não são perpendiculares porque o produto escalar não é zero."},[12,13,10],1],
   ["CRV2-11SUC-STEPS-1",{formula:"uₙ=3+3(n−1)",substitution:"3+3(10−1)",value:"30"},[12,10,13],1],
+  // «3+2n» dá o mesmo trabalho; «3+n» poupa duas das três contas, e as etapas seguintes valem metade.
+  ["CRV2-11SUC-STEPS-1",{formula:"u_n=3+2n",substitution:"3+2×10",value:"23"},[6,10,13]],
+  ["CRV2-11SUC-STEPS-1",{formula:"uₙ=3+n",substitution:"3+10",value:"13"},[0,5,6]],
   ["CRV2-12CPLX-STEPS-1",{real:"3",imaginary:"4",result:"3+4i"},[10,0,15]],
   ["CRV2-12PROB-STEPS-1",{favourable:"2",possible:"5",probability:"2/5"},[0,8,12,0]],
   ["CRV2-12EXPL-STEPS-1",{rewrite:"8=2⁴",equation:"2ˣ=2⁴",value:"x=4"},[0,10,13]],

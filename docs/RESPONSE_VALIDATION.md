@@ -92,8 +92,9 @@ Source: the same general criteria, situations 6, 8, 9, 10 and 13 and Note 2 (1st
 - **Note 2.** `app/data/mathStepChains.js` says, for the 66 step questions, which earlier steps each
   step uses and how to redo it. `app/lib/stepChains.js` rebuilds the step with the student's own
   values and the usual grader scores it. If the mistake made the step easier (a value of 0 or ±1,
-  fewer terms, a lower degree), the step is capped at half its points, rounded down. A blank step
-  passes on the value it would have had. A value that follows from nothing the student wrote scores 0.
+  fewer terms, a lower degree, fewer than half the operations: `3+n` for `3+2(n−1)`, not `3+2n`),
+  the step is capped at half its points, rounded down. A blank step passes on the value it would have
+  had. A value that follows from nothing the student wrote scores 0.
 - **Situation 6.** In steps that only put the question's data in place, one number or sign that
   differs from the statement is a miscopied datum: the step counts and 1 point leaves the total. The
   sign of the operation and the constants of a formula are not data (`3+(−1)` for `3−(−1)`).

@@ -97,13 +97,16 @@ export function ownSpec(spec,value,nameOptional){
 const trivial=value=>near(Math.abs(value),0)||near(Math.abs(value),1);
 // Só as parcelas fora de parênteses: «3+2n» não é mais fácil de usar do que «3+2(n−1)».
 const termsIn=text=>(compact(text).replace(/\([^()]*\)/g,"()").match(/(?<=[\p{L}\d)²³])[-+]/gu)||[]).length+1;
-// Um valor 0 ou ±1, ou uma expressão com menos parcelas ou de grau mais baixo, poupa contas nas
-// etapas seguintes.
+// As contas que uma expressão pede: «3+2(n−1)» pede três (somar, multiplicar e subtrair), «3+n» uma.
+const operationsIn=text=>(compact(text).match(/[-+*/^]|(?<=[\d)])(?=[\p{L}(])/gu)||[]).length;
+const fewerOperations=(own,expected)=>{const [mine,wanted]=[own,expected].map(operationsIn);return wanted-mine>1&&2*mine<wanted};
+// Um valor 0 ou ±1, ou uma expressão com menos parcelas, de grau mais baixo ou com menos de metade
+// das contas (uma só conta a menos não chega), poupa trabalho nas etapas seguintes.
 function simpler(own,expected){
   if(typeof own==="number")return trivial(own)&&!(typeof expected==="number"&&trivial(expected));
   const variable=compact(expected).match(/(?<!\p{L})[xtny](?!\p{L})/u)?.[0]||"x";
   const [mine,wanted]=[own,expected].map(text=>coefficients(text,variable));
-  if(mine&&wanted&&(mine.length>1||wanted.length>1))return mine.length<wanted.length||termsIn(own)<termsIn(expected);
+  if(mine&&wanted&&(mine.length>1||wanted.length>1))return mine.length<wanted.length||termsIn(own)<termsIn(expected)||fewerOperations(own,expected);
   return numbersIn(own).includes(0)&&!numbersIn(expected).includes(0);
 }
 
