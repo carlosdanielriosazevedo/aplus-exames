@@ -10,6 +10,10 @@ const EDITABLE='textarea, input:not([type]), input[type="text"], input[type="sea
 export const KEYBOARD_OPEN_CLASS="keyboardOpen";
 // O teclado ocupa pelo menos ~20% da altura: abaixo disso não é teclado.
 export const KEYBOARD_SHRINK_RATIO=0.8;
+// Ao tocar num botão, o campo perde o foco a meio do toque. Se a barra voltasse logo a flutuar, o botão
+// saía de debaixo do dedo e o toque perdia-se: nos exames de Português, com a barra fixa ao fundo, o
+// primeiro toque em «Seguinte» não fazia nada. A barra só volta a flutuar depois de o toque acabar.
+export const KEYBOARD_CLOSE_DELAY_MS=250;
 
 export function isTextEntry(element){
   return !!element&&typeof element.matches==="function"&&element.matches(EDITABLE)
@@ -45,17 +49,22 @@ function install(){
     const open=keyboardLikelyOpen({focusedTextEntry:focused,viewportHeight:viewport(),baselineHeight:baseline.height,coarsePointer:coarse()});
     root.classList.toggle(KEYBOARD_OPEN_CLASS,open);
   };
-  const deferred=()=>win.setTimeout(update,0);
-  win.document.addEventListener("focusin",update);
+  let timer=null;
+  const deferred=()=>{win.clearTimeout(timer);timer=win.setTimeout(()=>{timer=null;update()},KEYBOARD_CLOSE_DELAY_MS)};
+  const onFocusIn=event=>isTextEntry(event.target)?update():deferred();
+  // O teclado a fechar também muda a altura: enquanto se espera pelo fim do toque, não conta.
+  const onResize=()=>{if(timer===null)update()};
+  win.document.addEventListener("focusin",onFocusIn);
   win.document.addEventListener("focusout",deferred);
-  win.addEventListener("resize",update);
-  win.visualViewport?.addEventListener("resize",update);
+  win.addEventListener("resize",onResize);
+  win.visualViewport?.addEventListener("resize",onResize);
   update();
   return ()=>{
-    win.document.removeEventListener("focusin",update);
+    win.clearTimeout(timer);
+    win.document.removeEventListener("focusin",onFocusIn);
     win.document.removeEventListener("focusout",deferred);
-    win.removeEventListener("resize",update);
-    win.visualViewport?.removeEventListener("resize",update);
+    win.removeEventListener("resize",onResize);
+    win.visualViewport?.removeEventListener("resize",onResize);
     root.classList.remove(KEYBOARD_OPEN_CLASS);
   };
 }
