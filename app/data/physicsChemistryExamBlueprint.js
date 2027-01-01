@@ -2,11 +2,13 @@ import {PHYSICS_CHEMISTRY_A_ITEMS} from "./physicsChemistryFoundation.js";
 
 const itemById=id=>PHYSICS_CHEMISTRY_A_ITEMS.find(item=>item.id===id);
 
+// Cotações da prova 715: 12 pontos cada problema de cálculo, 10 os outros itens. São 5 problemas de
+// cálculo nos 15 obrigatórios, que assim somam 160 pontos.
 const mandatory=[
-  ["FQA-AUTH-ELEM-G1",10],["FQA-C-ELEM-01",12],["FQA-AUTH-MAT-D1",10],["FQA-R-MAT-01",14],
-  ["FQA-AUTH-ENE-G1",10],["FQA-C-ENE-01",10],["FQA-DATA-ENE-01",10],
-  ["FQA-AUTH-MEC-D1",10],["FQA-C-MEC-01",10],["FQA-AUTH-WAV-G1",10],["FQA-R-WAV-01",14],
-  ["FQA-AUTH-EQ-G1",10],["FQA-C-EQ-01",10],["FQA-AUTH-AQ-D1",10],["FQA-R-AQ-01",10]
+  ["FQA-AUTH-ELEM-G1",10],["FQA-C-ELEM-01",12],["FQA-AUTH-MAT-D1",10],["FQA-R-MAT-01",10],
+  ["FQA-AUTH-ENE-G1",10],["FQA-C-ENE-01",12],["FQA-DATA-ENE-01",10],
+  ["FQA-AUTH-MEC-D1",10],["FQA-C-MEC-01",12],["FQA-AUTH-WAV-G1",10],["FQA-C-WAV-01",12],
+  ["FQA-AUTH-EQ-G1",10],["FQA-C-EQ-01",12],["FQA-AUTH-AQ-D1",10],["FQA-R-AQ-01",10]
 ];
 
 const optional=[

@@ -3,7 +3,6 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {Shell,StudySessionHeader} from "./chrome";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import ExamSubmissionCheck from "./ExamSubmissionCheck";
-import ScoreLossExplanation from "./ScoreLossExplanation";
 import ScienceText from "./ScienceText";
 import PhysicsChemistryWrittenReview from "./PhysicsChemistryWrittenReview";
 import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
@@ -13,6 +12,7 @@ import {gradePhysicsChemistryStudentResponse} from "../lib/physicsChemistryEngin
 import {isPhysicsChemistrySelfAssessment,physicsChemistrySelfAssessmentResult} from "../lib/physicsChemistryRubric";
 import {recordSubjectSession} from "../lib/subjectProgress";
 import {hasPhysicsChemistryExamDraft,clearPhysicsChemistryExamDraft,loadPhysicsChemistryExamDraft,savePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraft";
+import {migratePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraftMigration";
 import {markStoredDraftOrder,physicsChemistryDraftKey,storedDraftInCurrentOrder} from "../lib/optionOrderDrafts";
 import {clearExamElapsed,useExamClock} from "../lib/examClock";
 
@@ -36,7 +36,8 @@ function examPointsFor(item,result){
   if(!result||result.status==="unanswered")return {points:0,provisional:false,pending:false};
   if(item.responseType==="multiple-choice")return {points:result.correct?item.examPoints:0,provisional:false,pending:false};
   if(item.responseType==="stepwise"){
-    const raw=Number(result.provisionalPoints)||0;
+    // Com uma etapa por confirmar, contam os pontos das outras.
+    const raw=Number(result.provisionalPoints??result.confirmedPoints)||0;
     const max=Number(result.maxPoints)||1;
     return {points:Math.round(raw/max*item.examPoints*10)/10,provisional:true,pending:!!result.requiresReview};
   }
@@ -58,7 +59,7 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
   const rows=useMemo(()=>[...blueprint.mandatoryItems,...blueprint.optionalItems],[blueprint]);
   const examId=model.examId;
   const itemIds=useMemo(()=>rows.map(row=>row.id),[rows]);
-  const [initialDraft]=useState(()=>storedDraftInCurrentOrder(physicsChemistryDraftKey(examId),loadPhysicsChemistryExamDraft(examId,rows.map(row=>row.id)),rows));
+  const [initialDraft]=useState(()=>{migratePhysicsChemistryExamDraft(examId,rows.map(row=>row.id));return storedDraftInCurrentOrder(physicsChemistryDraftKey(examId),loadPhysicsChemistryExamDraft(examId,rows.map(row=>row.id)),rows)});
   const [current,setCurrent]=useState(()=>Math.max(0,Math.min(rows.length-1,initialDraft?.index||0)));
   const [answers,setAnswers]=useState(()=>initialDraft?.answers||{});
   const [review,setReview]=useState(()=>!!initialDraft?.review);
@@ -162,7 +163,7 @@ export default function PhysicsChemistryExam({examId:requestedExamId="fqa-full-7
       return <details id={"fqa-review-"+row.id} key={row.id} className="reviewChapter"><summary><div><small>{row.examSection==="mandatory"?"OBRIGATÓRIO":"OPCIONAL"} · {row.examPoints} pts</small><b>{index+1}. <ScienceText text={row.prompt}/></b></div><span>{resultLabel}</span></summary><div className="reviewChapterBody">
         <Stimulus item={row}/>
         {row.responseType==="multiple-choice"&&<><p><b>A tua resposta:</b> {Number.isInteger(value)?<ScienceText text={row.options[value]}/>:"Sem resposta"}</p><p><b>Resposta correta:</b> <ScienceText text={row.options[row.answerIndex]}/></p><p><ScienceText text={row.explanation}/></p></>}
-        {row.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={row} result={result}/><ScoreLossExplanation result={result}/></>} 
+        {row.responseType==="stepwise"&&<PhysicsChemistryStepwiseReview item={row} result={result}/>}
         {row.responseType==="restricted-response"&&<PhysicsChemistryWrittenReview item={row} responseText={value} assessment={rubricAssessments[row.id]||{}} onChange={isPhysicsChemistrySelfAssessment(result)?assessment=>setRubricAssessments(currentAssessments=>({...currentAssessments,[row.id]:assessment})):null} compact/>}
       </div></details>;
     })}</div>

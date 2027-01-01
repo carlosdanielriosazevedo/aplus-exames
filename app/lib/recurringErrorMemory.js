@@ -11,6 +11,8 @@ const RULES=[
 ["contradiction",1,["contrad","incompat"],"Contradições na resposta","Foram detetadas ideias incompatíveis dentro da mesma resposta."],
 ["wrong_quantity",0,["wrong_quantity","grandeza errada"],"Grandeza ou relação escolhida","Tens aplicado uma expressão ou relação a uma grandeza diferente da que o problema pede."],
 ["calculation",0,["calculation_error","calculo"],"Execução do cálculo","Há um padrão de erros na execução de cálculos depois de o método já estar escolhido."],
+["data_copy",1,["data_copy"],"Copiar os dados do enunciado","Tens perdido pontos por copiar mal um dado do enunciado. Confirma cada número antes de fazer a conta."],
+["rearrangement",1,["rearrangement"],"Transformar uma relação","Partes da relação certa, mas o erro aparece ao resolvê-la em ordem à grandeza pedida."],
 ["conceptual",0,["conceptual_error","concept","conceit"],"Conceito científico/matemático","A mesma dificuldade conceptual voltou a aparecer nesta área."]];
 const norm=v=>String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_ -]/g," "),uniq=a=>[...new Set(a.filter(Boolean))];
 const scope=(item,global)=>global?"subject":item?.competencyId||item?.subtopicId||item?.domain||item?.themeId||"general";
@@ -18,7 +20,12 @@ function ruleFor(...parts){const h=norm(parts.join(" "));return RULES.find(([, ,
 export function extractErrorSignals(item,result={}){
  if(!result||result.status==="unanswered")return [];
  const c=[result.errorDiagnosis,result.feedbackSummary?.errorDiagnosis,result.diagnosticCard?.errorDiagnosis].filter(Boolean).map(x=>({code:x.code||x.id||x.reason,label:x.label||x.title,message:x.message||x.detail}));
- for(const x of result.steps||result.stepResults||[])if(!["correct","observed"].includes(x?.status)&&x?.correct!==true&&(x?.errorType||x?.reason))c.push({code:x.errorType||x.reason,label:x.label,message:x.lossReason||x.message||x.note});
+ for(const x of result.steps||result.stepResults||[])if(!["correct","observed"].includes(x?.status)&&x?.correct!==true&&(x?.errorType||x?.reason)){
+  // Em FQ A, o tipo (1 ou 2) diz quanto desconta; o motivo diz que erro foi. A mensagem da etapa tem os
+  // números dessa resposta: no padrão fica a mensagem geral.
+  const typed=Number.isFinite(x.errorType)||result.gradingMode==="structured-provisional";
+  c.push(typed?{code:x.reason||x.errorType,label:x.label}:{code:x.errorType||x.reason,label:x.label,message:x.lossReason||x.message||x.note});
+ }
  // Autoavaliação de Português (2026-12-06) e de FQ A (2026-12-14): os níveis são do aluno,
  // não uma medição da app, por isso não alimentam a memória de erros, que afirma perdas de pontos.
  if(!["self-assessment-rubric","fqa-self-assessment"].includes(result.gradingMode))for(const x of result.criteria||[])if(!["observed","correct"].includes(x?.status)&&["partial","not-observed","unsure","needs_review","incorrect"].includes(x?.status))c.push({code:`criterion:${x.id||norm(x.label)||"unknown"}`,label:x.label||x.title||"Critério da resposta",message:x.lossReason||x.feedback||x.message||x.note});

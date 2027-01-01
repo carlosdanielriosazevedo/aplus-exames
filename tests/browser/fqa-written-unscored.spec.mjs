@@ -86,15 +86,19 @@ test("FQ A · mini-exame: mínimo de 8 palavras, sem nota e autoavaliação na r
  await expect(page.getByText(/As explicações escritas não têm nota: avalia cada uma com a grelha\. A tua autoavaliação não conta para o resultado nem para o progresso\./u)).toBeVisible();
  await expect(page.getByText('sem nota · 0 de 1 autoavaliadas')).toBeVisible();
  const item=page.locator('#fqa-review-FQA-R-MAT-01');
- await expect(item.locator('summary')).toContainText('Por avaliar');
- await item.locator('summary').click();
+ await expect(item.locator('summary').first()).toContainText('Por avaliar');
+ await item.locator('summary').first().click();
  await expect(item.getByText('Autoavaliação · sem nota',{exact:true})).toBeVisible();
  await expect(item.getByText('O que uma resposta completa tem de dizer',{exact:true})).toBeVisible();
  await expect(item.getByText(/Mede corretamente a solução-mãe/u)).toBeVisible();
- await expect(item.getByText(/pontos|confiança/u)).toHaveCount(0);
+ // Nenhum ponto para a resposta do aluno: «pontos» só aparece na tabela de quanto vale no exame.
+ await expect(item.getByText(/confiança/u)).toHaveCount(0);
+ expect(await item.getByText(/pontos/u).evaluateAll(nodes=>nodes.every(node=>node.closest('.fqaExamLevels')))).toBe(true);
+ await item.getByText('Quanto vale no exame').click();
+ await expect(item.getByText(/os três aspetos, bem articulados e em linguagem científica/u)).toBeVisible();
  const groups=levelGroups(item);
  for(let index=0;index<await groups.count();index++)await groups.nth(index).getByRole('button',{name:'Cumpri'}).click();
- await expect(item.locator('summary')).toContainText('Autoavaliada');
+ await expect(item.locator('summary').first()).toContainText('Autoavaliada');
  await expect(page.getByText('sem nota · 1 de 1 autoavaliadas')).toBeVisible();
  await expect(item.getByText('Segundo a tua autoavaliação, a resposta cumpre todos os critérios.')).toBeVisible();
 });
@@ -116,12 +120,12 @@ test("FQ A · Exame Completo: a nota é só sobre os pontos que a app corrige, m
  await expect(page.getByText('Contam os 4 melhores entre os que a app corrige.')).toBeVisible();
  await expect(page.getByText(/\/ 200/u)).toHaveCount(0);
  const item=page.locator('#fqa-review-FQA-W3-R-MAT-01');
- await expect(item.locator('summary')).toContainText('Por avaliar');
- await item.locator('summary').click();
+ await expect(item.locator('summary').first()).toContainText('Por avaliar');
+ await item.locator('summary').first().click();
  await expect(item.getByText('O que uma resposta completa tem de dizer',{exact:true})).toBeVisible();
  const groups=levelGroups(item);
  for(let index=0;index<await groups.count();index++)await groups.nth(index).getByRole('button',{name:'Cumpri'}).click();
- await expect(item.locator('summary')).toContainText('Autoavaliada');
+ await expect(item.locator('summary').first()).toContainText('Autoavaliada');
  // Marcar tudo «Cumpri» não muda a nota da app.
  await expect(page.getByText('Pontos que a app corrige: 0.0 / 170')).toBeVisible();
  await expect(page.getByText(/\/ 200/u)).toHaveCount(0);

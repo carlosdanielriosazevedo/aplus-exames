@@ -3,6 +3,10 @@ import ScienceText from "./ScienceText";
 import {PHYSICS_CHEMISTRY_A_SELF_ASSESSMENT_LEVELS,physicsChemistrySelfAssessmentResult} from "../lib/physicsChemistryRubric";
 import {scienceAccessibleText} from "../lib/scienceNotation";
 
+// Níveis dos critérios da prova 715 para estes itens, por palavras nossas. É só informação: a app não
+// calcula esta pontuação a partir da autoavaliação.
+const EXAM_LEVELS=[[10,"os três aspetos, bem articulados e em linguagem científica"],[8,"os três aspetos, com falhas na articulação ou na linguagem"],[6,"dois aspetos, sem falhas"],[4,"dois aspetos, com falhas"],[2,"só um aspeto"]];
+
 // Explicação escrita de FQ A (decisões do product owner de 2026-12-14): a app não dá nota.
 // O aluno compara a resposta com a grelha e, em cada critério, escolhe o que a resposta
 // mostra. A escolha é dele: não dá pontos e não entra no Domínio, nas percentagens, no XP
@@ -29,6 +33,10 @@ export default function PhysicsChemistryWrittenReview({item,responseText=null,as
         </div>}
       </li>)}</ol>
       <small>Uma formulação diferente pode estar certa, desde que diga o mesmo.</small>
+      {criteria.length===3&&<details className="focusDisclosure fqaExamLevels"><summary>Quanto vale no exame</summary>
+        <ul>{EXAM_LEVELS.map(([points,text])=><li key={points}><b>{points} pontos:</b> {text}.</li>)}</ul>
+        <small>Um aspeto contradito noutra parte da resposta não conta. Na dúvida entre dois níveis, conta o mais alto.</small>
+      </details>}
     </section>
     {interactive&&!result.rubricCompleted&&<p className="fqaSelfProgress">{assessed} de {criteria.length} critérios avaliados</p>}
     {interactive&&result.rubricCompleted&&<div className="fqaSelfNext" aria-live="polite">{toImprove.length

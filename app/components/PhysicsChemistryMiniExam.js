@@ -3,7 +3,6 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {Shell,StudySessionHeader} from "./chrome";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import ExamSubmissionCheck from "./ExamSubmissionCheck";
-import ScoreLossExplanation from "./ScoreLossExplanation";
 import ScienceText from "./ScienceText";
 import PhysicsChemistryWrittenReview from "./PhysicsChemistryWrittenReview";
 import {textAnswerGiven,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
@@ -130,7 +129,7 @@ export default function PhysicsChemistryMiniExam({modelId="fqa-mini-1",s,setS,go
       return <details id={"fqa-review-"+row.id} className="reviewChapter" key={row.id}><summary><div><small>{row.year} · {row.responseType==="multiple-choice"?"SELEÇÃO":"CONSTRUÇÃO"}</small><b>{rowIndex+1}. <ScienceText text={row.prompt}/></b></div><span>{resultLabel}</span></summary><div className="reviewChapterBody">
         <PhysicsChemistryStimulus item={row}/>
         {row.responseType==="multiple-choice"&&<><p><b>A tua resposta:</b> {Number.isInteger(value)?<ScienceText text={row.options[value]}/>:"Sem resposta"}</p>{!result.correct&&<p><b>Resposta correta:</b> <ScienceText text={row.options[row.answerIndex]}/></p>}<p><ScienceText text={row.explanation}/></p></>}
-        {row.responseType==="stepwise"&&<><PhysicsChemistryStepwiseReview item={row} result={result}/><ScoreLossExplanation result={result}/></>} 
+        {row.responseType==="stepwise"&&<PhysicsChemistryStepwiseReview item={row} result={result}/>}
         {row.responseType==="restricted-response"&&<PhysicsChemistryWrittenReview item={row} responseText={value} assessment={rubricAssessments[row.id]||{}} onChange={isPhysicsChemistrySelfAssessment(result)?assessment=>setRubricAssessments(current=>({...current,[row.id]:assessment})):null} compact/>}
       </div></details>;
     })}</div>

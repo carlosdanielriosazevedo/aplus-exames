@@ -62,71 +62,71 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
 
   base({
     id:"FQA-W3-C-ELEM-01",year:"10.º",domain:"q10-elements",subtopicId:"q10-amount-molar",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:3,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:3,maxPoints:12,
     prompt:"Uma amostra contém 3,01×10²² moléculas de CO₂. Considera N_A=6,02×10²³ mol⁻¹ e M(CO₂)=44,0 g mol⁻¹. Determina a massa da amostra.",
     steps:[
-      {id:"n",label:"Quantidade de matéria",type:"numeric",value:0.0500,tolerance:0.0005,unit:"mol",points:7,expected:"0,0500 mol"},
-      {id:"m",label:"Massa da amostra",type:"numeric",value:2.20,tolerance:0.02,unit:"g",points:8,expected:"2,20 g"}
+      {id:"n",label:"Quantidade de matéria",type:"numeric",value:0.0500,tolerance:0.0005,unit:"mol",points:6,expected:"0,0500 mol"},
+      {id:"m",label:"Massa da amostra",type:"numeric",value:2.20,tolerance:0.02,unit:"g",points:6,expected:"2,20 g"}
     ],guidance:"Relaciona primeiro o número de entidades com a quantidade de matéria e só depois calcula a massa."
   }),
   base({
     id:"FQA-W3-C-MAT-01",year:"10.º",domain:"q10-matter",subtopicId:"q10-enthalpy",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:3,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:3,maxPoints:12,
     prompt:"Numa reação, 0,250 mol de reagente libertam 18,0 kJ. Admitindo proporcionalidade, determina a energia libertada por mol e a energia libertada quando reagem 0,600 mol.",
     steps:[
-      {id:"molar",label:"Energia libertada por mol",type:"numeric",value:72.0,tolerance:0.5,unit:"kJ mol⁻¹",points:7,expected:"72,0 kJ mol⁻¹"},
-      {id:"energy",label:"Energia para 0,600 mol",type:"numeric",value:43.2,tolerance:0.4,unit:"kJ",points:8,expected:"43,2 kJ"}
+      {id:"molar",label:"Energia libertada por mol",type:"numeric",value:72.0,tolerance:0.5,unit:"kJ mol⁻¹",points:6,expected:"72,0 kJ mol⁻¹"},
+      {id:"energy",label:"Energia para 0,600 mol",type:"numeric",value:43.2,tolerance:0.4,unit:"kJ",points:6,expected:"43,2 kJ"}
     ],guidance:"Mantém claro que se trata do módulo da energia libertada."
   }),
   base({
     id:"FQA-W3-C-ENE-01",year:"10.º",domain:"f10-energy",subtopicId:"f10-electric",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:3,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:3,maxPoints:12,
     prompt:"Um aquecedor elétrico de 1200 W funciona durante 8,0 min. Determina a energia elétrica consumida em joule e em kWh.",
     steps:[
-      {id:"joule",label:"Energia em joule",type:"numeric",value:576000,tolerance:3000,unit:"J",points:7,expected:"5,76×10⁵ J"},
-      {id:"kwh",label:"Energia em kWh",type:"numeric",value:0.160,tolerance:0.002,unit:"kWh",points:8,expected:"0,160 kWh"}
+      {id:"joule",label:"Energia em joule",type:"numeric",value:576000,tolerance:3000,unit:"J",points:6,expected:"5,76×10⁵ J"},
+      {id:"kwh",label:"Energia em kWh",type:"numeric",value:0.160,tolerance:0.002,unit:"kWh",points:6,expected:"0,160 kWh"}
     ],guidance:"Converte o tempo de forma coerente com a unidade de potência usada em cada etapa."
   }),
   base({
     id:"FQA-W3-C-MEC-01",year:"11.º",domain:"f11-mechanics",subtopicId:"f11-newton-gravity",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:12,
     prompt:"Um corpo de 4,0 kg é puxado horizontalmente por uma força de 18 N. A força de atrito tem módulo 6,0 N. Determina a força resultante e a aceleração.",
     steps:[
-      {id:"fr",label:"Força resultante",type:"numeric",value:12.0,tolerance:0.1,unit:"N",points:7,expected:"12,0 N"},
-      {id:"a",label:"Aceleração",type:"numeric",value:3.0,tolerance:0.03,unit:"m s⁻²",points:8,expected:"3,0 m s⁻²"}
+      {id:"fr",label:"Força resultante",type:"numeric",value:12.0,tolerance:0.1,unit:"N",points:6,expected:"12,0 N"},
+      {id:"a",label:"Aceleração",type:"numeric",value:3.0,tolerance:0.03,unit:"m s⁻²",points:6,expected:"3,0 m s⁻²"}
     ],guidance:"Representa mentalmente os sentidos das forças antes de aplicar a segunda lei de Newton."
   }),
   base({
     id:"FQA-W3-C-WAV-01",year:"11.º",domain:"f11-waves",subtopicId:"f11-optics",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:12,
     prompt:"A luz propaga-se num material com índice de refração 1,50. Considera c=3,00×10⁸ m s⁻¹ e uma frequência de 5,00×10¹⁴ Hz. Determina a velocidade no material e o comprimento de onda.",
     steps:[
-      {id:"v",label:"Velocidade no material",type:"numeric",value:2.00e8,tolerance:2e6,unit:"m s⁻¹",points:7,expected:"2,00×10⁸ m s⁻¹"},
-      {id:"lambda",label:"Comprimento de onda",type:"numeric",value:4.00e-7,tolerance:5e-9,unit:"m",points:8,expected:"4,00×10⁻⁷ m"}
+      {id:"v",label:"Velocidade no material",type:"numeric",value:2.00e8,tolerance:2e6,unit:"m s⁻¹",points:6,expected:"2,00×10⁸ m s⁻¹"},
+      {id:"lambda",label:"Comprimento de onda",type:"numeric",value:4.00e-7,tolerance:5e-9,unit:"m",points:6,expected:"4,00×10⁻⁷ m"}
     ],guidance:"Usa n=c/v e depois v=fλ."
   }),
   base({
     id:"FQA-W3-C-EQ-01",year:"11.º",domain:"q11-equilibrium",subtopicId:"q11-limiting-yield",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:12,
     prompt:"Numa síntese, a massa teórica de produto é 12,0 g e foram obtidos 9,30 g. Determina o rendimento percentual e a massa que seria obtida se o rendimento aumentasse para 85,0%.",
     steps:[
-      {id:"yield",label:"Rendimento percentual",type:"numeric",value:77.5,tolerance:0.4,unit:"%",points:7,expected:"77,5%"},
-      {id:"mass",label:"Massa para 85,0%",type:"numeric",value:10.2,tolerance:0.1,unit:"g",points:8,expected:"10,2 g"}
+      {id:"yield",label:"Rendimento percentual",type:"numeric",value:77.5,tolerance:0.4,unit:"%",points:6,expected:"77,5%"},
+      {id:"mass",label:"Massa para 85,0%",type:"numeric",value:10.2,tolerance:0.1,unit:"g",points:6,expected:"10,2 g"}
     ],guidance:"Distingue sempre massa teórica de massa efetivamente obtida."
   }),
   base({
     id:"FQA-W3-C-AQ-01",year:"11.º",domain:"q11-aqueous",subtopicId:"q11-titration",competencyId:"fqa-problems",
-    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:15,
+    responseType:"stepwise",gradingMode:"structured-provisional",difficultyTarget:4,maxPoints:12,
     prompt:"25,00 mL de uma solução de HCl são titulados com NaOH 0,1000 mol dm⁻³. O ponto de equivalência ocorre após 20,40 mL de titulante. Determina a quantidade de NaOH adicionada e a concentração de HCl.",
     steps:[
-      {id:"n",label:"Quantidade de NaOH no ponto de equivalência",type:"numeric",value:0.002040,tolerance:0.000010,unit:"mol",points:7,expected:"2,040×10⁻³ mol"},
-      {id:"c",label:"Concentração de HCl",type:"numeric",value:0.0816,tolerance:0.0005,unit:"mol dm⁻³",points:8,expected:"0,0816 mol dm⁻³"}
+      {id:"n",label:"Quantidade de NaOH no ponto de equivalência",type:"numeric",value:0.002040,tolerance:0.000010,unit:"mol",points:6,expected:"2,040×10⁻³ mol"},
+      {id:"c",label:"Concentração de HCl",type:"numeric",value:0.0816,tolerance:0.0005,unit:"mol dm⁻³",points:6,expected:"0,0816 mol dm⁻³"}
     ],guidance:"Usa a estequiometria 1:1 entre HCl e NaOH no ponto de equivalência."
   }),
 
   base({
     id:"FQA-W3-R-ELEM-01",year:"10.º",domain:"q10-elements",subtopicId:"q10-periodicity",competencyId:"fqa-communication",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Compara qualitativamente o raio atómico de dois elementos do mesmo período, um situado mais à direita do que o outro, e fundamenta a tendência.",
     criteria:[
       "Indica que, em geral, o raio atómico diminui da esquerda para a direita num período.",
@@ -136,7 +136,7 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
   }),
   base({
     id:"FQA-W3-R-MAT-01",year:"10.º",domain:"q10-matter",subtopicId:"q10-intermolecular",competencyId:"fqa-communication",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Explica por que razão duas substâncias moleculares com massas molares semelhantes podem apresentar temperaturas de ebulição bastante diferentes.",
     criteria:[
       "Identifica que a temperatura de ebulição depende da intensidade das interações intermoleculares.",
@@ -146,7 +146,7 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
   }),
   base({
     id:"FQA-W3-R-ENE-01",year:"10.º",domain:"f10-energy",subtopicId:"f10-thermodynamics",competencyId:"fqa-communication",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Uma máquina térmica não consegue converter integralmente em trabalho toda a energia recebida por aquecimento. Explica esta afirmação à luz da Segunda Lei da Termodinâmica.",
     criteria:[
       "Reconhece que uma máquina térmica opera entre fontes a temperaturas diferentes.",
@@ -156,7 +156,7 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
   }),
   base({
     id:"FQA-W3-R-MEC-01",year:"11.º",domain:"f11-mechanics",subtopicId:"f11-experimental-motion",competencyId:"fqa-experimental",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Num ensaio de queda livre com sensor de posição, indica como tratarias os dados para estimar g e como avaliarias a qualidade do resultado.",
     criteria:[
       "Propõe obter velocidades/acelerações a partir dos dados ou ajustar um modelo cinemático adequado.",
@@ -166,7 +166,7 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
   }),
   base({
     id:"FQA-W3-R-WAV-01",year:"11.º",domain:"f11-waves",subtopicId:"f11-induction",competencyId:"fqa-communication",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Explica por que razão mover um íman relativamente a uma bobina pode produzir corrente elétrica e por que razão manter ambos imóveis deixa de produzir esse efeito.",
     criteria:[
       "Relaciona a indução com a variação do fluxo magnético através da bobina.",
@@ -176,7 +176,7 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
   }),
   base({
     id:"FQA-W3-R-EQ-01",year:"11.º",domain:"q11-equilibrium",subtopicId:"q11-green-industry",competencyId:"fqa-communication",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Num processo industrial reversível, explica por que razão a condição que maximiza o rendimento de equilíbrio pode não ser a melhor condição de operação.",
     criteria:[
       "Distingue rendimento de equilíbrio de rapidez de reação.",
@@ -186,7 +186,7 @@ export const PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3=[
   }),
   base({
     id:"FQA-W3-R-AQ-01",year:"11.º",domain:"q11-aqueous",subtopicId:"q11-solubility",competencyId:"fqa-experimental",
-    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:12,
+    responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:4,maxPoints:10,
     prompt:"Descreve como poderias investigar experimentalmente o efeito da temperatura na solubilidade de um sólido em água e identificar duas variáveis que teriam de ser controladas.",
     criteria:[
       "Propõe preparar sistemas a diferentes temperaturas e determinar a quantidade máxima de soluto dissolvido.",

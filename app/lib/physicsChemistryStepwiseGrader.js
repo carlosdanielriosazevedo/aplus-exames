@@ -1,71 +1,22 @@
+// Corrige os problemas de cálculo de Física e Química A como no exame nacional (critérios gerais da
+// prova 715). Regras, fonte e limites em docs/FQA_STEPWISE_GRADING.md.
+//
+// Uma etapa vale a cotação toda ou zero; os erros descontam-se uma só vez, no fim, ao total: 1 ponto se
+// só houver erros de tipo 1, 2 pontos por um erro de tipo 2, 4 por mais do que um. Só se desconta o que
+// se prova por cálculo: o que a app não consegue ler fica por rever, sem nota.
 import {PHYSICS_CHEMISTRY_A_STEPWISE_RULES,physicsChemistryStepwisePolicyFor} from "../data/physicsChemistryStepwisePolicy.js";
+import {conversionBetween,environmentOf,needsOf,readProcess,statementsOf,symbolOf} from "./physicsProcess.js";
+import {compareUnit,readUnit} from "./physicsUnits.js";
+import {readResult,roundsTo,same} from "./physicsWriting.js";
+import {scientificNumber,withSuperscripts} from "./scientificNumber.js";
 
-function normalizeText(value){
-  return String(value??"").trim().toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-    .replace(/×|·/g,"*")
-    .replace(/²/g,"^2")
-    .replace(/₃/g,"3").replace(/₀/g,"0").replace(/₁/g,"1").replace(/₂/g,"2")
-    .replace(/⁺/g,"+").replace(/⁻/g,"-")
-    .replace(/\s+/g,"")
-    .replace(/,/g,".");
-}
-
-const SUPERSCRIPT_DIGITS=Object.freeze({"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+"});
-
-// Notação científica como os alunos a escrevem no telemóvel: 5,8×10⁵, 5,8x10^5,
-// 5,8 * 10^5, 5,8·10^5, 5.8e5 ou 580 000. (Auditoria 2026-11-23: "x10^", "*10^" e
-// expoentes em superscrito eram lidos como 5,8 e davam um falso erro de cálculo.)
-function scientificText(value){
-  return String(value??"").trim()
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/gu,char=>SUPERSCRIPT_DIGITS[char])
-    .replace(/(\d)[\s\u00a0](?=\d{3}(?:\D|$))/gu,"$1")
-    .replace(",",".")
-    .replace(/\s*[×·xX*]\s*10\s*\^?\s*\(?\s*([-+−]?)\s*(\d+)\s*\)?/u,(_,sign,exp)=>"e"+(sign==="−"?"-":sign)+exp)
-    .replace(/\s*e\s*([-+]?)\s*(\d+)/iu,"e$1$2");
-}
-
-function numberFrom(value){
-  if(typeof value==="number"&&Number.isFinite(value))return value;
-  const match=scientificText(value).match(/[-+]?\d*\.?\d+(?:e[-+]?\d+)?/iu);
-  const parsed=match?Number(match[0]):NaN;
-  return Number.isFinite(parsed)?parsed:null;
-}
-
-// Arredondamento declarado pelo próprio aluno: metade da unidade do último algarismo
-// significativo que escreveu (5,8×10⁵ → ±5×10³). Só conta com pelo menos 2
-// algarismos significativos. (Auditoria 2026-11-23, B-02: arredondamentos
-// corretos a 2 algarismos significativos eram tratados como erro de cálculo.)
-export function declaredRoundingHalfUnit(value){
-  if(typeof value==="number")return 0;
-  const match=scientificText(value).match(/[-+]?(\d*)(?:\.(\d+))?(?:e([-+]?\d+))?/iu);
-  if(!match||!(match[1]||match[2]))return 0;
-  const integer=match[1]||"",decimals=match[2]||"",exponent=Number(match[3]||0);
-  let unitExponent,significant;
-  if(decimals){
-    unitExponent=-decimals.length;
-    significant=(integer+decimals).replace(/^0+/,"").length;
-  }else{
-    const trailingZeros=(integer.match(/0+$/)||[""])[0].length;
-    unitExponent=trailingZeros;
-    significant=integer.replace(/^0+/,"").replace(/0+$/,"").length;
-  }
-  if(significant<2)return 0;
-  return 0.5*10**(unitExponent+exponent)*(1+1e-9);
-}
-
-function normalizedStepAnswer(raw){
-  if(raw&&typeof raw==="object"&&!Array.isArray(raw)){
-    return {work:String(raw.work??""),result:String(raw.result??raw.value??""),unit:String(raw.unit??"")};
-  }
+export function normalizePhysicsChemistryStepAnswer(raw){
+  if(raw&&typeof raw==="object"&&!Array.isArray(raw))return {work:String(raw.work??""),result:String(raw.result??raw.value??""),unit:String(raw.unit??"")};
   return {work:"",result:String(raw??""),unit:""};
 }
 
-// Auditoria externa 2026-11-23 (C-01): o reconhecimento da relação é textual, por
-// isso "Não se aplica n=m/M; não fiz o cálculo." continha a relação e recebia
-// pontuação máxima. Uma resposta que nega o próprio processo, ou declara que não o
-// fez, não demonstra a etapa: fica por rever, sem pontos automáticos. Em caso de
-// dúvida o resultado é "por rever", nunca "errado".
+// Auditoria externa 2026-11-23 (C-01): «Não se aplica n=m/M; não fiz o cálculo.» tem a relação certa,
+// mas nega o processo. Fica por rever, sem pontos automáticos.
 const PROCESS_DENIAL_PATTERNS=Object.freeze([
   /\bnao\s+(fiz|faco|calculei|usei|utilizei|apliquei|resolvi|sei|percebi|consegui)\b/u,
   /\bnao\s+se\s+aplica\b/u,
@@ -73,368 +24,245 @@ const PROCESS_DENIAL_PATTERNS=Object.freeze([
   /\bsem\s+(fazer|calculo|calculos|calcular|resolver)\b/u,
   /\b(chutei|adivinhei|palpite|ao\s+calhas|a\s+sorte|copiei)\b/u
 ]);
-
 export function processDenied(work){
   const text=String(work??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
   return PROCESS_DENIAL_PATTERNS.some(pattern=>pattern.test(text));
 }
 
-// Segunda revisão por IA do Modelo 2 (2026-12-05): o reconhecimento por
-// «contém / está contido» dava a cotação toda a «Ec=Ep=0 no ponto de chegada»
-// (contém «Ec=Ep»), a «Kc=[NH₃]²/([N₂][H₂]³) × 10» (contém a expressão certa) e a
-// símbolos isolados como «n» ou «Kc» (estão contidos na relação aceite). Agora a
-// resolução é partida em orações e cada oração em membros separados por «=»; uma
-// relação aceite só conta se todos os seus membros coincidirem, por ordem, com
-// membros consecutivos da resolução. Acrescentar um fator a um membro deixa de
-// coincidir; um símbolo isolado não demonstra o método.
-const SUBSCRIPTS=Object.freeze({"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9"});
-const CLAUSE_SEPARATOR=/[;\n]+|,\s+|\.\s+|:\s+|\s+(?:logo|ent[aã]o|portanto|donde|e|com|onde|pois|porque|assim|sendo|ou\s+seja)\s+/iu;
-
-function normalizeRelation(value){
-  return normalizeText(String(value??"")
-    .replace(/[₀-₉]/gu,char=>SUBSCRIPTS[char])
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*[⁰¹²³⁴⁵⁶⁷⁸⁹][⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*/gu,run=>"^"+[...run].map(char=>SUPERSCRIPT_DIGITS[char]).join(""))
-    .replace(/[−–]/gu,"-")
-    .replace(/(\d)\s*[xX]\s*(?=10)/gu,"$1×")
-    .replace(/≈/gu,"=")
-    .replace(/½/gu,"1/2")
-    .replace(/√/gu,"sqrt"))
-    .replace(/_/g,"")
-    .replace(/\(1\/2\)/g,"1/2")
-    .replace(/(?<=\p{L})\.(?=\p{L})/gu,"")
-    // Multiplicação explícita ou implícita entre símbolos: «n×N_A» = «nNA»,
-    // «[N₂]×[H₂]³» = «[N₂][H₂]³». Entre dois algarismos o sinal fica.
-    .replace(/\*/g,(sign,offset,text)=>/\d/.test(text[offset-1]||"")&&/\d/.test(text[offset+1]||"")?sign:"");
-}
-
-const PLAIN_NUMBER=/^([-+]?\d+(?:\.\d+)?)(?:e([-+]?\d+)|\*10\^\(?([-+]?\d+)\)?)?([\p{L}%°µ][\p{L}\d%°µ\/\-^.]*)?$/u;
-
-// Número simples no fim de uma cadeia de igualdades («… = 100 J»), com a unidade
-// eventualmente colada; devolve null para expressões («9.00/18.0»).
-function plainNumber(segment){
-  const match=String(segment||"").match(PLAIN_NUMBER);
-  if(!match)return null;
-  const exponent=Number(match[2]??match[3]??0);
-  const value=Number(match[1])*10**exponent;
-  return Number.isFinite(value)?value:null;
-}
-
-function segmentMatches(workSegment,targetSegment){
-  if(workSegment===targetSegment)return true;
-  // «36 J» coincide com o membro numérico «36» de uma relação aceite.
-  const target=plainNumber(targetSegment),work=plainNumber(workSegment);
-  return target!==null&&work!==null&&!/[\p{L}%°µ]/u.test(targetSegment)&&Math.abs(target-work)<=Math.abs(target)*1e-9;
-}
-
-function clauseVariants(clause){
-  const variants=[clause];
-  let rest=clause;
-  for(let index=0;index<6;index+=1){
-    const match=rest.match(/^\s*\p{L}+[\s:]+/u);
-    if(!match)break;
-    rest=rest.slice(match[0].length);
-    if(rest.trim())variants.push(rest);
-  }
-  return variants;
-}
-
-// Fim numérico da oração coerente com o resultado escrito (aceita kJ/J, % e razão).
-function consistentWithResult(chainEnd,result){
-  if(chainEnd===null||result===null)return true;
-  const scale=Math.max(Math.abs(result),Math.abs(chainEnd));
-  if(scale===0)return true;
-  return [1,1e3,1e-3,100,0.01,1e6,1e-6].some(factor=>Math.abs(chainEnd*factor-result)<=Math.max(Math.abs(result)*0.02,1e-12));
-}
-
-// Devolve "accepted", "contradiction" ou "unknown".
-function relationStatus(work,accepted=[],result=null){
-  const targets=accepted.map(candidate=>normalizeRelation(candidate).split("=")).filter(segments=>segments.some(Boolean));
-  if(!targets.length)return "unknown";
-  let contradiction=false;
-  for(const clause of String(work??"").split(CLAUSE_SEPARATOR).map(part=>part?.trim()).filter(Boolean)){
-    for(const variant of clauseVariants(clause)){
-      const segments=normalizeRelation(variant).split("=");
-      if(!segments.some(Boolean))continue;
-      for(const target of targets){
-        for(let start=0;start+target.length<=segments.length;start+=1){
-          if(!target.every((segment,index)=>segmentMatches(segments[start+index],segment)))continue;
-          const trailing=segments.slice(start+target.length);
-          const chainEnd=trailing.length?plainNumber(trailing[trailing.length-1]):null;
-          if(consistentWithResult(chainEnd,result))return "accepted";
-          contradiction=true;
-        }
-      }
-    }
-  }
-  return contradiction?"contradiction":"unknown";
-}
-
-// Há valores substituídos na resolução (e não só índices como em [NH₃]²)?
-function showsSubstitutedValues(work){
-  return /(^|[^\p{L}\d\]^.])\d/u.test(normalizeRelation(work));
-}
-
-function normalizeUnit(unit){
-  return normalizeText(unit).replace(/\^/g,"").replace(/³/g,"3");
-}
-
-function unitAccepted(unit,stepPolicy={}){
-  const accepted=stepPolicy.acceptedUnits||[];
-  if(!accepted.length)return true;
-  const normalized=normalizeUnit(unit);
-  const candidates=[...accepted,...Object.keys(stepPolicy.unitScales||{})].map(normalizeUnit);
-  // Contagens: «átomos de H» ou «moléculas de H₂O» identificam a entidade contada.
-  return candidates.some(candidate=>candidate===normalized||(stepPolicy.unitOptional&&normalized.startsWith(candidate)));
-}
-
-function numericInExpectedUnit(value,unit,policy){
-  const normalized=normalizeUnit(unit);
-  const scales=policy?.unitScales||{};
-  for(const [key,scale] of Object.entries(scales)){
-    if(normalizeUnit(key)===normalized)return value*Number(scale);
-  }
-  return value;
-}
-
-function closeEnough(value,target,tolerance){
-  return value!==null&&Math.abs(value-Number(target))<=Math.max(0,Number(tolerance)||0);
-}
-
-// Avaliador mínimo e seguro para as expressões de propagação das políticas
-// (p. ex. "Q/E*100" ou "nh3^2/(n2*h2^3)"): números, identificadores de etapas,
-// + − × ÷ ^, parênteses e sqrt(). Nada é executado como código.
-export function evaluatePolicyExpression(expression,variables={}){
-  const tokens=String(expression||"").match(/\d+(?:\.\d+)?(?:e[-+]?\d+)?|[A-Za-z_]\w*|[-+*/^()]/g)||[];
-  let position=0;
-  const peek=()=>tokens[position];
-  const take=()=>tokens[position++];
-  function sum(){
-    let value=product();
-    while(peek()==="+"||peek()==="-")value=take()==="+"?value+product():value-product();
-    return value;
-  }
-  function product(){
-    let value=unary();
-    while(peek()==="*"||peek()==="/")value=take()==="*"?value*unary():value/unary();
-    return value;
-  }
-  function unary(){
-    if(peek()==="-"){take();return -unary();}
-    if(peek()==="+"){take();return unary();}
-    return power();
-  }
-  function power(){
-    const base=primary();
-    if(peek()==="^"){take();return base**unary();}
-    return base;
-  }
-  function primary(){
-    const token=take();
-    if(token===undefined)throw new Error("expressão incompleta");
-    if(token==="("){const value=sum();if(take()!==")")throw new Error("parêntese");return value;}
-    if(/^\d/.test(token))return Number(token);
-    if(token==="sqrt"){if(take()!=="(")throw new Error("sqrt");const value=sum();if(take()!==")")throw new Error("parêntese");return Math.sqrt(value);}
-    if(Object.prototype.hasOwnProperty.call(variables,token)&&Number.isFinite(variables[token]))return variables[token];
-    throw new Error("símbolo desconhecido: "+token);
-  }
-  try{
-    const value=sum();
-    return position===tokens.length&&Number.isFinite(value)?value:null;
-  }catch{
-    return null;
-  }
-}
-
-// Propagação (follow-through): recalcula a etapa com os valores que o aluno obteve
-// nas etapas demonstradas. Com várias fontes ("expression"), uma fonte não
-// demonstrada entra com o valor de referência.
-function followThroughValue(policy,values,traversed,referenceValues){
-  if(!policy)return null;
-  if(policy.kind==="expression"){
-    const sources=Array.isArray(policy.from)?policy.from:[policy.from];
-    if(!sources.some(id=>traversed[id]&&values[id]!==undefined))return null;
-    const variables={};
-    for(const id of sources)variables[id]=traversed[id]&&values[id]!==undefined?values[id]:referenceValues[id];
-    return evaluatePolicyExpression(policy.expression,variables);
-  }
-  const previous=policy.from&&traversed[policy.from]&&values[policy.from]!==undefined?values[policy.from]:null;
-  if(previous===null)return null;
-  if(policy.kind==="multiply")return previous*Number(policy.factor);
-  if(policy.kind==="divide")return previous/Number(policy.factor);
-  if(policy.kind==="constantDivide")return Number(policy.factor)/previous;
-  if(policy.kind==="sqrtScaled")return Math.sqrt(Number(policy.factor)*previous);
-  return null;
-}
-
-function outsideValidRange(value,range){
-  if(!Array.isArray(range)||value===null)return false;
-  const [min,max]=range;
-  return (min!==null&&min!==undefined&&value<Number(min))||(max!==null&&max!==undefined&&value>Number(max));
-}
+// ---------- mensagens ----------
+const number=value=>scientificNumber(value,3);
+// 60, 1 000, 10⁹: fatores de conversão, sem algarismos a mais.
+const timesText=factor=>factor>=1e6&&Number.isInteger(Math.round(Math.log10(factor)*1e6)/1e6)?scientificNumber(factor,1).replace("1×",""):scientificNumber(factor,String(Math.round(factor)).replace(/0+$/,"").length);
+const NOTES={
+  implied:where=>`Já está feita na etapa ${where}.`,
+  followThrough:"Certa com o valor que obtiveste antes: o mesmo erro não desconta outra vez.",
+  data:({kind,typed,meant})=>kind==="rounded"
+    ?`Usaste ${withSuperscripts(typed)} em vez de ${number(meant)}. Os dados do enunciado não se arredondam.`
+    :`Usaste ${withSuperscripts(typed)} onde devia estar ${number(meant)}: ${kind==="miscopied"?"um dado mal copiado":"um valor intermédio errado"}.`,
+  chain:({shown,value})=>`«${withSuperscripts(shown)}» dá ${number(value)}: há um erro de cálculo ou de cópia.`,
+  twoValues:(end,typed)=>`A resolução acaba em ${number(end.value)}, mas o resultado que indicas é ${number(typed.value)}: há um erro de cálculo ou de cópia.`,
+  calculation:value=>`A conta está bem montada, mas dá ${number(value)}: há um erro de cálculo.`,
+  swapped:({typed,meant})=>`A relação está certa, mas usaste ${withSuperscripts(typed)} onde devia estar ${number(meant)}.`,
+  algebra:`A relação de partida está certa, mas foi mal transformada.`,
+  conversion:factor=>`Faltou converter unidades: o valor está ${timesText(factor>1?factor:1/factor)} vezes ${factor>1?"maior":"menor"} do que devia.`,
+  ratio:`O rendimento é pedido em percentagem: falta multiplicar a razão por 100.`,
+  sign:`Pede-se um módulo, que é sempre positivo.`,
+  unitMissing:`Falta a unidade no resultado pedido.`,
+  unitWrong:unit=>`«${unit}» não é uma unidade desta grandeza.`,
+  unitMismatch:(unit,asked)=>`O valor está certo em ${asked}, mas escreveste ${unit}.`,
+  unitInPassing:unit=>`A unidade certa é ${unit}. Num resultado intermédio não desconta.`,
+  unitAsked:unit=>`O enunciado pede o resultado em ${unit}.`,
+  unfinished:`Falta acabar a conta e apresentar o valor.`,
+  processMissing:"Falta mostrar como chegaste a este valor. No exame, uma etapa sem cálculos vale zero.",
+  calculationMissing:"A relação está certa, mas falta a conta e o valor não está certo. No exame, a relação sozinha só conta com o resultado certo: mostra a substituição dos valores.",
+  partOnly:"Esta conta é só uma parte do caminho até à grandeza pedida. No exame, a etapa por acabar vale zero.",
+  resultMissing:"Falta fazer a conta e apresentar o valor.",
+  dependency:label=>`Esta etapa precisa de «${label}», que não calculaste nem indicaste com o valor certo. No exame, uma etapa que depende de outra em falta vale zero.`,
+  wrongRelation:"Esta expressão não dá a grandeza pedida. No exame, a etapa em que é usada vale zero.",
+  invalid:"Este valor não tem significado físico. No exame, as etapas em que é obtido ou usado valem zero.",
+  review:"A app não conseguiu verificar automaticamente este processo. Pode ser cientificamente válido; compara-o com a resolução.",
+  denied:"A justificação nega ou não mostra o processo desta etapa. A app não atribui pontos automáticos; compara com a resolução.",
+  contradiction:"A resolução escrita chega a um valor diferente do resultado indicado. A app não atribui pontos automáticos; compara com a resolução."
+};
 
 function penaltyFor(type1Count,type2Count){
-  if(type2Count>1)return PHYSICS_CHEMISTRY_A_STEPWISE_RULES.multipleType2Penalty;
-  if(type2Count===1)return PHYSICS_CHEMISTRY_A_STEPWISE_RULES.oneType2Penalty;
-  if(type1Count>0)return PHYSICS_CHEMISTRY_A_STEPWISE_RULES.type1Penalty;
-  return 0;
+  const rules=PHYSICS_CHEMISTRY_A_STEPWISE_RULES;
+  return type2Count>1?rules.multipleType2Penalty:type2Count===1?rules.oneType2Penalty:type1Count>0?rules.type1Penalty:0;
 }
 
-export function normalizePhysicsChemistryStepAnswer(value){
-  return normalizedStepAnswer(value);
+// O motivo de uma etapa valer zero, para a memória de erros (app/lib/recurringErrorMemory.js).
+const ZERO_REASONS={"wrong-relation":"wrong_quantity","process-missing":"missing_work","calculation-missing":"missing_work"};
+
+// ---------- uma etapa ----------
+// O resultado que o aluno apresenta: a caixa do resultado ou, em branco, o valor em que a resolução acaba.
+function presentedResult(answer,reading){
+  const typed=readResult(answer.result)||reading?.closing||null;
+  return typed&&{...typed,unit:answer.unit.trim()||typed.unit||""};
+}
+// Um erro conhecido a resolver a equação: esquecer a raiz ou trocar a divisão.
+const badlySolved=(value,right)=>[right*right,Math.sqrt(Math.abs(right)),1/right].some(other=>Number.isFinite(other)&&Math.abs(value-other)<=0.006*Math.abs(other));
+
+// Compara o resultado apresentado com o que o processo dá. Devolve o estado da etapa.
+function judgeResult({step,spec,reading,result,targets,reference,scaledBefore}){
+  const asked=step.unit?compareUnit(result.unit,step.unit):{status:"ok",factor:1},percent=step.unit==="%",counted=!!readUnit(step.unit)?.count;
+  const size=number=>spec.magnitude?Math.abs(number):number;
+  const typed={value:size(result.value)*asked.factor,place:result.place*asked.factor},fits=target=>roundsTo(typed,size(target))&&Math.sign(typed.value||1)===Math.sign(size(target)||1);
+  const right=fits(reference)||Math.abs(typed.value-size(reference))<=Math.max(0,Number(step.tolerance)||0),own=right||targets.some(fits);
+  const factor=own&&!(scaledBefore&&!right)?null:[reference,...targets].map(target=>conversionBetween(typed.value,size(target))).find(Boolean)??null;
+  const errors=[],add=(type,reason,note,status)=>errors.push({type,reason,note,status});
+  // «340 km/h»: o número está certo noutra unidade.
+  if(!own&&factor===null&&asked.status==="ok"&&[reference,...targets].some(target=>roundsTo({value:size(result.value),place:result.place},size(target)))){
+    if(spec.requested)add(2,"units",NOTES.unitMismatch(result.unit,step.unit),"unit-error");
+    return {status:"ok",value:size(result.value),right:roundsTo({value:size(result.value),place:result.place},size(reference)),scaled:false,errors};
+  }
+  if(!own||factor!==null){
+    if(factor===null){
+      const [min,max]=spec.range||[null,null];
+      if((min!==null&&typed.value<min)||(max!==null&&typed.value>max))return {status:"physically-invalid",value:typed.value};
+      if(reading.row){
+        if(badlySolved(typed.value,size(reading.row.expected)))add(2,"rearrangement",NOTES.algebra,"analytical-error");
+        else add(1,"calculation_error",NOTES.calculation(reading.row.expected/asked.factor),"numeric-error");
+      }else if(reading.wrong.some(value=>roundsTo(typed,size(value))||conversionBetween(typed.value,size(value))))add(2,"rearrangement",reading.swapped?NOTES.swapped(reading.swapped):NOTES.algebra,"analytical-error");
+      else if(reading.open)add(1,"calculation_error",`O valor não está certo: há um erro de cálculo.`,"numeric-error");
+      else return {status:"calculation-missing",value:typed.value};
+    }else if(!spec.requested)return {status:"ok",value:typed.value,right:false,scaled:true,errors};
+    else if(percent&&factor===0.01)add(2,"unit_ratio",NOTES.ratio,"presentation-error");
+    else if(asked.status==="ok")add(2,"unit_conversion",NOTES.conversion(factor),"conversion-error");
+  }else if(!right){
+    const [min,max]=spec.range||[null,null];
+    if((min!==null&&typed.value<min)||(max!==null&&typed.value>max))return {status:"physically-invalid",value:typed.value};
+  }
+  if(spec.magnitude&&result.value<0)add(2,"sign",NOTES.sign,"presentation-error");
+  if(spec.requested&&!errors.some(error=>/^unit/.test(error.reason))){
+    if(asked.status==="wrong")add(2,"units",NOTES.unitWrong(result.unit),"unit-error");
+    else if(asked.status==="missing"&&!counted&&!percent)add(2,"units",NOTES.unitMissing,"unit-error");
+    else if(asked.status==="ok"&&spec.fixedUnit&&Math.abs(asked.factor-1)>1e-9)add(2,"units",NOTES.unitAsked(step.unit),"unit-error");
+  }
+  return {status:"ok",value:typed.value,right,scaled:factor!==null,errors,hint:!spec.requested&&asked.status==="wrong"?NOTES.unitInPassing(step.unit):""};
 }
 
+// ---------- o problema ----------
+const memory=new Map();
 export function gradePhysicsChemistryStepwise(item,value){
-  const policy=physicsChemistryStepwisePolicyFor(item);
-  const answers=value?.steps&&typeof value.steps==="object"?value.steps:{};
-  const numericValues={};
-  const referenceValues=Object.fromEntries((item.steps||[]).filter(step=>step.type==="numeric").map(step=>[step.id,Number(step.value)]));
-  const traversed={};
-  const steps=[];
-  let type1Count=0,type2Count=0,requiresReview=false;
-
-  for(const step of item.steps||[]){
-    const row=normalizedStepAnswer(answers[step.id]);
-    const stepPolicy=policy.steps?.[step.id]||{};
-    const rawNumeric=step.type==="numeric"?numberFrom(row.result):null;
-    const numeric=rawNumeric===null?null:numericInExpectedUnit(rawNumeric,row.unit,stepPolicy);
-    if(step.type==="numeric"&&numeric!==null)numericValues[step.id]=numeric;
-    const anyInput=Boolean(row.work.trim()||row.result.trim()||row.unit.trim());
-    if(!anyInput){
-      steps.push({id:step.id,status:"unanswered",points:0,maxPoints:step.points,expected:step.expected,answer:row,errorType:null});
-      continue;
-    }
-
-    if(!row.work.trim()){
-      steps.push({id:step.id,status:"process-missing",points:0,maxPoints:step.points,expected:step.expected,answer:row,errorType:"process-omitted",note:"O processo desta etapa não ficou evidenciado."});
-      continue;
-    }
-
-    if(processDenied(row.work)){
-      requiresReview=true;
-      steps.push({id:step.id,status:"contradiction-review",points:null,maxPoints:step.points,expected:step.expected,answer:row,errorType:null,note:"A justificação nega ou não mostra o processo desta etapa. A app não atribui pontos automáticos; compara com a resolução."});
-      continue;
-    }
-    const relation=relationStatus(row.work,stepPolicy.acceptedRelations||step.accepted||[],rawNumeric);
-    if(relation==="contradiction"){
-      requiresReview=true;
-      steps.push({id:step.id,status:"contradiction-review",points:null,maxPoints:step.points,expected:step.expected,answer:row,errorType:null,note:"A resolução escrita chega a um valor diferente do resultado indicado. A app não atribui pontos automáticos; compara com a resolução."});
-      continue;
-    }
-    if(relation!=="accepted"){
-      requiresReview=true;
-      steps.push({id:step.id,status:"alternative-method-review",points:null,maxPoints:step.points,expected:step.expected,answer:row,errorType:null,note:"A app não conseguiu verificar automaticamente este processo. Pode ser cientificamente válido; compara-o com a resolução."});
-      continue;
-    }
-    // Uma etapa que depende de valores anteriores (p. ex. Kc a partir das
-    // concentrações) só demonstra o cálculo se esses valores foram determinados
-    // nas etapas anteriores ou substituídos na própria etapa.
-    if(stepPolicy.requires?.length&&!stepPolicy.requires.every(id=>traversed[id])&&!showsSubstitutedValues(row.work)){
-      steps.push({id:step.id,status:"process-missing",points:0,maxPoints:step.points,expected:step.expected,answer:row,errorType:"process-omitted",note:"Esta etapa depende de valores que não foram determinados nas etapas anteriores nem substituídos aqui; o cálculo não ficou evidenciado."});
-      continue;
-    }
-    traversed[step.id]=true;
-
-    if(step.type==="text"){
-      // Mesma comparação por membros: «Kc» sozinho ou a expressão com um fator a mais
-      // deixam de confirmar o resultado simbólico.
-      const accepted=[step.expected,...(step.accepted||[]),...(stepPolicy.acceptedRelations||[])].filter(Boolean);
-      const correct=relationStatus(row.result||row.work,accepted)==="accepted";
-      if(correct){
-        steps.push({id:step.id,status:"correct",correct:true,points:step.points,maxPoints:step.points,expected:step.expected,answer:row,errorType:null});
-      }else{
-        type2Count+=1;
-        steps.push({id:step.id,status:"analytical-error",correct:false,points:step.points,maxPoints:step.points,expected:step.expected,answer:row,errorType:2,note:"O processo base está identificado, mas o resultado simbólico não foi confirmado pela app."});
-      }
-      continue;
-    }
-
-    if(numeric===null){
-      steps.push({id:step.id,status:"result-missing",points:0,maxPoints:step.points,expected:step.expected,answer:row,errorType:null,note:"Falta apresentar o resultado numérico da etapa."});
-      continue;
-    }
-
-    let status="correct",errorType=null,note="",points=step.points,unitHandled=false;
-    const unitScale=rawNumeric?Math.abs(numeric/rawNumeric):1;
-    const roundingTolerance=declaredRoundingHalfUnit(row.result)*unitScale;
-    const tolerance=Math.max(Number(step.tolerance)||0,roundingTolerance);
-    const propagated=followThroughValue(stepPolicy.followThrough,numericValues,traversed,referenceValues);
-    const matchValue=(candidate,candidateTolerance)=>{
-      if(closeEnough(candidate,step.value,candidateTolerance))return "direct";
-      if(propagated!==null&&closeEnough(candidate,propagated,Math.max(candidateTolerance,Math.abs(propagated)*0.005)))return "follow-through";
-      return null;
-    };
-    let usedValue=numeric;
-    let match=matchValue(numeric,tolerance);
-    // Rendimento pedido em percentagem e escrito como razão (0,836 em vez de 83,6 %):
-    // o valor está certo; é um erro de apresentação (tipo 2), não de cálculo.
-    if(!match&&stepPolicy.acceptRatioForPercent&&!row.unit.trim()){
-      const ratioMatch=matchValue(numeric*100,Math.max(Number(step.tolerance)||0,declaredRoundingHalfUnit(row.result)*100));
-      if(ratioMatch){
-        match=ratioMatch;
-        usedValue=numeric*100;
-        unitHandled=true;
-        errorType=2;
-        type2Count+=1;
-        note="Pediu-se o resultado em percentagem: o valor está certo, mas foi apresentado como razão (erro de apresentação, tipo 2).";
-      }
-    }
-    const direct=match==="direct";
-    if(outsideValidRange(usedValue,stepPolicy.validRange)){
-      // Um valor sem significado físico (p. ex. rendimento acima de 100 %) não
-      // recebe crédito de propagação: o aluno devia ter detetado o erro.
-      if(errorType===2)type2Count-=1;
-      steps.push({id:step.id,status:"physically-invalid",correct:false,points:0,maxPoints:step.points,expected:step.expected,answer:row,errorType:null,note:"Este resultado não tem significado físico (por exemplo, um rendimento superior a 100 %). A etapa não recebe pontos, mesmo que resulte de um valor anterior."});
-      continue;
-    }
-    if(match==="follow-through"){
-      status="follow-through";
-      note=(note?note+" ":"")+"A etapa está coerente com os valores obtidos anteriormente; conserva crédito metodológico e o erro anterior é tratado separadamente.";
-    }else if(!match){
-      status="numeric-error";
-      errorType=1;
-      type1Count+=1;
-      note="Com a relação correta, a diferença numérica é tratada provisoriamente como erro de cálculo.";
-    }else if(unitHandled){
-      status="presentation-error";
-    }
-
-    if(!unitHandled&&stepPolicy.acceptedUnits?.length){
-      const unitText=row.unit.trim();
-      const wrongUnit=unitText&&!unitAccepted(unitText,stepPolicy);
-      const missingFinalUnit=!unitText&&stepPolicy.final&&step.unit&&!stepPolicy.unitOptional;
-      if(wrongUnit||missingFinalUnit){
-        errorType=2;
-        type2Count+=1;
-        status=status==="correct"?"unit-error":status;
-        note=(note?note+" ":"")+(wrongUnit
-          ?"A unidade indicada não corresponde à grandeza pedida."
-          :"No resultado final, a unidade está ausente ou não é reconhecida como equivalente.");
-      }
-    }
-
-    steps.push({id:step.id,status,correct:direct,points,maxPoints:step.points,expected:step.expected,answer:row,errorType,note});
+  const steps=(item.steps||[]).map(step=>({step,answer:normalizePhysicsChemistryStepAnswer(value?.steps?.[step.id])}));
+  // No exame, cada letra escrita volta a corrigir todos os problemas: os que não mudaram não se refazem.
+  const key=JSON.stringify([item.id,item.maxPoints,steps.map(({step,answer})=>[step,answer])]);
+  if(!memory.has(key)){
+    if(memory.size>300)memory.clear();
+    memory.set(key,grade(item,steps));
   }
+  return memory.get(key);
+}
 
-  const answered=steps.some(step=>step.status!=="unanswered");
-  if(!answered)return {status:"unanswered",final:false,correct:null,points:null,provisionalPoints:0,maxPoints:item.maxPoints||10,gradingMode:item.gradingMode,steps,requiresReview:false};
+function grade(item,steps){
+  const maxPoints=item.maxPoints||10,base={final:false,correct:null,points:null,maxPoints,gradingMode:item.gradingMode};
+  const filled=answer=>[answer.work,answer.result,answer.unit].some(part=>part.trim());
+  if(!steps.some(({answer})=>filled(answer)))return {...base,status:"unanswered",provisionalPoints:0,steps:steps.map(({step,answer})=>({id:step.id,status:"unanswered",points:0,maxPoints:step.points,expected:step.expected,answer,errorType:null})),requiresReview:false};
 
-  const allProcessMissing=steps.filter(step=>step.status!=="unanswered").every(step=>["process-missing","result-missing"].includes(step.status));
-  if(allProcessMissing&&PHYSICS_CHEMISTRY_A_STEPWISE_RULES.finalAnswerOnlyZero){
-    return {
-      status:"provisional-review",final:false,correct:null,points:null,provisionalPoints:0,maxPoints:item.maxPoints||10,gradingMode:item.gradingMode,steps,
-      type1Count,type2Count,penalty:0,requiresReview,
-      note:"Só o resultado final, sem processo percorrido, não permite atribuir pontuação num item organizado por etapas."
-    };
+  const model=physicsChemistryStepwisePolicyFor(item),reference=model&&environmentOf(model),order=Object.fromEntries(steps.map(({step},index)=>[step.id,index+1]));
+  const own={},exact={},rows={};
+  for(const {step,answer} of steps){
+    const spec=model?.steps?.[step.id],row=rows[step.id]={id:step.id,answer,errors:[],note:"",value:null};
+    const zero=(status,note)=>Object.assign(row,{status,points:0,note}),review=(status,note)=>Object.assign(row,{status,points:null,note});
+    if(answer.work.trim()&&processDenied(answer.work)){review("contradiction-review",NOTES.denied);continue}
+    if(!spec){if(filled(answer))review("alternative-method-review",NOTES.review);else zero("unanswered","");continue}
+
+    const symbol=symbolOf(model,step.id),typedBox=readResult(answer.result),boxUnit=step.unit?compareUnit(answer.unit||typedBox?.unit,step.unit):{factor:1};
+    const typed=typedBox&&{value:typedBox.value*boxUnit.factor,place:typedBox.place*boxUnit.factor};
+    const read=work=>readProcess(work,{model,stepId:step.id,own,exact,typed});
+    let reading=answer.work.trim()?read(answer.work):null,place=step.id;
+    // A resolução é uma só: o processo desta etapa pode estar escrito noutra caixa. O que já serve para a
+    // etapa dessa caixa não conta duas vezes: «V=n/c» não mostra como se chegou a n.
+    const elsewhere=!reading||(!reading.row&&!reading.relation&&(reading.bare||reading.wrong.length))?steps.filter(other=>other.step.id!==step.id&&other.answer.work.trim()&&!processDenied(other.answer.work)).map(other=>{
+      const shared=symbolOf(model,other.step.id)===symbol,serves=statement=>{const own=readProcess(statement,{model,stepId:other.step.id});return !!(own.row||own.relation)};
+      const text=shared?other.answer.work:statementsOf(other.answer.work).filter(statement=>!serves(statement)).join(" ; ");
+      return text&&{place:other.step.id,reading:read(text)};
+    }).filter(Boolean):[];
+    if(!reading||reading.bare){
+      const found=elsewhere.find(other=>other.reading.row||other.reading.relation);
+      if(found){reading=found.reading;place=found.place}
+    }else if(elsewhere.length){
+      // A relação certa também pode lá estar: a expressão de Kc, na etapa anterior.
+      const relation=elsewhere.map(other=>other.reading.relation).find(Boolean);
+      if(relation)reading={...reading,relation};
+    }
+    row.place=place;row.reading=reading;
+    if(!reading){if(filled(answer))zero("process-missing",NOTES.processMissing);else zero("unanswered","")}
+
+    const result=step.type==="numeric"?presentedResult(answer,reading):null;
+    const targets=[environmentOf(model,own)[symbol],environmentOf(model,{...own,...exact})[symbol],...(reading?.row?[reading.row.expected]:[])];
+    const scaledBefore=needsOf(model,step.id).some(id=>rows[id]?.scaled);
+    const judge=source=>judgeResult({step,spec,reading:source,result,targets,reference:reference[symbol],scaledBefore});
+    if(result){row.value=judge({...(reading||{}),row:null,wrong:[],open:false}).value;own[step.id]=row.value}
+    const correctValue=result&&(()=>{const check=judge({row:null,wrong:[],open:false});return check.status==="ok"&&check.right&&!check.errors.some(error=>error.reason==="unit_conversion")})();
+    const [min,max]=spec.range||[null,null],datum=result&&Object.values(model.given).some(value=>same(row.value,value));
+    row.trusted=!!correctValue||!!datum;
+    row.meaningless=!!result&&!correctValue&&((min!==null&&row.value<min)||(max!==null&&row.value>max))&&conversionBetween(row.value,reference[symbol])===null;
+    if(!reading)continue;
+
+    if(!reading.row&&!reading.relation&&!(reading.partial&&correctValue)){
+      const agrees=result&&reading.wrong.some(value=>roundsTo({value:row.value,place:result.place},value)||conversionBetween(row.value,value));
+      if(reading.bare)zero("process-missing",NOTES.processMissing);
+      else if(reading.wrong.length&&!reading.open&&(agrees||!result||!correctValue)){zero("wrong-relation",NOTES.wrongRelation);row.trusted=true}
+      else if(reading.wrong.length&&!reading.open)review("contradiction-review",NOTES.contradiction);
+      else if(reading.partial&&!reading.open){
+        const stopped=result&&reading.partial.values.some(value=>roundsTo({value:row.value,place:result.place},value)||conversionBetween(row.value,value));
+        zero("calculation-missing",stopped?NOTES.partOnly:result?NOTES.calculationMissing:NOTES.resultMissing);
+        if(stopped)row.trusted=true;
+      }
+      else{review("alternative-method-review",NOTES.review);row.trusted=true}
+      continue;
+    }
+    // Uma etapa que depende de outra em falta, ou de um valor que apareceu sem explicação, vale zero.
+    const source=reading.row||reading.relation||{uses:{},implied:[]};
+    const missing=Object.entries(source.uses).map(([name,use])=>({use,id:Object.keys(model.steps).find(id=>id!==step.id&&symbolOf(model,id)===name)})).find(({use,id})=>{
+      if(!id||order[id]>order[step.id]||source.implied.includes(id))return false;
+      const before=rows[id];
+      if(before.meaningless)return !use.shown||!roundsTo({value:use.value,place:Math.abs(use.value)*0.01},reference[symbolOf(model,id)]);
+      if(before.trusted||before.points!==0)return false;
+      return !use.shown||(before.value!==null&&roundsTo({value:use.value,place:Math.abs(use.value)*0.01},before.value));
+    });
+    if(missing&&rows[missing.id].meaningless){zero("physically-invalid",NOTES.invalid);row.meaningless=true;continue}
+    if(missing){zero("dependency-missing",NOTES.dependency(steps.find(({step:{id}})=>id===missing.id).step.label));continue}
+
+    if(step.type!=="numeric"){Object.assign(row,{status:"correct",points:step.points,trusted:true});continue}
+    const expected=reading.row?reading.row.expected:targets[0];
+    exact[step.id]=expected;
+    if(!result){Object.assign(row,{status:"correct",points:step.points,unfinished:reading.row?"calculation":"relation",trusted:true,value:null});continue}
+    const verdict=judge(reading);
+    if(verdict.status==="physically-invalid"){zero("physically-invalid",NOTES.invalid);row.trusted=false;continue}
+    if(verdict.status==="calculation-missing"){zero("calculation-missing",NOTES.calculationMissing);row.trusted=true;continue}
+    row.errors=verdict.errors;row.scaled=verdict.scaled&&!verdict.errors.length;row.trusted=true;
+    // A relação está certa e o resultado também, mas a conta à vista dá outra coisa.
+    if(!reading.row&&reading.miscalculated&&!row.errors.length&&!verdict.scaled)row.errors.push({type:1,reason:"calculation_error",note:NOTES.chain(reading.miscalculated),status:"numeric-error"});
+    if(reading.slip&&!row.errors.some(error=>error.type===1))row.errors.unshift({type:1,reason:"calculation_error",note:NOTES.chain(reading.slip),status:"numeric-error"});
+    // «n=m/M=0,02» e, na caixa do resultado, 0,2: dois valores para a mesma grandeza.
+    const end=typedBox&&reading.closing?.named?reading.closing:null;
+    if(end&&!row.errors.some(error=>error.type===1)&&!roundsTo(end,typedBox.value)&&!roundsTo(typedBox,end.value)&&conversionBetween(end.value,typedBox.value)===null)row.errors.push({type:1,reason:"calculation_error",note:NOTES.twoValues(end,typedBox),status:"numeric-error"});
+    for(const slip of (reading.row?.slips||[]).slice(0,1))row.errors.unshift({type:1,reason:slip.kind==="rounded"?"rounding":"data_copy",note:NOTES.data(slip),status:"data-error"});
+    const carried=!verdict.right&&!row.errors.length&&!row.scaled;
+    Object.assign(row,{points:step.points,status:carried?"follow-through":"correct",note:[carried?NOTES.followThrough:"",verdict.hint].filter(Boolean).join(" ")});
+    if(row.errors.some(error=>["calculation_error","rearrangement"].includes(error.reason)))exact[step.id]=row.value;
   }
+  settle();
 
-  const basePoints=steps.reduce((sum,step)=>sum+(Number.isFinite(step.points)?step.points:0),0);
-  const penalty=penaltyFor(type1Count,type2Count);
-  const provisionalPoints=requiresReview?null:Math.max(0,basePoints-penalty);
+  const list=steps.map(({step,answer})=>{
+    const {status,points,note,errors}=rows[step.id],counted=points?errors:[],main=counted[0];
+    return {id:step.id,status:main?.status||status,correct:status==="correct"&&!counted.length,points,maxPoints:step.points,expected:step.expected,answer,errorType:main?Math.max(...counted.map(error=>error.type)):null,reason:main?.reason||ZERO_REASONS[status]||null,note:counted.length?counted.map(error=>error.note).join(" "):note};
+  });
+  const errors=list.flatMap((_,index)=>{const row=rows[steps[index].step.id];return row.points?row.errors:[]});
+  // As conversões em falta contam como um só erro, por mais que sejam; os outros contam um a um.
+  const type1Count=errors.filter(error=>error.type===1).length,conversions=errors.filter(error=>error.reason==="unit_conversion").length;
+  const type2Count=errors.filter(error=>error.type===2).length-Math.max(0,conversions-1);
+  const requiresReview=list.some(row=>row.points===null),penalty=penaltyFor(type1Count,type2Count);
+  const confirmedPoints=Math.max(0,list.reduce((sum,row)=>sum+(row.points||0),0)-penalty);
+  const onlyResults=!requiresReview&&list.every(row=>["unanswered","process-missing"].includes(row.status));
   return {
-    status:"provisional-review",final:false,correct:null,points:null,provisionalPoints,maxPoints:item.maxPoints||10,gradingMode:item.gradingMode,steps,
-    type1Count,type2Count,penalty,requiresReview,
+    ...base,status:"provisional-review",provisionalPoints:requiresReview?null:confirmedPoints,confirmedPoints,steps:list,type1Count,type2Count,penalty,requiresReview,
     note:requiresReview
-      ?"Há pelo menos uma etapa que a app não consegue avaliar automaticamente (processo alternativo, ou justificação que nega o próprio processo). A classificação não está disponível para essa parte da resposta."
-      :"Indicação provisória segundo regras gerais de itens por etapas: soma das etapas e desvalorização por erros detetáveis. Não substitui os critérios específicos oficiais."
+      ?"Há pelo menos uma etapa que a app não consegue avaliar automaticamente (processo alternativo, ou justificação que nega o próprio processo). Compara-a com a resolução."
+      :onlyResults
+        ?"Só o resultado final, sem processo, não dá pontos num problema organizado por etapas."
+        :"Corrigido com as regras gerais dos problemas de cálculo do exame nacional: soma das etapas, menos os erros. Não substitui os critérios específicos oficiais."
   };
+
+  // O que só se sabe com o problema todo: etapas feitas dentro de outras e contas deixadas a meio.
+  function settle(){
+    const done=Object.values(rows).filter(row=>row.points>0);
+    for(const {step} of steps){
+      const row=rows[step.id];
+      if(!["unanswered","process-missing"].includes(row.status)||(row.value!==null&&!row.trusted))continue;
+      const where=done.find(other=>(other.reading.row||other.reading.relation)?.implied.includes(step.id)||(other.reading.row&&model.steps[other.id].shows?.includes(step.id)));
+      if(where)Object.assign(row,{status:"correct",points:step.points,note:NOTES.implied(order[where.id])});
+    }
+    for(const {step} of steps){
+      const row=rows[step.id];
+      if(!row.unfinished)continue;
+      // Um valor intermédio por escrever não desconta, se a resolução continuar (situação 10).
+      const continues=steps.some(({step:next})=>order[next.id]>order[step.id]&&rows[next.id].points>0&&!rows[next.id].unfinished&&needsOf(model,next.id).includes(step.id));
+      if(continues)continue;
+      if(row.unfinished==="calculation")row.errors.push({type:2,reason:"missing_work",note:NOTES.unfinished,status:"result-missing"});
+      else Object.assign(row,{status:"result-missing",points:0,note:NOTES.resultMissing});
+    }
+  }
 }

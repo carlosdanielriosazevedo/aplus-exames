@@ -14,19 +14,16 @@ assert.equal(PHYSICS_CHEMISTRY_A_STEPWISE_RULES.finalAnswerOnlyZero,true);
 assert.equal(PHYSICS_CHEMISTRY_A_STEPWISE_RULES.alternativeValidMethods,true);
 assert.equal(PHYSICS_CHEMISTRY_A_STEPWISE_RULES.downstreamDependency,true);
 
-for(const item of PHYSICS_CHEMISTRY_A_CONSTRUCTED_ITEMS.filter(row=>row.responseType==="stepwise")){
-  const policy=physicsChemistryStepwisePolicyFor(item);
-  assert.equal(item.steps.every(step=>policy.steps?.[step.id]),true,item.id+": cada etapa deve ter política de reconhecimento.");
-  assert.equal(item.steps.every(step=>policy.steps[step.id].acceptedRelations?.length>=1),true,item.id+": cada etapa deve reconhecer pelo menos uma relação/processo.");
-}
+assert.equal(PHYSICS_CHEMISTRY_A_STEPWISE_RULES.itemPoints,12);
 
 // Todos os itens por etapas (banco e itens só de exame) têm de ter política: sem ela,
 // qualquer resolução ficava «por rever», mesmo totalmente certa (vaga 3, corrigido em 2026-12-05).
 const {PHYSICS_CHEMISTRY_A_ITEMS}=await import("../app/data/physicsChemistryFoundation.js");
 const {PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED}=await import("../app/data/physicsChemistryExamModel2.js");
 for(const item of [...PHYSICS_CHEMISTRY_A_ITEMS,...PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED].filter(row=>row.responseType==="stepwise")){
-  const policy=physicsChemistryStepwisePolicyFor(item);
-  assert.equal(item.steps.every(step=>policy.steps?.[step.id]?.acceptedRelations?.length>=1),true,item.id+": cada etapa deve ter política de reconhecimento.");
+  const model=physicsChemistryStepwisePolicyFor(item);
+  assert.equal(item.steps.every(step=>model?.steps?.[step.id]?.formulas?.length>=1),true,item.id+": cada etapa deve ter as fórmulas com que se confirma o processo.");
+  assert.equal(item.maxPoints,PHYSICS_CHEMISTRY_A_STEPWISE_RULES.itemPoints,item.id+": cotação de um problema de cálculo da prova 715.");
 }
 
 const al=byId("FQA-C-ELEM-01");
@@ -38,10 +35,10 @@ assert.equal(perfect.provisionalPoints,12);
 assert.equal(perfect.penalty,0);
 
 const carried=gradePhysicsChemistryResponse(al,{steps:{
-  n:{work:"n=m/M",result:"0,210",unit:"mol"},
+  n:{work:"n=m/M=5,40/27,0",result:"0,210",unit:"mol"},
   N:{work:"N=n×NA",result:String(0.210*6.02e23),unit:"átomos"}
 }});
-assert.equal(carried.type1Count,1,"relação correta + erro numérico deve ser reconhecida provisoriamente como tipo 1.");
+assert.equal(carried.type1Count,1,"conta bem montada + erro numérico deve ser reconhecida provisoriamente como tipo 1.");
 assert.equal(carried.steps[1].status,"follow-through","uma etapa dependente coerente deve manter crédito metodológico.");
 assert.equal(carried.provisionalPoints,11,"um ou mais erros tipo 1 implicam desvalorização provisória de 1 ponto.");
 
@@ -51,6 +48,14 @@ const badUnit=gradePhysicsChemistryResponse(al,{steps:{
 }});
 assert.equal(badUnit.type2Count,1);
 assert.equal(badUnit.provisionalPoints,10,"um erro tipo 2 deve retirar provisoriamente 2 pontos.");
+
+// Situação 8 dos critérios: sem a conta à vista, a relação só conta com o resultado certo.
+const hidden=gradePhysicsChemistryResponse(al,{steps:{
+  n:{work:"n=m/M",result:"0,210",unit:"mol"},
+  N:{work:"N=n×NA",result:String(0.210*6.02e23),unit:"átomos"}
+}});
+assert.equal(hidden.steps[0].status,"calculation-missing");
+assert.equal(hidden.provisionalPoints,7,"a etapa sem cálculos vale zero; a seguinte conta com o valor apresentado.");
 
 const finalOnly=gradePhysicsChemistryResponse(al,{steps:{
   N:{result:"1,204e23",unit:"átomos"}
@@ -63,6 +68,7 @@ const alternative=gradePhysicsChemistryResponse(al,{steps:{
 }});
 assert.equal(alternative.requiresReview,true);
 assert.equal(alternative.provisionalPoints,null,"processo alternativo não reconhecido deve ser remetido para revisão, não marcado como errado.");
+assert.equal(alternative.confirmedPoints,7,"os pontos das outras etapas ficam confirmados.");
 
 const dilution=byId("FQA-C-MAT-01");
 const ml=gradePhysicsChemistryResponse(dilution,{steps:{
@@ -94,4 +100,6 @@ assert.match(editor,/inputMode="decimal"/u,"resultados numéricos devem abrir te
 assert.match(css,/fqaRubricLevels button:focus-visible/u,"os controlos construídos devem ter foco de teclado visível.");
 assert.match(css,/@media\(max-width:430px\)/u,"o polimento deve contemplar ecrãs móveis estreitos.");
 
-console.log("✓ FQ A stepwise: processo + resultado + unidade · tipo 1/2 · follow-through · processos alternativos em revisão · evidência no Progresso");
+assert.doesNotMatch(editor,/placeholder=\{step\.unit\}/u,"a caixa da unidade não pode mostrar a resposta.");
+
+console.log("✓ FQ A stepwise: processo confirmado por cálculo + resultado + unidade · tipo 1/2 · follow-through · processos alternativos em revisão · evidência no Progresso");

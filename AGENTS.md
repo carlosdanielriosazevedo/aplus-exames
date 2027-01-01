@@ -126,6 +126,11 @@ Detalhes em `docs/operations/plano-app-de-topo.md` (secções 6b e Fase 3).
 ## Decisões do product owner — 2026-12-31 (pontuação das etapas de Matemática A)
 - **Cada etapa pontua como no exame nacional**, pelos critérios gerais da prova 635. Uma conta errada ou um número mal copiado tira 1 ponto à etapa onde acontece, mesmo com o resultado certo; o que a etapa não pede não conta; duas respostas diferentes para a mesma grandeza não pontuam. Só se desconta o que se prova por cálculo. Regra, fonte e limites em `docs/RESPONSE_VALIDATION.md` («Step boxes»).
 
+## Decisões do product owner — 2026-12-31 (critérios como no exame nacional)
+Ordem do product owner: «É EXTREMAMENTE IMPORTANTE, termos os nossos critérios de avaliação o mais parecido e coerente com os critérios de correção dos exames nacionais», nas três disciplinas.
+- **Problemas de cálculo de FQ A corrigidos pelos critérios gerais da prova 715.** O processo confirma-se por cálculo, com um modelo por problema (`app/data/physicsChemistryProblemModels.js`), e não por listas de frases. Erros de tipo 1 e 2 descontam uma só vez ao total. O que a app não lê fica por rever, sem apagar os pontos das outras etapas. Regras, fonte e limites em `docs/FQA_STEPWISE_GRADING.md`. Mudar um modelo é mudar a política de correção: exige nova revisão no registo `content/reviews/ai/physics-chemistry-a.json`.
+- **Cotações da prova 715:** 12 pontos cada problema de cálculo, 10 os outros itens, 5 problemas nos 15 obrigatórios. Para isso, no Modelo 1 um problema de ondas substitui uma explicação escrita, e os pontos que a app corrige passam de 162 para 180; no Modelo 2 continuam 170. Mantém-se tudo o resto da decisão de 2026-12-14: as explicações escritas não têm nota e o resultado nunca se apresenta em 200 pontos.
+
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
 A reviewed question changed later must lose the old approval automatically via version/fingerprint integrity.

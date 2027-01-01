@@ -12,6 +12,7 @@ import PausedActivityEyebrow,{PausedSessionMeta,PausedSessionStatus,pausedPositi
 import PausedSessionCard from "./PausedSessionCard";
 import PhysicsChemistryStimulus from "./PhysicsChemistryStimulus";
 import {PhysicsChemistryStepwiseEditor,PhysicsChemistryStepwiseReview} from "./PhysicsChemistryStepwise";
+import {gradePhysicsChemistryStepwise} from "../lib/physicsChemistryStepwiseGrader";
 import {PHYSICS_CHEMISTRY_A_DOMAINS,PHYSICS_CHEMISTRY_A_ITEMS,physicsChemistryDomainById,physicsChemistryItemById} from "../data/physicsChemistryFoundation";
 import {withoutSuspendedItems} from "../lib/contentSuspensions";
 import {physicsChemistrySubtopicById,physicsChemistrySubtopicsForDomain} from "../data/physicsChemistryTaxonomy";
@@ -22,8 +23,8 @@ import {advanceSubjectSession,beginSubjectSession,createSubjectSessionId,recordS
 import {activateSubjectState,finishSubjectOnboardingState,subjectGoal,subjectOnboardingStep} from "../lib/subjectWorkspace";
 import {subjectMissionCompletedToday} from "../lib/engagement";
 import {loadPhysicsChemistryExamDraft,physicsChemistryDraftAgeLabel} from "../lib/physicsChemistryExamDraft";
+import {migratePhysicsChemistryExamDraft} from "../lib/physicsChemistryExamDraftMigration";
 import {answerOptionState} from "../lib/feedbackCopy";
-import ScoreLossExplanation from "./ScoreLossExplanation";
 import PhysicsChemistryWrittenReview from "./PhysicsChemistryWrittenReview";
 import {isPhysicsChemistrySelfAssessment,physicsChemistrySelfAssessmentMap,physicsChemistrySelfAssessmentResult,restorePhysicsChemistrySelfAssessment} from "../lib/physicsChemistryRubric";
 import {writtenAnswerLongEnough,writtenAnswerMinimumHint} from "../lib/writtenAnswerMinimum";
@@ -117,6 +118,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
       ...PHYSICS_CHEMISTRY_A_FULL_EXAMS.map(({examId,route,title,blueprint})=>({id:examId,title,route,itemIds:[...blueprint.mandatoryItems,...blueprint.optionalItems].map(row=>row.id)}))
     ];
     setExamDrafts(candidates.map(candidate=>{
+      migratePhysicsChemistryExamDraft(candidate.id,candidate.itemIds);
       const draft=loadPhysicsChemistryExamDraft(candidate.id,candidate.itemIds);
       return draft?{...candidate,draft}:null;
     }).filter(Boolean));
@@ -240,7 +242,10 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
     }
     const current=Math.min(saved.current,items.length-1);
     setSession({sessionId:saved.sessionId,kind:saved.kind,label:saved.label,domain:saved.domain,items,current});
-    setResults(saved.results||[]);setAnswer(restoredSubjectAnswer(saved,items[current]));setFeedback(restorePhysicsChemistrySelfAssessment(items[current],saved.currentResult)||saved.currentResult||null);
+    const item=items[current],savedAnswer=restoredSubjectAnswer(saved,item);
+    // O resultado guardado de um problema por etapas não tem as mensagens: refaz-se a partir da resposta.
+    const savedResult=saved.currentResult&&item.responseType==="stepwise"&&savedAnswer?gradePhysicsChemistryStepwise(item,savedAnswer):saved.currentResult;
+    setResults(saved.results||[]);setAnswer(savedAnswer);setFeedback(restorePhysicsChemistrySelfAssessment(item,saved.currentResult)||savedResult||null);
   }
 
   useEffect(()=>{
@@ -304,7 +309,7 @@ export default function PhysicsChemistrySubject({s,setS,go,view="home",autoResum
         {item.responseType==="restricted-response"&&<div className="fqaRestricted"><div className="notice"><b>Resposta escrita · sem nota</b><span>Explica o raciocínio com linguagem científica. A app não dá nota a esta resposta: depois de responderes, comparas com a grelha e avalias cada critério.</span></div><textarea disabled={!!feedback} value={typeof answer==="string"?answer:""} onChange={event=>setAnswer(event.target.value)} rows={8} placeholder="Escreve a tua resposta..."/>{!feedback&&writtenAnswerMinimumHint(answer)&&<small className="writtenMinimumHint">{writtenAnswerMinimumHint(answer)}</small>}</div>}
         {!feedback?<div className="questionActionBar"><button className="primary" disabled={!answerReady(item)} onClick={submit}>Responder</button></div>:<>
           {item.responseType==="multiple-choice"&&<div data-feedback-start className={"feedback answerFeedback "+(feedback.correct?"good":"bad")}><b>{feedback.correct?"✓ Muito bem!":"Não é essa."}</b><span>{feedback.correct?<ScienceText text={item.explanation}/>:<>A resposta correta é:<strong><ScienceText text={item.options[item.answerIndex]}/></strong>{item.explanation&&<small><ScienceText text={item.explanation}/></small>}</>}</span></div>}
-          {item.responseType==="stepwise"&&<><div data-feedback-start/><PhysicsChemistryStepwiseReview item={item} result={feedback}/><ScoreLossExplanation result={feedback}/></>} 
+          {item.responseType==="stepwise"&&<><div data-feedback-start/><PhysicsChemistryStepwiseReview item={item} result={feedback}/></>}
           {item.responseType==="restricted-response"&&<div data-feedback-start className="fqaConstructedReview"><PhysicsChemistryWrittenReview item={item} assessment={physicsChemistrySelfAssessmentMap(feedback)} onChange={isPhysicsChemistrySelfAssessment(feedback)?assessWritten:null}/></div>}
           <ContentReportButton item={item} s={s} setS={setS} subjectId="physics-chemistry-a" compact/>
           {(()=>{const assessing=isPhysicsChemistrySelfAssessment(feedback)&&!feedback.rubricCompleted;return <div className="questionActionBar"><button className="primary" disabled={assessing} onClick={next}>{assessing?"Avalia todos os critérios":position===session.items.length?"Ver resultado":"Seguinte"}</button></div>})()}

@@ -1,10 +1,13 @@
 import {describe,it,expect} from "vitest";
 import {PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED} from "../../app/data/physicsChemistryExamModel2.js";
-import {gradePhysicsChemistryStepwise,evaluatePolicyExpression} from "../../app/lib/physicsChemistryStepwiseGrader.js";
+import {gradePhysicsChemistryStepwise} from "../../app/lib/physicsChemistryStepwiseGrader.js";
+import {evaluateFormula} from "../../app/lib/physicsProcess.js";
 import {physicsChemistryConstructedItemById} from "../../app/data/physicsChemistryConstructed.js";
 
 // Segunda revisão por IA do Modelo 2 (PR #548, 2026-12-05): cada caso de FQ A
-// reportado é reproduzido aqui com a resposta exata do revisor.
+// reportado é reproduzido aqui com a resposta exata do revisor. Desde 2026-12-31 as cotações seguem os
+// critérios gerais da prova 715: 12 pontos por problema, e uma relação sem a conta à vista só conta com
+// o resultado certo. Onde isso muda o resultado, o caso di-lo.
 const item=id=>PHYSICS_CHEMISTRY_A_EXAM2_CONSTRUCTED.find(row=>row.id===id);
 const grade=(id,steps)=>gradePhysicsChemistryStepwise(item(id),{steps});
 const statuses=result=>result.steps.map(step=>step.status);
@@ -50,12 +53,14 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
     expect(result.type1Count).toBe(0);
     expect(result.type2Count).toBe(1);
     expect(result.provisionalPoints).toBe(10);
-    // Com o símbolo de percentagem, 0,836 % é mesmo um valor errado.
-    expect(grade("FQA-FE2-C-ENE-01",{...ENE,eta:{work:"η=Q/E",result:"0,836",unit:"%"}}).steps[2].status).toBe("numeric-error");
+    // «0,836 %» é o mesmo engano: falta multiplicar por 100 (tipo 2, como qualquer conversão em falta).
+    const percent=grade("FQA-FE2-C-ENE-01",{...ENE,eta:{work:"η=Q/E",result:"0,836",unit:"%"}});
+    expect(percent.steps[2].status).toBe("presentation-error");
+    expect(percent.provisionalPoints).toBe(10);
   });
 
   it("#14 um rendimento de 120 % não recebe crédito de propagação",()=>{
-    const result=grade("FQA-FE2-C-ENE-01",{Q:{work:"Q=mcΔT",result:"60000",unit:"J"},E:{work:"E=PΔt",result:"50000",unit:"J"},eta:{work:"η=Q/E×100",result:"120",unit:"%"}});
+    const result=grade("FQA-FE2-C-ENE-01",{Q:{work:"Q=mcΔT=0,400×4180×25,0",result:"60000",unit:"J"},E:{work:"E=PΔt",result:"50000",unit:"J"},eta:{work:"η=Q/E×100",result:"120",unit:"%"}});
     expect(statuses(result)).toEqual(["numeric-error","correct","physically-invalid"]);
     expect(result.steps[2].points).toBe(0);
     expect(result.provisionalPoints).toBe(12-5-1);
@@ -65,9 +70,10 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
     const result=grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec=Ep=0 no ponto de chegada",result:"98,0",unit:"J"}});
     expect(result.provisionalPoints).toBe(null);
     expect(result.requiresReview).toBe(true);
-    // Uma cadeia que termina noutro valor é contraditória.
+    // Uma cadeia que termina noutro valor tem um erro, mesmo com o resultado certo ao lado.
     const contradiction=grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec = mgh = 0",result:"98,0",unit:"J"}});
-    expect(contradiction.steps[2].status).toBe("contradiction-review");
+    expect(contradiction.steps[2].status).toBe("numeric-error");
+    expect(contradiction.provisionalPoints).toBe(11);
     // As formas corretas da conservação da energia continuam a valer a cotação toda.
     for(const work of ["Ec,f = Epg,i = mgh","ΔEc = −ΔEpg","Ec = mgh = 0,500 × 9,80 × 20,0 = 98,0 J","Pela conservação da energia mecânica, Ec = mgh","Ec = mgh = 9,80x10^1 J","Ec = mgh = 9,80 × 10¹ J"]){
       expect(grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work,result:"98,0",unit:"J"}}).provisionalPoints,work).toBe(12);
@@ -81,39 +87,39 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
     for(const work of ["Kc=[NH₃]²/([N₂]×[H₂]³)","Kc = [NH3]^2 / ([N2] × [H2]^3)","Kc=[NH₃]²/([N₂][H₂]³)"]){
       const result=grade("FQA-FE2-C-EQ-01",{...EQ,Kc:{work,result:"0,732",unit:""}});
       expect(result.requiresReview,work).toBe(false);
-      expect(result.provisionalPoints,work).toBe(14);
+      expect(result.provisionalPoints,work).toBe(12);
     }
   });
 
   it("#17 só a expressão de Kc e o valor, sem concentrações, não dá pontos",()=>{
     const result=grade("FQA-FE2-C-EQ-01",{Kc:{work:"Kc=[NH3]^2/([N2][H2]^3)",result:"0,732",unit:""}});
-    expect(result.steps[3].status).toBe("process-missing");
+    expect(result.steps[3].status).toBe("dependency-missing");
     expect(result.provisionalPoints).toBe(0);
     // Com a substituição feita na própria etapa, o cálculo fica demonstrado.
     const substituted=grade("FQA-FE2-C-EQ-01",{Kc:{work:"Kc = 0,400²/(0,300×0,900³)",result:"0,732",unit:""}});
     expect(substituted.steps[3].status).toBe("correct");
-    expect(substituted.provisionalPoints).toBe(5);
+    expect(substituted.provisionalPoints).toBe(3);
   });
 
   it("#18 converte unidades equivalentes e penaliza unidades de outra grandeza",()=>{
     expect(grade("FQA-FE2-C-ENE-01",{...ENE,Q:{work:"Q=mcΔT",result:"41,8",unit:"kJ"}}).provisionalPoints).toBe(12);
     expect(grade("FQA-FE2-C-MEC-01",{...MEC,Ec:{work:"Ec=1/2mv^2",result:"0,0980",unit:"kJ"}}).provisionalPoints).toBe(12);
-    expect(grade("FQA-FE2-C-EQ-01",{...EQ,nh3:{work:"c=n/V",result:"400",unit:"mol m⁻³"}}).provisionalPoints).toBe(14);
+    expect(grade("FQA-FE2-C-EQ-01",{...EQ,nh3:{work:"c=n/V",result:"400",unit:"mol m⁻³"}}).provisionalPoints).toBe(12);
     const watts=grade("FQA-FE2-C-ENE-01",{...ENE,Q:{work:"Q=mcΔT",result:"41800",unit:"W"},E:{work:"E=PΔt",result:"50000",unit:"W"}});
     expect(watts.steps.slice(0,2).map(step=>step.status)).toEqual(["unit-error","unit-error"]);
     expect(watts.provisionalPoints).toBe(12-4);
   });
 
   it("#19 propagação a partir de qualquer etapa demonstrada",()=>{
-    const eta=grade("FQA-FE2-C-ENE-01",{...ENE,E:{work:"E=PΔt",result:"60000",unit:"J"},eta:{work:"η=Q/E×100",result:"69,7",unit:"%"}});
+    const eta=grade("FQA-FE2-C-ENE-01",{...ENE,E:{work:"E=PΔt=500×100",result:"60000",unit:"J"},eta:{work:"η=Q/E×100",result:"69,7",unit:"%"}});
     expect(statuses(eta)).toEqual(["correct","numeric-error","follow-through"]);
     expect(eta.provisionalPoints).toBe(11);
-    const ec=grade("FQA-FE2-C-MEC-01",{...MEC,v:{work:"v=gt",result:"18,0",unit:"m/s"},Ec:{work:"Ec=1/2mv^2",result:"81,0",unit:"J"}});
+    const ec=grade("FQA-FE2-C-MEC-01",{...MEC,v:{work:"v=gt=9,80×2,02",result:"18,0",unit:"m/s"},Ec:{work:"Ec=1/2mv^2",result:"81,0",unit:"J"}});
     expect(statuses(ec)).toEqual(["correct","numeric-error","follow-through"]);
     expect(ec.provisionalPoints).toBe(11);
-    const kc=grade("FQA-FE2-C-EQ-01",{...EQ,n2:{work:"c=n/V",result:"0,400",unit:"mol dm-3"},Kc:{work:"Kc=[NH3]^2/([N2][H2]^3)",result:"0,549",unit:""}});
+    const kc=grade("FQA-FE2-C-EQ-01",{...EQ,n2:{work:"(1,00-0,400)/2,00",result:"0,400",unit:"mol dm-3"},Kc:{work:"Kc=[NH3]^2/([N2][H2]^3)",result:"0,549",unit:""}});
     expect(statuses(kc)).toEqual(["correct","numeric-error","correct","follow-through"]);
-    expect(kc.provisionalPoints).toBe(13);
+    expect(kc.provisionalPoints).toBe(11);
   });
 
   it("#20 um símbolo isolado não demonstra o método",()=>{
@@ -123,10 +129,11 @@ describe("FQ A · Modelo 2 · casos do revisor",()=>{
       ["FQA-FE2-C-MEC-01",{...MEC,t:{work:"t",result:"2,02",unit:"s"}}],
       ["FQA-FE2-C-EQ-01",{...EQ,Kc:{work:"Kc",result:"0,732",unit:""}}]
     ];
+    // Sem cálculos, a etapa vale zero; as seguintes contam, porque o valor está certo.
     for(const [id,steps] of cases){
-      const result=grade(id,steps);
-      expect(result.provisionalPoints,id).toBe(null);
-      expect(result.steps.some(step=>step.status==="alternative-method-review"),id).toBe(true);
+      const result=grade(id,steps),empty=result.steps.find(step=>step.status==="process-missing");
+      expect(empty,id).toBeTruthy();
+      expect(result.provisionalPoints,id).toBe(12-empty.maxPoints);
     }
   });
 });
@@ -146,13 +153,11 @@ describe("FQ A · corretor por etapas · regras gerais",()=>{
     expect(result.provisionalPoints).toBe(12);
   });
 
-  it("o avaliador de expressões só aceita números, etapas, operações e sqrt",()=>{
-    expect(evaluatePolicyExpression("Q/E*100",{Q:41800,E:50000})).toBeCloseTo(83.6,10);
-    expect(evaluatePolicyExpression("nh3^2/(n2*h2^3)",{nh3:0.4,n2:0.3,h2:0.9})).toBeCloseTo(0.7316,4);
-    expect(evaluatePolicyExpression("-2^2",{})).toBe(-4);
-    expect(evaluatePolicyExpression("sqrt(2*10*20)",{})).toBe(20);
-    expect(evaluatePolicyExpression("process.exit(1)",{})).toBe(null);
-    expect(evaluatePolicyExpression("Q/",{Q:1})).toBe(null);
-    expect(evaluatePolicyExpression("x*2",{})).toBe(null);
+  it("o avaliador das fórmulas dos modelos só conhece números, grandezas, operações e sqrt",()=>{
+    expect(evaluateFormula("Q/E*100",{Q:41800,E:50000})).toBeCloseTo(83.6,10);
+    expect(evaluateFormula("nh3^2/(n2*h2^3)",{nh3:0.4,n2:0.3,h2:0.9})).toBeCloseTo(0.7316,4);
+    expect(evaluateFormula("-2^2",{})).toBe(-4);
+    expect(evaluateFormula("sqrt(2*10*20)",{})).toBe(20);
+    expect(evaluateFormula("x*2",{})).toBeNaN();
   });
 });

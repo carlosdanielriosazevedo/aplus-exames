@@ -105,7 +105,8 @@ pergunta aberta:
     registada no dispositivo, sem a mostrar, como em Português.
   - Exames Completos: a nota é só sobre os pontos que a app corrige. No Modelo 1 são 162
     (ficam de fora 38 pontos obrigatórios escritos); no Modelo 2 são 170 (ficam de fora
-    30). Nos opcionais contam os 4 melhores entre os que a app corrige. O ecrã diz que
+    30). Desde 2026-12-31, com as cotações da prova 715, são 180 no Modelo 1 (ficam de fora
+    20); ver `docs/FQA_STEPWISE_GRADING.md`. Nos opcionais contam os 4 melhores entre os que a app corrige. O ecrã diz que
     este resultado não é uma nota em 200 pontos.
   - O Progresso mostra só a contagem de respostas escritas («sem nota»). Os critérios que a
     antiga correção por palavras-chave assinalou deixaram de ser mostrados.
