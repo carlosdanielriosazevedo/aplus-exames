@@ -1,37 +1,5 @@
-export const PORTUGUESE_CRITERION_LEVELS=[
-  {id:"met",label:"Cumprido",tone:"positive"},
-  {id:"partial",label:"Parcial",tone:"warning"},
-  {id:"not-yet",label:"Não demonstrado",tone:"attention"}
-];
-
-// Compatibility alias while persisted v1/v2 Portuguese drafts still use the historic field names.
-// Desde 2026-12-06 (decisão do product owner), é o aluno quem escolhe estes níveis na
-// autoavaliação das respostas abertas. Não são pontos: a app não dá nota a estas respostas.
-export const PORTUGUESE_SELF_ASSESSMENT_LEVELS=PORTUGUESE_CRITERION_LEVELS;
-
 const STATUS_RANK={"not-yet":0,partial:1,met:2};
 const STATUS_LABEL={"not-yet":"Não demonstrado",partial:"Parcial",met:"Cumprido"};
-
-export function criterionFeedback({criterion,status,evidence}){
-  const label=String(criterion?.label||"").trim();
-  const text=String(evidence||"").trim();
-  if(!status)return {kind:"pending",title:"Por avaliar",message:`Compara a tua resposta com este critério${label?`: ${label}`:""}. Escolhe o nível que a resposta mostra, e não o que querias dizer.`};
-  if(status==="met")return {kind:"positive",title:"Critério cumprido",message:text?"A tua resposta contém evidência clara para este critério.":"Consideraste o critério cumprido. Confirma na resposta de referência que o elemento pedido está explícito na tua resposta."};
-  if(status==="partial")return {kind:"warning",title:"Critério parcialmente cumprido",message:text?"Há evidência relevante na tua resposta, mas falta completar, tornar mais explícito ou fundamentar melhor este ponto.":"A resposta contém parte do que o critério exige, mas ainda não o demonstra integralmente."};
-  return {kind:"attention",title:"Critério não demonstrado",message:"A resposta submetida não contém evidência suficiente para este critério. Compara-a com a resposta de referência e identifica concretamente o elemento em falta."};
-}
-
-export function selfAssessmentSummary(criteria=[],assessment={}){
-  const rows=criteria.map(criterion=>({criterion,entry:assessment?.[criterion.id]||{}}));
-  const counts={met:0,partial:0,"not-yet":0,pending:0,withEvidence:0};
-  for(const {entry} of rows){
-    if(entry.status&&Object.prototype.hasOwnProperty.call(counts,entry.status))counts[entry.status]+=1;
-    else counts.pending+=1;
-    if(String(entry.evidence||"").trim())counts.withEvidence+=1;
-  }
-  const next=rows.find(({entry})=>entry.status==="not-yet")||rows.find(({entry})=>entry.status==="partial")||rows.find(({entry})=>!entry.status)||null;
-  return {counts,total:rows.length,nextCriterion:next?.criterion||null,complete:rows.length>0&&counts.pending===0};
-}
 
 export function snapshotSelfAssessment(criteria=[],assessment={}){
   return Object.fromEntries(criteria.map(criterion=>{

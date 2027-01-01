@@ -1,11 +1,22 @@
 import "./recurringErrorRuntime.js";
+import {writtenWordCount} from "./writtenAnswerMinimum.js";
+import {portugueseExamKind} from "./portugueseExamGrid.js";
 
-export function portugueseWordCount(value){
-  const normalized=String(value??"").trim();
-  return normalized?normalized.split(/\s+/u).filter(Boolean).length:0;
+// Como no exame: cada sequência entre espaços é uma palavra («dir-se-ia» e «2026» também).
+export const portugueseWordCount=writtenWordCount;
+
+// O que o exame faz com a extensão: só desconta no texto do Grupo III.
+function examNote(item){
+  const kind=portugueseExamKind(item);
+  if(kind==="texto")return "No exame, cada palavra a mais ou a menos desconta 1 ponto, até 5. Com menos de 80 palavras, o texto vale zero.";
+  return kind?"No exame, esta resposta não tem limite de palavras: aqui, o intervalo é um treino.":null;
 }
 
 export function portugueseWordLimitFeedback(item,response){
+  return {...wordLimitStatus(item,response),exam:examNote(item)};
+}
+
+function wordLimitStatus(item,response){
   const count=portugueseWordCount(response);
   const min=item?.wordLimit?.min??0;
   const max=item?.wordLimit?.max??Number.POSITIVE_INFINITY;

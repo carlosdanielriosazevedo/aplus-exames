@@ -9,7 +9,7 @@ const fqaExam=readFileSync(new URL("../app/components/PhysicsChemistryMiniExam.j
 // Português (2026-12-06): sem correção automática nas respostas abertas dos exames,
 // logo sem diagnóstico automático; o aluno avalia cada critério com a grelha.
 assert.doesNotMatch(portuguese,/errorDiagnosis/u,"os exames de Português não podem mostrar um diagnóstico automático");
-assert.match(portuguese,/criterionFeedback\(\{criterion,status:evidence\.status/u,"Português deve explicar cada critério a partir da autoavaliação");
+assert.match(portuguese,/<PortugueseExamGrid item=\{row\}/u,"Português deve explicar cada critério a partir da autoavaliação");
 
 // FQ A (2026-12-14): as explicações escritas deixaram de ter nota, logo também não há
 // diagnóstico automático; o aluno compara a resposta com a grelha.

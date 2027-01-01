@@ -1,3 +1,5 @@
+// Grelha interna do corretor automático, que está desligado (app/lib/portugueseEngine.js). Só a usam as
+// auditorias e a calibração: o aluno corrige-se com a grelha do exame (portugueseExamGrid.js).
 const CONTENT_OBSERVATIONS={
   "PT639-FND-005":["Identifica a personificação do relógio.","Relaciona a repetição dos segundos com a passagem inevitável do tempo."],
   "PT639-FND-006":["Explica que a fotografia preserva uma memória.","Relaciona a imagem passada com a identidade atual do sujeito."],

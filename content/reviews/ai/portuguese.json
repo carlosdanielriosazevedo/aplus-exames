@@ -16,7 +16,8 @@
   "As perguntas literárias genéricas (estímulo descreve a obra, não cita o texto) estão corretas mas são pouco exigentes; candidatas a reescrita com excertos originais.",
   "2026-11-17: 40 respostas curtas interpretativas convertidas em escolha múltipla (decisão do product owner); o corretor só aceitava texto exato.",
   "2026-12-05: revistos os 15 itens do Exame Completo · Modelo 2 (PT639-FULL2-*): chave e unicidade das 9 escolhas múltiplas, distratores contrariados pelo texto, classificação gramatical (interrogativa indireta como completiva, complemento oblíquo de «ajudar alguém a», pretérito perfeito composto do conjuntivo), respostas-modelo, grelhas e português europeu. Corrigidos antes do registo: explicação do G2-Q7 e título repetido no corpo do poema.",
-  "2026-12-05 (segunda revisão por IA, PR #548): corrigidos no Modelo 2 a grelha do G1-Q5 (a «aparente desaprovação» passa a ser um exemplo de leitura), as obras admissíveis no G1-Q7 (só obras de leitura obrigatória da Educação Literária; sai Felizmente Há Luar!, entra Frei Luís de Sousa; «Sermão de Santo António aos Peixes»), os distratores do G2-Q2 e do G2-Q7 (sem marcas categóricas que denunciem a chave) e o enunciado e a grelha do G3 (cada argumento com, pelo menos, um exemplo; crédito parcial se só um estiver exemplificado). G1-Q7 e G3 passam a ter um exemplo completo de resposta (159 e 254 palavras), fora da orientação usada pelo corretor automático."
+  "2026-12-05 (segunda revisão por IA, PR #548): corrigidos no Modelo 2 a grelha do G1-Q5 (a «aparente desaprovação» passa a ser um exemplo de leitura), as obras admissíveis no G1-Q7 (só obras de leitura obrigatória da Educação Literária; sai Felizmente Há Luar!, entra Frei Luís de Sousa; «Sermão de Santo António aos Peixes»), os distratores do G2-Q2 e do G2-Q7 (sem marcas categóricas que denunciem a chave) e o enunciado e a grelha do G3 (cada argumento com, pelo menos, um exemplo; crédito parcial se só um estiver exemplificado). G1-Q7 e G3 passam a ter um exemplo completo de resposta (159 e 254 palavras), fora da orientação usada pelo corretor automático.",
+  "2027-01-01 (critérios da prova 639): cada uma das 71 respostas restritas passa a ter dois tópicos (app/data/portugueseAnswerTopics.js), com que o aluno corrige a resposta como no exame. Relidos um a um com o enunciado e a resposta de referência: cada tópico vem da resposta de referência, os dois são diferentes e juntos respondem ao que o enunciado pede. Enunciados, chaves, respostas de referência e grelhas internas não mudaram. Esta leitura é da mesma IA que escreveu os tópicos: falta a segunda revisão por outra IA."
  ],
  "items": {
   "PT639-FND-001": {
@@ -33,10 +34,10 @@
    "fingerprint": "ai1-2d4657a5"
   },
   "PT639-FND-005": {
-   "fingerprint": "ai1-5d3e37bf"
+   "fingerprint": "ai1-b78c205a"
   },
   "PT639-FND-006": {
-   "fingerprint": "ai1-b0411bb6"
+   "fingerprint": "ai1-081ac493"
   },
   "PT639-FND-007": {
    "fingerprint": "ai1-66c4ee14"
@@ -48,10 +49,10 @@
    "fingerprint": "ai1-52b5075e"
   },
   "PT639-FND-010": {
-   "fingerprint": "ai1-23e04015"
+   "fingerprint": "ai1-95fe058b"
   },
   "PT639-FND-011": {
-   "fingerprint": "ai1-5a34ebaa"
+   "fingerprint": "ai1-cddff6fc"
   },
   "PT639-FND-012": {
    "fingerprint": "ai1-23ae9d04"
@@ -67,7 +68,7 @@
    "convertedToMultipleChoice": "2026-11-17"
   },
   "PT639-FND-016": {
-   "fingerprint": "ai1-ab2e00a2"
+   "fingerprint": "ai1-4071af2d"
   },
   "PT639-FND-017": {
    "fingerprint": "ai1-aa9967e6"
@@ -76,7 +77,7 @@
    "fingerprint": "ai1-34de0f8d"
   },
   "PT639-FND-019": {
-   "fingerprint": "ai1-1ee212f2"
+   "fingerprint": "ai1-73833ea9"
   },
   "PT639-FND-020": {
    "fingerprint": "ai1-e7255ba4"
@@ -97,22 +98,22 @@
    "fingerprint": "ai1-2a0f6c01"
   },
   "PT639-FND-026": {
-   "fingerprint": "ai1-26a915bb"
+   "fingerprint": "ai1-160fe8cc"
   },
   "PT639-FND-027": {
-   "fingerprint": "ai1-b68e1433"
+   "fingerprint": "ai1-81977daf"
   },
   "PT639-FND-028": {
    "fingerprint": "ai1-a2d5a8aa"
   },
   "PT639-FND-029": {
-   "fingerprint": "ai1-b924692f"
+   "fingerprint": "ai1-4700a430"
   },
   "PT639-FND-030": {
    "fingerprint": "ai1-bf9394fd"
   },
   "PT639-FND-031": {
-   "fingerprint": "ai1-943c0c06"
+   "fingerprint": "ai1-2bc3e6f7"
   },
   "PT639-FND-032": {
    "fingerprint": "ai1-1e231ab1"
@@ -125,29 +126,29 @@
    "fingerprint": "ai1-6da764f4"
   },
   "PT639-FND-035": {
-   "fingerprint": "ai1-09bd312b"
+   "fingerprint": "ai1-f0cfbf23"
   },
   "PT639-FND-036": {
    "fingerprint": "ai1-517f4b4d",
    "convertedToMultipleChoice": "2026-11-17"
   },
   "PT639-FND-037": {
-   "fingerprint": "ai1-8124613f"
+   "fingerprint": "ai1-43950c1a"
   },
   "PT639-FND-038": {
-   "fingerprint": "ai1-d9a5dc9c"
+   "fingerprint": "ai1-326b4512"
   },
   "PT639-FND-039": {
-   "fingerprint": "ai1-19fdf36d"
+   "fingerprint": "ai1-6f809cb2"
   },
   "PT639-FND-040": {
-   "fingerprint": "ai1-27e6485b"
+   "fingerprint": "ai1-6937372e"
   },
   "PT639-FND-041": {
    "fingerprint": "ai1-01a0ac8a"
   },
   "PT639-FND-042": {
-   "fingerprint": "ai1-bf9ec7d5"
+   "fingerprint": "ai1-eb813098"
   },
   "PT639-FND-043": {
    "fingerprint": "ai1-16231cac"
@@ -162,7 +163,7 @@
    "fingerprint": "ai1-69bc40dd"
   },
   "PT639-FND-047": {
-   "fingerprint": "ai1-a15a7d6b"
+   "fingerprint": "ai1-ca9be942"
   },
   "PT639-FND-048": {
    "fingerprint": "ai1-ecbb064b",
@@ -175,16 +176,16 @@
    "fingerprint": "ai1-dfb18e2a"
   },
   "PT639-FND-051": {
-   "fingerprint": "ai1-ef7414d5"
+   "fingerprint": "ai1-bf57388e"
   },
   "PT639-FND-052": {
    "fingerprint": "ai1-7cc13c5f"
   },
   "PT639-FND-053": {
-   "fingerprint": "ai1-2ab4c896"
+   "fingerprint": "ai1-67207108"
   },
   "PT639-FND-054": {
-   "fingerprint": "ai1-1806e369"
+   "fingerprint": "ai1-c9777973"
   },
   "PT639-FND-055": {
    "fingerprint": "ai1-1eb1791e"
@@ -196,13 +197,13 @@
    "fingerprint": "ai1-5f17dea8"
   },
   "PT639-FND-058": {
-   "fingerprint": "ai1-4a54a932"
+   "fingerprint": "ai1-e73170b9"
   },
   "PT639-FND-059": {
-   "fingerprint": "ai1-1d612eb0"
+   "fingerprint": "ai1-d0c0f184"
   },
   "PT639-FND-060": {
-   "fingerprint": "ai1-420c457b"
+   "fingerprint": "ai1-8c144075"
   },
   "PT639-FND-061": {
    "fingerprint": "ai1-def60c18"
@@ -962,28 +963,28 @@
    "fingerprint": "ai1-79535980"
   },
   "PT639-FND-301": {
-   "fingerprint": "ai1-896ce153"
+   "fingerprint": "ai1-e9dcc6ac"
   },
   "PT639-FND-302": {
-   "fingerprint": "ai1-05d1f89d"
+   "fingerprint": "ai1-98870916"
   },
   "PT639-FND-303": {
-   "fingerprint": "ai1-aae76ed7"
+   "fingerprint": "ai1-24ed1995"
   },
   "PT639-FND-304": {
-   "fingerprint": "ai1-fd70ddcc"
+   "fingerprint": "ai1-593f0796"
   },
   "PT639-FND-305": {
-   "fingerprint": "ai1-acb65633"
+   "fingerprint": "ai1-7806e541"
   },
   "PT639-FND-306": {
-   "fingerprint": "ai1-25428b7d"
+   "fingerprint": "ai1-f6dfadae"
   },
   "PT639-FND-307": {
-   "fingerprint": "ai1-8bef0b1e"
+   "fingerprint": "ai1-79e3562c"
   },
   "PT639-FND-308": {
-   "fingerprint": "ai1-8136705f"
+   "fingerprint": "ai1-ce1cb806"
   },
   "PT639-FND-309": {
    "fingerprint": "ai1-e6a9e884"
@@ -992,59 +993,59 @@
    "fingerprint": "ai1-3f4a460d"
   },
   "PT639-FND-311": {
-   "fingerprint": "ai1-e8a328a3"
+   "fingerprint": "ai1-48bdb21b"
   },
   "PT639-FND-312": {
-   "fingerprint": "ai1-80542e3a"
+   "fingerprint": "ai1-d728092f"
   },
   "PT639-FND-313": {
-   "fingerprint": "ai1-8d924294"
+   "fingerprint": "ai1-6b4d94f6"
   },
   "PT639-FND-314": {
-   "fingerprint": "ai1-9e858d25"
+   "fingerprint": "ai1-228d251d"
   },
   "PT639-FND-315": {
-   "fingerprint": "ai1-0eb3aff3"
+   "fingerprint": "ai1-955cf71b"
   },
   "PT639-FND-316": {
    "fingerprint": "ai1-1891a5a8",
    "convertedToMultipleChoice": "2026-11-17"
   },
   "PT639-FND-317": {
-   "fingerprint": "ai1-8bd24cca"
+   "fingerprint": "ai1-03785036"
   },
   "PT639-FND-318": {
    "fingerprint": "ai1-4b846d51"
   },
   "PT639-FND-319": {
-   "fingerprint": "ai1-88723791"
+   "fingerprint": "ai1-81a27af4"
   },
   "PT639-FND-320": {
-   "fingerprint": "ai1-89645307"
+   "fingerprint": "ai1-498d8ca3"
   },
   "PT639-FND-321": {
-   "fingerprint": "ai1-81ef652c"
+   "fingerprint": "ai1-7e234325"
   },
   "PT639-FND-322": {
-   "fingerprint": "ai1-e3640c8f"
+   "fingerprint": "ai1-0c2a3bb5"
   },
   "PT639-FND-323": {
-   "fingerprint": "ai1-de67ee7e"
+   "fingerprint": "ai1-6584179e"
   },
   "PT639-FND-324": {
-   "fingerprint": "ai1-5e36630e"
+   "fingerprint": "ai1-508d59f1"
   },
   "PT639-FND-325": {
-   "fingerprint": "ai1-e60778b2"
+   "fingerprint": "ai1-203cd43f"
   },
   "PT639-FND-326": {
-   "fingerprint": "ai1-5911272c"
+   "fingerprint": "ai1-3d130d48"
   },
   "PT639-FND-327": {
-   "fingerprint": "ai1-ce0a3f98"
+   "fingerprint": "ai1-4b7b42d1"
   },
   "PT639-FND-328": {
-   "fingerprint": "ai1-6ac4b955"
+   "fingerprint": "ai1-f9648abd"
   },
   "PT639-FND-329": {
    "fingerprint": "ai1-0776acb6"
@@ -2415,7 +2416,7 @@
    "fingerprint": "ai1-c28eb1e9"
   },
   "PT639-PASSAGE-10-LEITURA-001-Q3": {
-   "fingerprint": "ai1-9f005bb2"
+   "fingerprint": "ai1-78582137"
   },
   "PT639-PASSAGE-10-LIT-001-Q1": {
    "fingerprint": "ai1-901ce9da"
@@ -2424,7 +2425,7 @@
    "fingerprint": "ai1-0dad7e9b"
   },
   "PT639-PASSAGE-10-LIT-001-Q3": {
-   "fingerprint": "ai1-c3837f98"
+   "fingerprint": "ai1-2ffc7256"
   },
   "PT639-PASSAGE-10-LEITURA-002-Q1": {
    "fingerprint": "ai1-928bf790"
@@ -2433,7 +2434,7 @@
    "fingerprint": "ai1-e2aa9fc4"
   },
   "PT639-PASSAGE-10-LEITURA-002-Q3": {
-   "fingerprint": "ai1-89890208"
+   "fingerprint": "ai1-372a4eeb"
   },
   "PT639-PASSAGE-10-LIT-002-Q1": {
    "fingerprint": "ai1-381b0c97"
@@ -2442,7 +2443,7 @@
    "fingerprint": "ai1-f8b9c97a"
   },
   "PT639-PASSAGE-10-LIT-002-Q3": {
-   "fingerprint": "ai1-4b9876ea"
+   "fingerprint": "ai1-2566e912"
   },
   "PT639-PASSAGE-11-LEITURA-001-Q1": {
    "fingerprint": "ai1-62a753ed",
@@ -2452,7 +2453,7 @@
    "fingerprint": "ai1-3aa508dd"
   },
   "PT639-PASSAGE-11-LEITURA-001-Q3": {
-   "fingerprint": "ai1-98145fb5"
+   "fingerprint": "ai1-d13b17b6"
   },
   "PT639-PASSAGE-11-LIT-001-Q1": {
    "fingerprint": "ai1-050c0e68"
@@ -2461,7 +2462,7 @@
    "fingerprint": "ai1-a21756f2"
   },
   "PT639-PASSAGE-11-LIT-001-Q3": {
-   "fingerprint": "ai1-48e13740"
+   "fingerprint": "ai1-3dbb4a97"
   },
   "PT639-PASSAGE-11-LEITURA-002-Q1": {
    "fingerprint": "ai1-4286bfa2"
@@ -2470,7 +2471,7 @@
    "fingerprint": "ai1-cdea3348"
   },
   "PT639-PASSAGE-11-LEITURA-002-Q3": {
-   "fingerprint": "ai1-450b75d7"
+   "fingerprint": "ai1-6d45d6ad"
   },
   "PT639-PASSAGE-11-LIT-002-Q1": {
    "fingerprint": "ai1-800c4c69"
@@ -2479,7 +2480,7 @@
    "fingerprint": "ai1-a3204781"
   },
   "PT639-PASSAGE-11-LIT-002-Q3": {
-   "fingerprint": "ai1-fe46c75f"
+   "fingerprint": "ai1-f78ce09b"
   },
   "PT639-PASSAGE-LEITURA-001-Q1": {
    "fingerprint": "ai1-e11758d1"
@@ -2488,13 +2489,13 @@
    "fingerprint": "ai1-74967cfa"
   },
   "PT639-PASSAGE-LEITURA-001-Q3": {
-   "fingerprint": "ai1-878e04e0"
+   "fingerprint": "ai1-8169ce1b"
   },
   "PT639-PASSAGE-LIT-001-Q1": {
    "fingerprint": "ai1-7fa04b91"
   },
   "PT639-PASSAGE-LIT-001-Q2": {
-   "fingerprint": "ai1-e3cb6431"
+   "fingerprint": "ai1-e6160edc"
   },
   "PT639-PASSAGE-LIT-001-Q3": {
    "fingerprint": "ai1-4c6a15ef"
@@ -2506,7 +2507,7 @@
    "fingerprint": "ai1-677b35f1"
   },
   "PT639-PASSAGE-LEITURA-002-Q3": {
-   "fingerprint": "ai1-f890250a"
+   "fingerprint": "ai1-a88fd5b9"
   },
   "PT639-PASSAGE-LIT-002-Q1": {
    "fingerprint": "ai1-f0d3402a"
@@ -2515,7 +2516,7 @@
    "fingerprint": "ai1-ef234608"
   },
   "PT639-PASSAGE-LIT-002-Q3": {
-   "fingerprint": "ai1-49bc7d98"
+   "fingerprint": "ai1-9b179449"
   },
   "PT639-PASSAGE-LEITURA-003-Q1": {
    "fingerprint": "ai1-47fd220d"
@@ -2525,7 +2526,7 @@
    "revisedAfterSecondReview": "2026-11-17"
   },
   "PT639-PASSAGE-LEITURA-003-Q3": {
-   "fingerprint": "ai1-004846b6"
+   "fingerprint": "ai1-9cb60199"
   },
   "PT639-PASSAGE-LIT-003-Q1": {
    "fingerprint": "ai1-d87f428a"
@@ -2535,28 +2536,28 @@
    "revisedAfterSecondReview": "2026-11-17"
   },
   "PT639-PASSAGE-LIT-003-Q3": {
-   "fingerprint": "ai1-b7791640"
+   "fingerprint": "ai1-08555270"
   },
   "PT639-FULL-G1-Q1": {
-   "fingerprint": "ai1-e7cf6ae1"
+   "fingerprint": "ai1-7626c682"
   },
   "PT639-FULL-G1-Q2": {
-   "fingerprint": "ai1-ce41fe6d"
+   "fingerprint": "ai1-1f5b2668"
   },
   "PT639-FULL-G1-Q3": {
    "fingerprint": "ai1-e88a05c9"
   },
   "PT639-FULL-G1-Q4": {
-   "fingerprint": "ai1-310c8438"
+   "fingerprint": "ai1-8a1838a4"
   },
   "PT639-FULL-G1-Q5": {
-   "fingerprint": "ai1-60f89625"
+   "fingerprint": "ai1-c3bb6472"
   },
   "PT639-FULL-G1-Q6": {
    "fingerprint": "ai1-c457e26c"
   },
   "PT639-FULL-G1-Q7": {
-   "fingerprint": "ai1-14e61d74"
+   "fingerprint": "ai1-58689057"
   },
   "PT639-FULL-G2-Q1": {
    "fingerprint": "ai1-cd9c92a6"
@@ -2583,25 +2584,25 @@
    "fingerprint": "ai1-cbdd840d"
   },
   "PT639-FULL2-G1-Q1": {
-   "fingerprint": "ai1-515c65c5"
+   "fingerprint": "ai1-83482ef2"
   },
   "PT639-FULL2-G1-Q2": {
-   "fingerprint": "ai1-95601e58"
+   "fingerprint": "ai1-1caf02de"
   },
   "PT639-FULL2-G1-Q3": {
    "fingerprint": "ai1-05955c09"
   },
   "PT639-FULL2-G1-Q4": {
-   "fingerprint": "ai1-4195642c"
+   "fingerprint": "ai1-5172283d"
   },
   "PT639-FULL2-G1-Q5": {
-   "fingerprint": "ai1-1447a740"
+   "fingerprint": "ai1-083696ca"
   },
   "PT639-FULL2-G1-Q6": {
    "fingerprint": "ai1-fd57ecbd"
   },
   "PT639-FULL2-G1-Q7": {
-   "fingerprint": "ai1-1d3959cc"
+   "fingerprint": "ai1-bc9e4502"
   },
   "PT639-FULL2-G2-Q1": {
    "fingerprint": "ai1-0e6b8bcb"

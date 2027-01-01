@@ -3,6 +3,7 @@ import {
   assessPortugueseRubricCriterion,
   assessPortugueseRubricObservation,
   gradePortugueseResponse,
+  gradePortugueseStudentResponse,
   normalizePortugueseAnswer,
   portugueseObservationAction,
   portugueseRevisionCompare,
@@ -162,17 +163,22 @@ describe("respostas abertas e grelha",()=>{
     }));
   });
 
-  it("restaura evidência apenas quando o rubricId corresponde",()=>{
-    let result=gradePortugueseResponse(restricted,"Uma resposta suficientemente longa para ser restaurada.");
-    result=assessPortugueseRubricObservation(result,"c1","o1","observed");
+  // Desde 2027-01-01, a sessão guarda a grelha do exame. Se ela mudar durante uma pausa, a resposta fica e a
+  // autoavaliação recomeça; antes, o aluno tinha de voltar a entregar a mesma resposta.
+  it("restaura a autoavaliação com a mesma grelha e recomeça-a quando a grelha mudou",()=>{
+    let result=gradePortugueseStudentResponse(restricted,"Uma resposta suficientemente longa para ser restaurada.");
+    result=assessPortugueseRubricObservation(result,"conteudo-discurso","topico-1","observed");
     const snapshot={
       rubricId:result.rubricId,
       responseText:result.responseText,
       rubricObservationEvidence:rubricObservationEvidenceSnapshot(result)
     };
     const restored=restorePortugueseRubricEvidence(restricted,snapshot);
-    expect(restored.criteria[0].observations.find(row=>row.id==="o1").status).toBe("observed");
-    expect(restorePortugueseRubricEvidence(restricted,{...snapshot,rubricId:"stale"})).toBeNull();
+    expect(restored.criteria[0].observations.find(row=>row.id==="topico-1").status).toBe("observed");
+    const changed=restorePortugueseRubricEvidence(restricted,{...snapshot,rubricId:"stale"});
+    expect(changed.responseText).toBe(result.responseText);
+    expect(changed.criteria.flatMap(row=>row.observations).every(row=>row.status==="pending")).toBe(true);
+    expect(restorePortugueseRubricEvidence(restricted,{rubricId:"stale",rubricEvidence:[]})).toBeNull();
   });
 });
 
