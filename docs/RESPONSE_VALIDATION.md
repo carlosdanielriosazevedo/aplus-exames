@@ -7,8 +7,8 @@
 - No sampled equivalence, eval, variable division or unrestricted symbolic algebra. Sampling
   is used only to disprove a written step (see "Step boxes"), never to grant points.
 - Numbers and fractions retain their question-specific deterministic checks.
-- Prose receives automatic credit only for a predefined complete formulation;
-  keyword presence alone never certifies a justification.
+- Prose receives automatic credit only when a rule for that step finds the whole claim in it
+  (`app/lib/answerSentences.js`); keyword presence alone never certifies a justification.
 - Common labelled derivative calculations can span lines or use an equality chain.
 
 ## Uncertainty and academic state
@@ -27,7 +27,8 @@ regrade or undo past mastery updates.
 This remains a bounded checkpoint evaluator, not a general proof checker. Alternative
 methods and unrestricted prose may need verification. Whole-answer consistency,
 contradictory statements and arbitrary mathematical notation are not fully evaluated. Error
-propagation is, where "Errors carried to later steps" says so. Do not describe the app as a reliable examiner for arbitrary work.
+propagation is, where "Errors carried to later steps" says so. "Whole resolutions and everyday
+writing" says what is read in a single box, and how well. Do not describe the app as a reliable examiner for arbitrary work.
 The writing toolbar provides input symbols, not automatic support for grading every
 expression that can be entered (including roots, pi and infinity).
 
@@ -78,7 +79,8 @@ at sample points, where one difference is enough. Ambiguous writing (`√9/4`, `
 granted using the standard reading alone. In rounded steps, a difference that the rounding of the
 written numbers explains is not a mistake.
 
-Known limits: limits, derivatives of written expressions, `[F]ₐᵇ` and vector sums are not evaluated.
+Inside a step box, limits, derivatives of written expressions, `[F]ₐᵇ` and vector sums are not
+evaluated. In a single-box resolution they are (`app/lib/lineChecks.js`).
 
 `tests/unit/mathCorrectAnswers.fixture.mjs` holds hand-written correct answers that must keep full
 marks. When a tester reports an unfair score, add the answer there first.
@@ -114,9 +116,84 @@ Proof: `tests/unit/stepChains.test.mjs` rebuilds every dependent step with the r
 requires the question's own answer; `tests/unit/stepOwnErrors.test.mjs` holds 71 hand-scored
 resolutions with a mistake, plus what must not score.
 
-Known limits: two independent mistakes in the same step score 0 when the result is wrong; a wrong
-expression without a later value (`f′(x)=3x²+2` alone) still scores 0 in its own step, although the
-criteria allow up to half.
+- **Two slips in one step** cost 1 point each, if everything in between is consistent.
+- **A wrong derivative or primitive** is worth half at most when a single term is wrong or missing
+  (situation 9), and at least a third when the student clearly differentiated (the specific criteria of
+  2026 give 1 of the 3 points). A loose number, the function itself or its primitive show nothing and
+  score 0. Rule: `app/lib/derivativeStep.js`.
+
+## Whole resolutions and everyday writing (2027-01-01)
+
+Product owner order: keep the grading as close as possible to the national exam. In mini-exams and
+full exams the student has one box and sees only the question, as on paper. Sources: the general
+criteria of exam 635, 2026, 1st and 2nd phase (links above) and special season
+(https://eduqa.pt/wp-content/uploads/2026/09/matematica_a_prova_635_ee_2026_cc.pdf).
+
+What the criteria say, in our own words, and where each rule lives:
+
+- **Situation 1: any scientifically correct way within the curriculum counts.** `app/lib/plainWriting.js` turns
+  phone writing into mathematical writing before grading (`1000 x 1,07^5`, `3.2²−2=10`, `raiz de 25`,
+  `1) …`, `pq`). Other valid methods are listed per question in `mathStepViews.js` (`instead`): the derivative
+  by its definition, the vertex form, writing out the ten terms. `answerNames.js`
+  reads the student's own name for a quantity (`juro = 50 €` for `J=50`) and refuses the name of another
+  one (`Δx=2` for `Δy`). `answerShapes.js` reads sets, pairs, intervals, matrices and monotony written in
+  other ways. `answerSentences.js` has one rule per text step. `app/data/mathAnswerForms.js` lists
+  answers that cannot be deduced from the model answer.
+- **Layout is not graded.** On a phone the whole resolution often comes in one paragraph (`Δy=2. Δx=4. m=1/2`,
+  `3x=12, logo x=4`). When the grader does not understand everything as written, it also tries the same text
+  with one statement per line (`layoutsOf`) and keeps the best reading. A wrong resolution in one line never
+  scores more than the same one in several lines (tested for every known error).
+- **Situation 2: a process the question does not allow scores 0**, and so do the steps that depend on it: the
+  area of a triangle when the question asks for the primitive. `MATH_REQUIRED_PROCESS` lists those
+  questions, and the student reads which process was asked for.
+- **Situation 5: an omitted step that is plain to see elsewhere counts in full.**
+  `app/data/mathStepViews.js` says, per question, which steps can be read inside others
+  (`m=(4−2)/(5−1)=1/2` shows Δy, Δx and the slope), which cannot have been skipped, and which only
+  gather values already there (`x=π/6` and `x=5π/6` are the solution set). In a single box a final
+  sentence that only repeats the result (`O zero é 4`, after `x=4`) is not required. With one box per
+  step, an empty box is still an unanswered step. Rule: `app/lib/stepsInView.js`.
+- **Situation 3: only the final result scores 0**, in every question and even when repeated
+  (`x=4`, then `O zero é 4`). `MATH_FINAL_RESULTS` names the steps that state the result.
+- **Situation 10: what the question asks for separately and is missing** (the unit, G as an ordered pair)
+  costs 1 point if it is only the final passage; otherwise that step is lost.
+- **Situations 7 and 8: an isolated slip costs 1 point and the rest counts.** One wrong digit or sign
+  could hide four steps. `app/lib/singleSlip.js` looks for it, tries the right one and grades again. A swap
+  is accepted only when the resolution itself proves it: a false calculation becomes true, a later right
+  step could not come from the wrong value, or the right number is written elsewhere and everything else is
+  right. A broken rule (`√(9+16)=√9+√16`, `5% = 0,5`) is never repaired. The student always sees what they
+  wrote, never the repaired text. Step boxes do not use this search.
+- **A slip that changed nothing** (`1,5×11+4=19`, with the rest right) also costs 1 point, once, in the step of
+  that line. Rule: `app/lib/lineChecks.js`. Only what is proven false counts.
+- **Situation 12** costs 1 point only when the question asks for that form. **Situation 16:** leaving the
+  unit out costs nothing. A *wrong* unit costs 1 point of the total: this is our reading, not a written rule.
+- **Two values for the same quantity** (`m=1/2`, then `m=1`) with nothing else written score 0 and stay “por
+  rever”. With the working in sight, the wrong one is a slip (−1).
+- **Situation 18:** the right calculation under another quantity's name (`f(2)=3×2²−2=10` for `f′(2)`) costs 1
+  point of the total; without working it scores 0. One name for several right values (`P(A)=5/6`, then
+  `P(A)=671/1296`) also costs 1 point of the total.
+
+Evidence, all written by us (no exam text): `tests/unit/mathPaperResolutions.fixture.mjs` (792 right whole
+resolutions, 97 incomplete, 55 with one slip, 94 with a concept error; the same ones are also graded in one
+line) and `tests/unit/mathNaturalAnswers.fixture.mjs` (1760 right step answers, 753 wrong). The right ones
+passed after fixes, so they only prevent regressions. The honest measure is the first try, on batches written
+before running the grader:
+
+| Batch (style) | Full marks at first try | Points given | Published on 2026-12-31 |
+| --- | --- | --- | --- |
+| 4 batches, one statement per line (246) | 76% | 89% | 22% full, 52% of the points |
+| One paragraph, as on a phone (75) | 81% | 93% | 3%, 25% |
+| Shorthand and lists (65) | 80% | 90% | 6%, 36% |
+| Other valid methods (67) | 60% | 79% | 1%, 26% |
+| Mixed, after those fixes (68) | 87% | 95% | 3%, 23% |
+
+**Before changing the grader, write a new batch first and record the first-try rate.**
+
+Known limits: about 1 in 8 new right resolutions may still lose something, mostly wordy ones and processes not
+foreseen in `instead` (“Não conseguimos confirmar esta etapa”). L'Hôpital's rule is not read: to our knowledge it
+is outside the curriculum, and situation 1 asks for processes within it. About 1 in 10 isolated slips goes unnoticed, mostly where it does not change any result; about 1 in
+25 still costs a whole step. A search stops after 30 lines or 1000 readings, and each step remembers what it
+has read (`app/lib/remembered.js`): the worst wrong answer in the fixtures takes about 0.1 s on a laptop,
+and a line of 2000–3000 characters with no sense at all, 1 to 2 s.
 
 ## Practice outside the mini-exam
 

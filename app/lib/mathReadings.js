@@ -7,17 +7,18 @@
 // Lê números, frações, potências, raízes, módulos, fatoriais, combinações, logaritmos, funções
 // trigonométricas, π e as letras indicadas («e» e «i» são as constantes). Tudo o resto: null.
 
+import {remembered} from "./remembered.js";
+
 const SUPERSCRIPT={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+","ˣ":"x","ⁿ":"n","⁽":"(","⁾":")"};
 const SUBSCRIPTS="₀₁₂₃₄₅₆₇₈₉";
 const FUNCTIONS=["sqrt","raiz","sen","sin","cos","tan","tg","ln","log","exp"];
 const TRIG={sen:Math.sin,sin:Math.sin,cos:Math.cos,tan:Math.tan,tg:Math.tan};
 
-const plain=value=>String(value??"").toLowerCase().replace(/\s+/g,"").replace(/[−–]/g,"-").replace(/[×·∙⋅]/g,"*").replace(/[:÷]/g,"/").replace(/pi/g,"π");
+const plain=value=>String(value??"").toLowerCase().replace(/\s+/g,"").replace(/[−–]/g,"-").replace(/[×·∙⋅]/g,"*").replace(/[:÷]/g,"/").replace(/pi/g,"π").replace(/º/g,"°");
 const spelled=text=>text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣⁿ⁽⁾]+/gu,run=>`^(${[...run].map(char=>SUPERSCRIPT[char]).join("")})`);
 // Letras que representam grandezas, sem os nomes das funções, o «C» de «20C3» nem π.
-export function lettersIn(value){
-  return [...new Set(spelled(plain(value)).replace(/([\d)])c(?=[\d₀-₉])/g,"$1 ").replace(new RegExp(FUNCTIONS.join("|"),"g")," ").match(/\p{L}/gu)||[])].filter(letter=>letter!=="π");
-}
+const lettersOf=remembered(value=>[...new Set(spelled(plain(value)).replace(/([\d)])c(?=[\d₀-₉])/g,"$1 ").replace(new RegExp(FUNCTIONS.join("|"),"g")," ").match(/\p{L}/gu)||[])].filter(letter=>letter!=="π"));
+export const lettersIn=value=>[...lettersOf(value)];
 
 function tokensOf(source,letters,combinations){
   let text=plain(source).replace(/(^|[-+*/=(])([⁰¹²³⁴⁵⁶⁷⁸⁹]+)c([₀-₉]+)/gu,(match,before,n,k)=>`${before}${[...n].map(char=>SUPERSCRIPT[char]).join("")}c${[...k].map(char=>SUBSCRIPTS.indexOf(char)).join("")}`);
@@ -162,7 +163,9 @@ function compile(tokens,{wideRoot,tightProduct,widePower,degrees}){
 export const unknownsIn=value=>lettersIn(String(value??"").replace(/e(?=\s*\^|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ˣ])/gu," "));
 
 // Todas as leituras possíveis do texto, como funções dos valores das letras.
-function readingsOf(source,letters,combinations,strict){
+const readingsOf=(source,letters,combinations,strict)=>readingsFor([[...letters].join(""),combinations?"1":"",strict?"1":"",source].join("\u0000"));
+const readingsFor=remembered(key=>{
+  const [names,choose,exact,...rest]=key.split("\u0000"),source=rest.join("\u0000"),letters=new Set(names),combinations=!!choose,strict=!!exact;
   const tokens=tokensOf(source,letters,combinations);
   if(!tokens)return [];
   if(strict){try{return [compile(tokens,{})]}catch{return []}}
@@ -171,7 +174,7 @@ function readingsOf(source,letters,combinations,strict){
   let modes=[{}];
   for(const [name,relevant] of options)if(relevant)modes=modes.flatMap(mode=>[mode,{...mode,[name]:true}]);
   return modes.flatMap(mode=>{try{return [compile(tokens,mode)]}catch{return []}});
-}
+});
 const valueAt=(reading,env)=>{try{const value=reading(env);return value.every(Number.isFinite)?value:null}catch{return null}};
 const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=1e-9*Math.max(1,Math.hypot(...a),Math.hypot(...b));
 

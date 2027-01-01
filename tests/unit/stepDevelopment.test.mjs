@@ -97,10 +97,12 @@ describe("cada etapa vale pelo que pede",()=>{
     expect(grade("CRV2-12RAE-STEPS-1","lower","1,42²=1,9881")).toMatchObject({points:0,reason:"wrong_quantity"});
     expect(grade("CRV2-12CPLX-MOD-STEPS-1","sum","|z|=25").points).toBe(0);
   });
+  // Situação 16: sem unidade, nada se perde. Com a unidade errada, o número conta e sai 1 ponto do total.
   it("a unidade é a da grandeza pedida",()=>{
-    expect(grade("CRV2-10FIN-STEPS-1","interest","J=50 €").points).toBe(12);
-    expect(grade("CRV2-10FUN-AFIM-STEPS-1","value","19 km").points).toBe(0);
-    expect(grade("CRV2-11TRIG-MOD-STEPS-1","height","20 cm").points).toBe(0);
+    for(const text of ["J=50 €","J=50","50 euros"])expect(grade("CRV2-10FIN-STEPS-1","interest",text)).toMatchObject({points:12,reason:null});
+    expect(grade("CRV2-10FUN-AFIM-STEPS-1","value","19 km")).toMatchObject({points:13,reason:"formal_notation_error",wrongUnit:{typed:"km",meant:"€"}});
+    expect(grade("CRV2-11TRIG-MOD-STEPS-1","height","h=20 cm")).toMatchObject({points:10,reason:"formal_notation_error",wrongUnit:{typed:"cm",meant:"m"}});
+    for(const [id,step,text] of [["CRV2-11TRIG-MOD-STEPS-1","height","21 cm"],["CRV2-10FUN-AFIM-STEPS-1","value","18 €"],["CRV2-10FIN-STEPS-1","interest","50%"]])expect(grade(id,step,text).points).toBe(0);
   });
 });
 

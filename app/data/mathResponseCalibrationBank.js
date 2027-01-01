@@ -46,7 +46,7 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{derivative:"f'(x)=3x^2",substitution:"3*2^2",value:"12"}}
   },
   {
-    itemId:"CRV2-11CD-STEPS-1",profile:"error-carried",minScore:.5704,maxScore:.5724,
+    itemId:"CRV2-11CD-STEPS-1",profile:"error-carried",minScore:.7704,maxScore:.7724,
     answer:{steps:{derivative:"f'(x)=x^2-2",substitution:"2^2-2",value:"2"}}
   },
   {
@@ -88,8 +88,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{factorization:"(x-3)(x+3)",simplification:"x+3",conclusion:"O limite existe."}}
   },
   {
-    itemId:"CRV2-12FCONT-STEPS-1",profile:"wrong",maxScore:.35,
+    itemId:"CRV2-12FCONT-STEPS-1",profile:"error-carried",minScore:.4847,maxScore:.4867,
     answer:{steps:{factorization:"(x-3)^2",simplification:"x-3",conclusion:"O limite é 0."}}
+  },
+  {
+    itemId:"CRV2-12FCONT-STEPS-1",profile:"wrong",maxScore:.35,
+    answer:{steps:{factorization:"(x-3)^2",simplification:"x-9",conclusion:"O limite é 3."}}
   },
   {
     itemId:"CRV2-12FCONT-STEPS-1",profile:"final-only",maxScore:.52,
@@ -181,8 +185,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{inner:"u=x^2+1",outer:"3u^2",innerDerivative:"u'=2x",result:"f'(x)=3(x^2+1)^2"}}
   },
   {
-    itemId:"CRV2-12FCD-CHAIN-STEPS-1",profile:"wrong",maxScore:.35,
+    itemId:"CRV2-12FCD-CHAIN-STEPS-1",profile:"derivative-attempt",minScore:.3704,maxScore:.3724,
     answer:{steps:{inner:"u=x^2+1",outer:"u^3",innerDerivative:"u'=x",result:"f'(x)=3x^2"}}
+  },
+  {
+    itemId:"CRV2-12FCD-CHAIN-STEPS-1",profile:"wrong",maxScore:.35,
+    answer:{steps:{inner:"u=x^2",outer:"u^3",innerDerivative:"x^2+1",result:"f'(x)=(x^2+1)^3"}}
   },
   {
     itemId:"CRV2-12FCD-CHAIN-STEPS-1",profile:"final-only",maxScore:.52,
@@ -192,4 +200,6 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
 
 // "error-carried": um erro numa etapa e o resto coerente com ele. Pontua como no exame nacional
 // (Nota 2 dos critérios gerais da prova 635; decisão do product owner de 2026-12-31).
-export const MATH_RESPONSE_CALIBRATION_PROFILES=["full-correct","partial","propagated-conceptual","error-carried","wrong","final-only"];
+// "derivative-attempt": derivadas erradas, mas com trabalho à vista. Cada uma vale um terço da etapa
+// (critérios específicos das etapas de derivação: pelo menos 1 dos 3 pontos).
+export const MATH_RESPONSE_CALIBRATION_PROFILES=["full-correct","partial","propagated-conceptual","error-carried","derivative-attempt","wrong","final-only"];

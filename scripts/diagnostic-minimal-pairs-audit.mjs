@@ -77,14 +77,16 @@ assertFocused(mathConcept,"Matemática conceptual");
 assertFocused(mathCalculation,"Matemática cálculo");
 assertFocused(mathResultOnly,"Matemática resultado isolado");
 
-// Matemática — valor exato vs. decimal matematicamente equivalente.
-const integral=CONSTRUCTED_RESPONSE_BANK.find(row=>row.id==="CRV2-12INT-STEPS-1");
-if(!integral)throw new Error("Missing integral calibration fixture");
-const exactIntegral=gradeMathResponse(integral,{steps:{primitive:"x^2/2",barrow:"1/2-0",value:"1/2"}});
-const decimalIntegral=gradeMathResponse(integral,{steps:{primitive:"x^2/2",barrow:"1/2-0",value:"0.5"}});
-assert.equal(diagnosis(exactIntegral)?.code,"correct_or_near_correct","Matemática: forma exata correta mal diagnosticada");
-assert.equal(diagnosis(decimalIntegral)?.code,"presentation_error","Matemática: decimal equivalente não foi diagnosticado como problema de forma final");
-assertDifferent(diagnosis(exactIntegral),diagnosis(decimalIntegral),"Matemática forma exata");
+// Matemática — a forma pedida («escreve o declive como fração») vs. o decimal equivalente. Sem forma
+// pedida, um decimal exato está certo (situação 12 dos critérios gerais da prova 635).
+const slope=CONSTRUCTED_RESPONSE_BANK.find(row=>row.id==="CRV2-10GA-STEPS-1");
+if(!slope)throw new Error("Missing slope calibration fixture");
+const reason="O declive é o quociente entre a variação das ordenadas e a variação das abcissas.";
+const fractionSlope=gradeMathResponse(slope,{steps:{deltaY:"2",deltaX:"4",slope:"1/2",conclusion:reason}});
+const decimalSlope=gradeMathResponse(slope,{steps:{deltaY:"2",deltaX:"4",slope:"0.5",conclusion:reason}});
+assert.equal(diagnosis(fractionSlope)?.code,"correct_or_near_correct","Matemática: forma exata correta mal diagnosticada");
+assert.equal(diagnosis(decimalSlope)?.code,"presentation_error","Matemática: decimal equivalente não foi diagnosticado como problema de forma final");
+assertDifferent(diagnosis(fractionSlope),diagnosis(decimalSlope),"Matemática forma exata");
 
 console.log("=== DIAGNOSTIC MINIMAL-PAIR CALIBRATION ===");
 console.log("✓ FQ A: incompleto vs contradição em Mecânica");

@@ -10,7 +10,10 @@
 // - `value(o)`: o número que passa a ser certo, a partir dos valores do aluno (`o`);
 // - `forms(o)`: as expressões que passam a ser certas (a primeira é a que se mostra);
 // - `numbers(o)`: os números da resposta que mudam ({4: valor}), em texto ou expressões;
-// - `copy`: a etapa só transcreve ou conclui, por isso um valor mais simples não a facilita.
+// - `copy`: a etapa só transcreve ou conclui, por isso um valor mais simples não a facilita;
+// - `oneRight`: se todas as etapas de `from` valem zero, esta também (probabilidade com as duas
+//   contagens erradas);
+// - `derives`, `integrates`: a função que se deriva ou se primitiva (derivativeStep.js).
 // `null` (ou um valor que não é um número) quer dizer que não se sabe refazer: a etapa fica como está.
 // tests/unit/stepChains.test.mjs confirma que, com os valores certos, tudo dá a resposta do item.
 import {betweenLimits,coefficients,complexOf,complexText,componentsOf,evaluate,exact,inside,linearText,near,numbersIn,onlyZero,signed,solution,solutions,substitute} from "../lib/stepValues.js";
@@ -66,6 +69,7 @@ export const MATH_STEP_CHAINS={
     slope:{from:["deltaY","deltaX"],value:o=>o.deltaY/o.deltaX}
   },
   "CRV2-11CD-STEPS-1":{
+    derivative:{derives:"x³−2x"},
     substitution:{from:["derivative"],forms:o=>list(substitute(o.derivative,2))},
     value:{from:["substitution"],value:o=>evaluate(o.substitution)}
   },
@@ -81,6 +85,7 @@ export const MATH_STEP_CHAINS={
     conclusion:{from:["simplification"],numbers:o=>({6:evaluate(o.simplification,{x:3})}),copy:true}
   },
   "CRV2-12INT-STEPS-1":{
+    primitive:{integrates:"x"},
     barrow:{from:["primitive"],forms:o=>list(betweenLimits(o.primitive,0,1))},
     value:{from:["barrow"],value:o=>evaluate(o.barrow)}
   },
@@ -112,7 +117,7 @@ export const MATH_STEP_CHAINS={
     result:{from:["real","imaginary"],forms:o=>list(complexText(o.real,o.imaginary)),copy:true}
   },
   "CRV2-12PROB-STEPS-1":{
-    probability:{from:["favourable","possible"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null}
+    probability:{oneRight:true,from:["favourable","possible"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null}
   },
   "CRV2-12EXPL-STEPS-1":{
     equation:{from:["rewrite"],forms(o){const k=exponentOfTwo(o.rewrite);return k===null?null:[`2ˣ=2${superscript(k)}`]}},
@@ -129,12 +134,14 @@ export const MATH_STEP_CHAINS={
     length:{from:["dx","dy"],value:o=>sqrt(o.dx**2+o.dy**2)}
   },
   "CRV2-11CD-MON-STEPS-1":{
+    derivative:{derives:"x²−4x"},
     critical:{from:["derivative"],value:o=>solution(`${o.derivative}=0`)},
     variation:{from:["derivative","critical"],numbers:o=>coefficients(o.derivative)?.[1]>0?{2:o.critical}:null,copy:true},
     extreme:{from:["derivative","critical"],numbers:o=>coefficients(o.derivative)?.[1]>0?{"-4":o.critical**2-4*o.critical,2:o.critical}:null}
   },
   "CRV2-12FCD-CHAIN-STEPS-1":{
-    result:{from:["inner","outer","innerDerivative"],forms:o=>/u/.test(o.outer)?[`f′(x)=${o.outer.replace(/u/gu,`(${o.inner})`)}×(${o.innerDerivative})`]:null}
+    outer:{derives:"u³"},innerDerivative:{derives:"x²+1"},
+    result:{derives:"(x²+1)³",from:["inner","outer","innerDerivative"],forms:o=>/u/.test(o.outer)?[`f′(x)=${o.outer.replace(/u/gu,`(${o.inner})`)}×(${o.innerDerivative})`]:null}
   },
   "CRV2-12FCONT-ASS-STEPS-1":{
     vertical:{from:["excluded"],numbers:o=>({3:o.excluded}),copy:true},
@@ -144,6 +151,7 @@ export const MATH_STEP_CHAINS={
     comparison:{from:["lower","upper"],numbers:o=>o.lower<2&&o.upper>2?{1.9881:o.lower,2.0164:o.upper}:null,copy:true}
   },
   "CRV2-12INT-AREA-STEPS-1":{
+    primitive:{integrates:"x"},
     integral:{data:["∫₀² x dx"]},
     barrow:{from:["primitive"],forms:o=>list(betweenLimits(o.primitive,0,2))},
     area:{from:["barrow"],value:o=>evaluate(o.barrow)}
@@ -199,6 +207,7 @@ export const MATH_STEP_CHAINS={
     distance:{from:["formula"],value:o=>evaluate(o.formula)}
   },
   "CRV2-11CD-TV-STEPS-1":{
+    derivative:{derives:"t²+3t"},
     substitution:{from:["derivative"],forms(o){const text=substitute(o.derivative,2,"t");return text&&[`s′(2)=${text}`,text]}},
     velocity:{from:["substitution"],value:o=>evaluate(o.substitution)}
   },
@@ -219,6 +228,7 @@ export const MATH_STEP_CHAINS={
     }}
   },
   "CRV2-11CD-TAN-STEPS-1":{
+    derivative:{derives:"x²"},
     slope:{from:["derivative"],value:o=>evaluate(o.derivative,{x:1})},
     line:{from:["point","slope"],forms(o){
       const [x,y]=componentsOf(o.point)||[],m=o.slope;
@@ -256,6 +266,7 @@ export const MATH_STEP_CHAINS={
     result:{from:["fraction"],value:o=>o.fraction}
   },
   "CRV2-12INT-BARROW-STEPS-1":{
+    primitive:{integrates:"3x²+1"},
     barrow:{from:["primitive"],copy:true,forms:o=>[`[${o.primitive}]₀²=F(2)−F(0)`,`[${o.primitive}]₀²`,`[${o.primitive}]_0^2`,"F(2)−F(0)",betweenLimits(o.primitive,0,2)]},
     values:{from:["primitive"],forms(o){
       const [top,bottom]=[2,0].map(x=>evaluate(o.primitive,{x}));
@@ -282,7 +293,7 @@ export const MATH_STEP_CHAINS={
   },
   "MFE1-12PROB-COMISSAO":{
     possible:{data:["20C3"]},favourable:{data:["8C2×12","8C2×12C1"]},
-    probability:{from:["possible","favourable"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null}
+    probability:{oneRight:true,from:["possible","favourable"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null}
   },
   "MFE1-12CPLX-QUOCIENTE":{
     algebraic:{from:["numerator"],forms(o){const z=complexOf(o.numerator),text=z&&complexText(z[0]/2,z[1]/2);return text&&[`z=${text}`,text]}},
@@ -299,6 +310,7 @@ export const MATH_STEP_CHAINS={
     oblique:{from:["slope","intercept"],forms:o=>[`y=${linearText(o.slope,o.intercept)}`],copy:true}
   },
   "MFE1-12FCD-MAXIMO":{
+    derivative:{derives:"x×e^(−x)"},
     critical:{from:["derivative"],value:o=>onlyZero(o.derivative)},
     maximum:{from:["critical"],forms:o=>productWithExponential(o.critical)?.map((text,index)=>index?text:`f(${exact(o.critical)})=${text}`)}
   },
@@ -310,6 +322,7 @@ export const MATH_STEP_CHAINS={
     upper:{from:["proportion","margin"],value:o=>o.proportion+o.margin}
   },
   "MFE1-12INT-AREA":{
+    primitive:{integrates:"2x−x²"},
     area:{from:["intersections","primitive"],value(o){
       const [a,b]=[...compact(o.intersections).matchAll(/x=(-?[\d.,/]+)/g)].map(match=>evaluate(match[1])).sort((x,y)=>x-y);
       const [top,bottom]=[b,a].map(x=>x===undefined?null:evaluate(o.primitive,{x}));
@@ -373,6 +386,7 @@ export const MATH_STEP_CHAINS={
     k:{from:["leftLimit","value"],value:o=>solution(`${o.value}=${exact(o.leftLimit)}`,"k")}
   },
   "MFE2-12FCD-MINIMO":{
+    derivative:{derives:"x−2ln(x)"},
     critical:{from:["derivative"],value(o){const zero=onlyZero(o.derivative);return zero>0?zero:null}},
     minimum:{from:["critical"],forms:o=>o.critical>0?written(c=>c==="1"?["f(1)=1","1"]:[`f(${c})=${c}−2ln(${c})`,`${c}−2ln(${c})`,`${c}−2ln${c}`],o.critical):null}
   },
@@ -383,6 +397,7 @@ export const MATH_STEP_CHAINS={
     upper:{from:["margin"],value:o=>75+o.margin}
   },
   "MFE2-12INT-PRIMITIVA":{
+    general:{integrates:"e^x+2x"},
     particular:{from:["general"],forms(o){
       const base=o.general.replace(/\s*[+]\s*[CKck]\s*$|^\s*[CKck]\s*[+]\s*/u,""),start=evaluate(base,{x:0});
       return base===o.general||start===null?null:[`F(x)=${base}${signed(3-start)}`,`${base}${signed(3-start)}`,...(near(start,3)?[]:[`${exact(3-start)}+${base}`])];

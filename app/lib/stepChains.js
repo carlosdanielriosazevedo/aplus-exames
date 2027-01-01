@@ -13,6 +13,12 @@ import {coefficients,evaluate,exact,fractionOf,near,numbersIn} from "./stepValue
 const entryOf=(question,spec)=>MATH_STEP_CHAINS[question?.id]?.[spec.id]||null;
 export const hasChain=question=>!!MATH_STEP_CHAINS[question?.id];
 export const dependenciesOf=(question,spec)=>entryOf(question,spec)?.from||[];
+// As duas contagens valem zero: a probabilidade também, mesmo que o quociente esteja bem feito.
+export const needsOneRight=(question,spec)=>!!entryOf(question,spec)?.oneRight;
+// Só transcreve ou conclui: «G(2; 1)», depois de «xG=2» e «yG=1».
+export const onlyCopies=(question,spec)=>!!entryOf(question,spec)?.copy;
+// A função que a etapa manda derivar ou primitivar.
+export const functionOf=(question,spec)=>{const {derives,integrates}=entryOf(question,spec)||{};return derives||integrates?{derives,integrates}:null};
 
 // ---------- ler a resposta ----------
 const nameOf=spec=>String(spec.expected).includes("=")?`${sidesOf(splitStatements(spec.expected).at(-1)||"")[0]}=`:"";
@@ -21,7 +27,9 @@ export function answerValue(spec,raw,nameOptional){
   if(spec.type==="text"||!String(raw??"").trim())return null;
   const statements=splitStatements(raw),last=statements.at(-1);
   if(!last)return null;
-  if(spec.type!=="expression")return evaluate(sidesOf(last).at(-1).replace(/≈/g,""));
+  // «Δx=5, Δy=3»: cada etapa fica com a sua.
+  const called=nameKey(nameOf(spec).slice(0,-1)),named=called&&statements.length>1?statements.findLast(row=>row.includes("=")&&nameKey(sidesOf(row)[0])===called):null;
+  if(spec.type!=="expression")return evaluate(sidesOf(named||last).at(-1).replace(/≈/g,""));
   // «f′(x)=3x²+2 ⇔ f′(2)=14»: a resposta é a afirmação sobre f′(x).
   const name=nameOptional?nameKey(nameOf(spec).slice(0,-1)):"",own=name?statements.findLast(row=>row.includes("=")&&nameKey(sidesOf(row)[0])===name):null;
   const sides=sidesOf(own||last);
@@ -133,16 +141,16 @@ const WORDS={dois:2,duas:2,"três":3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:
 // Os números que o enunciado dá, com o sinal que lá têm («3x−12» dá 3 e −12; «5%» dá também
 // 0,05), e os que trazem um sinal escrito («−12», «+3»). Um expoente só é um dado quando se substitui numa potência («1,07ᵗ», t=5).
 function statementData(question){
-  const text=String(question.q||"").replace(/[−–]/g,"-").replace(/\p{L}+/gu,word=>WORDS[word.toLowerCase()]??word),numbers=new Set(),signed=new Set();
+  const text=String(question.q||"").replace(/[−–]/g,"-").replace(/\p{L}+/gu,word=>WORDS[word.toLowerCase()]??word),numbers=new Set(),signed=new Set(),percentages=new Set();
   for(const [,sign,number,percent] of text.matchAll(/([+-]?)(\d+(?:[.,]\d+)?)\s*(%?)/gu)){
     for(const part of [number,...number.split(/[.,]/)]){
       const value=Number(part.replace(",","."));
       numbers.add(sign==="-"?-value:value);
       if(sign)signed.add(sign+value);
-      if(percent)numbers.add(value/100);
+      if(percent){numbers.add(value/100);percentages.add(value/100)}
     }
   }
-  return {numbers,signed,powers:/[ᵗⁿ]/u.test(text)?numbers:new Set()};
+  return {numbers,signed,percentages,powers:/[ᵗⁿ]/u.test(text)?numbers:new Set()};
 }
 const tokensOf=text=>compact(text).replace(/(c\(\d+),(\d+\))/g,"$1;$2").replace(/(\d|\))\*(?=[\p{L}(])/gu,"$1")
   .match(/\(-\d+(?:[.,]\d+)?\)|\d+(?:[.,]\d+)?|\p{L}+|\S/gu)||[];
@@ -158,7 +166,9 @@ function swappedDatum(typed,meant,given){
   const [index]=different,[mine,wanted]=[numberIn(a[index]),numberIn(b[index])];
   if(mine!==null&&wanted!==null){
     const isDatum=b[index-1]==="^"?given.powers.has(wanted):given.numbers.has(wanted)||given.numbers.has(-wanted);
-    return isDatum?{typed:a[index],meant:b[index],mine,wanted}:null;
+    // «1000×0,5», com uma taxa de 5%: não é um dado mal copiado, é não saber passar a percentagem a número.
+    const converted=given.percentages.has(wanted)&&[10,100,0.1].some(factor=>near(mine,wanted*factor));
+    return isDatum?{typed:a[index],meant:b[index],mine,wanted,percent:converted?wanted*100:undefined}:null;
   }
   // «3x+12» por «3x−12»: o sinal vem do enunciado com o número a seguir. Em «3²+(−4)²» ou «4−2», o
   // sinal é da conta que o aluno escolheu.
@@ -184,7 +194,7 @@ export function miscopiedData(question,spec,raw,nameOptional){
       const rebuilt=spec.type==="expression"
         ?withForms(spec,nameOptional&&nameOf(spec)&&!piece.includes("=")?[`${nameOf(spec)}${piece}`,piece]:[piece])
         :numericSpec(spec,evaluate(piece)??NaN);
-      if(rebuilt)return {spec:rebuilt,typed:display(swapped.typed),meant:display(swapped.meant),difficultyReduced:reduced};
+      if(rebuilt)return {spec:rebuilt,typed:display(swapped.typed),meant:display(swapped.meant),percent:swapped.percent,difficultyReduced:reduced};
     }
   }
   return null;

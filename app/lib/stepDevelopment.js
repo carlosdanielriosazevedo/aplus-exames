@@ -13,6 +13,8 @@ import {canonicalPolynomial,equivalentPolynomialEquation} from "./polynomial.js"
 import {canRead,lettersIn,nearValue,readerOf,roundingSpread,sameValue,unknownsIn,valuesOf} from "./mathReadings.js";
 import {compact,hasWords,isFinal,isPlainFraction,isPlainNumber,kindOf,miscopiedName,nameKey,piecesOf,shape,sidesOf,splitStatements,structure} from "./mathWriting.js";
 import {writtenMistake} from "./stepMistakes.js";
+import {sameCurve} from "./answerWriting.js";
+import {exact} from "./stepValues.js";
 
 // ---------- equações ----------
 function polynomialEquation(value,variable){
@@ -21,7 +23,7 @@ function polynomialEquation(value,variable){
   return sides.join("=");
 }
 // A incógnita de «3x=12», «2ˣ=8» ou «sen(x)=−1/2»; null quando não é uma equação que se leia.
-function equationVariable(value){
+export function equationVariable(value){
   const sides=sidesOf(value),letters=unknownsIn(value).filter(letter=>letter!=="i");
   if(sides.length<2||letters.length!==1)return null;
   const [variable]=letters;
@@ -38,7 +40,7 @@ function inTermsOf(text,names){
   return sides.some(side=>side!=="ω"&&side.includes("ω"))?sides:null;
 }
 // Os membros são todos iguais quando ω vale `value`? true, false (provado) ou null.
-function holdsAt(sides,value,options){
+export function holdsAt(sides,value,options){
   const values=sides.map(side=>readerOf(side,{...options,letters:["ω"]})({"ω":[value,0]}));
   let unknown=false;
   for(let index=1;index<sides.length;index++){
@@ -49,7 +51,7 @@ function holdsAt(sides,value,options){
   return unknown?null:true;
 }
 // Soluções escritas: «x=2 ou x=3», «x=(5±1)/2», «S={2;3}»; null quando não são soluções.
-function rootsIn(value){
+export function rootsIn(value){
   const text=compact(value),set=text.match(/^(?:\p{L}{1,2}=)?\{([^{}]+)\}$/u);
   if(set)return {set:true,roots:set[1].split(set[1].includes(";")?";":",")};
   const roots=[];let variable=null;
@@ -65,7 +67,7 @@ function rootsIn(value){
 const sameRoot=(a,b,strict=false)=>compact(a)===compact(b)?true:sameValue(a,b,{letters:["e","i"],strict});
 const sameRoots=(a,b)=>a.length===b.length&&[[a,b],[b,a]].every(([some,others])=>some.every(root=>others.some(other=>sameRoot(root,other,true)===true)));
 // Os valores satisfazem a equação? true, false (provado) ou null (não se consegue ver).
-function satisfies(roots,statement,variable){
+export function satisfies(roots,statement,variable){
   const sides=sidesOf(statement);let unknown=false;
   for(const root of roots){
     const [value]=valuesOf(root,{letters:["e","i"]});
@@ -118,19 +120,23 @@ function sameCondition(a,b){
 // ---------- enganos ----------
 // O arredondamento de um cálculo («16/3=5,33») não é um engano.
 function roundingOf(value){return isPlainNumber(value)?0.5*10**-((compact(value).split(/[.,]/)[1]||"").length):0}
-function sameNumber(a,b,options){
+export function sameNumber(a,b,options){
   if(structure(a)||structure(b))return sameStructure(a,b,options);
   const equal=sameValue(a,b,options);
   if(equal!==false)return equal;
   const [x,y]=[valuesOf(a,options),valuesOf(b,options)];
-  return [a,b].some(side=>/[.,]\d/.test(side)&&x.some(p=>y.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<=roundingOf(side)+1e-12)));
+  // «1000×1,07⁵=1000×1,40255»: um valor com quatro ou mais casas decimais está arredondado.
+  const spread=side=>isPlainNumber(side)?0:[...side.matchAll(/\d+[.,]\d{4,}/g)].reduce((sum,{0:number,index})=>{const [value]=valuesOf(`${side.slice(0,index)}${number}5${side.slice(index+number.length)}`,options),[base]=valuesOf(side,options);return value&&base?sum+Math.hypot(value[0]-base[0],value[1]-base[1]):sum},0);
+  return [a,b].some(side=>/[.,]\d/.test(side)&&x.some(p=>y.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<=roundingOf(side)+spread(side)+1e-12)));
 }
 const shown=number=>String(number).replace(".",",").replace("-","−");
 // «50−32» é 18, não 8.
-function wrongCalculation(member,against,options){
+export function wrongCalculation(member,against,options){
   const [[value,imaginary]=[NaN,0]]=valuesOf(member,options),rounded=Math.round(value*1e4)/1e4;
   if(structure(member)||imaginary||!Number.isFinite(value)||Math.abs(value)>1e9)return {member,note:`«${member}» não é igual a «${against}»`};
-  return {member,note:`«${member}» ${nearValue([value,0],[rounded,0])?"é":"é cerca de"} ${shown(rounded)}, não ${against}`};
+  // «3×π/6» é π/2, e não «cerca de 1,5708».
+  const angle=/π/u.test(member)&&!nearValue([value,0],[rounded,0])?exact(value):null;
+  return {member,note:`«${member}» ${angle||nearValue([value,0],[rounded,0])?"é":"é cerca de"} ${angle||shown(rounded)}, não ${against}`};
 }
 const wrongName=(typed,names)=>({member:typed,copied:true,note:`escreveste «${typed}» em vez de «${names.find(name=>miscopiedName(typed,name))}»`});
 // Uma conta auxiliar («2×3=7»): o engano, false se está certa, null se não se consegue ler.
@@ -142,7 +148,7 @@ function wrongIdentity(statement,options){
 }
 // «4+3=7+5=12»: cada membro errado reaparece no início do seguinte. É uma soma corrida mal
 // escrita, não uma conta errada.
-function runningEquality(members,wrong,options){
+export function runningEquality(members,wrong,options){
   return wrong.length>0&&wrong.every(index=>{
     const start=members[index+1]&&compact(members[index+1]).match(/^\d+(?:[.,]\d+)?(?=[+*/-])/)?.[0];
     return !!start&&sameValue(members[index],start,options)===true;
@@ -200,7 +206,8 @@ function numberAsked(spec,options){
   const margin=member=>Math.max(strict,exact?(/[.,]\d/.test(member)?roundingOf(member):0):tolerance+1.01*roundingSpread(member,options));
   return {
     target,exact,fraction,text:fraction?`${spec.numerator}/${spec.denominator}`:shown(spec.value),
-    equal:member=>within(member,strict),
+    // «1000×1,07⁵=1402,55»: o valor antes de arredondar, com duas casas bem arredondadas.
+    equal:member=>within(member,Math.max(strict,!exact&&!spec.rounding&&isPlainNumber(member)?/[.,]\d/.test(member)?roundingOf(member):0:0)),
     // Só a leitura normal da escrita: serve para dar pontos.
     surely(member){
       const [found]=valuesOf(member,{...options,strict:true});
@@ -244,8 +251,9 @@ function mistakeIn(rows,{asked,names,options,start,repeats}){
   const found=writtenMistake({links,target:asked.target,right,start:start?inLetters(start):null,repeats,options});
   if(!found)return null;
   if(found.verdict==="incomplete")return {...found,unread:0};
-  const error=found.ofEquation?{member:found.to,note:`de «${found.from}» não se obtém «${found.to}»`}:wrongCalculation(found.from,found.to,options);
-  return {verdict:found.verdict,errors:[error],final:found.last===true,carried:!found.last,unread:0};
+  const error=({ofEquation,from,to})=>ofEquation?{member:to,note:`de «${from}» não se obtém «${to}»`}:wrongCalculation(from,to,options);
+  if(found.mistakes)return {verdict:found.verdict,errors:found.mistakes.map(error),final:false,carried:true,unread:0};
+  return {verdict:found.verdict,errors:[error(found)],final:found.last===true,carried:!found.last,unread:0};
 }
 function numericOutcome(spec,statements,{accepts,isName,others,start=null,repeats}){
   const names=[String(spec.expected).includes("=")?sidesOf(spec.expected)[0]:null,...(spec.prefixes||[])].filter(Boolean);
@@ -329,7 +337,7 @@ function sameStructure(a,b,options){
   const [x,y]=[structure(a),structure(b)];
   if(!x||!y)return null;
   if(x.open!==y.open||x.close!==y.close||x.parts.length!==y.parts.length)return false;
-  const part=(p,q)=>p.replace(/^\+/,"")===q.replace(/^\+/,"")?true:sameValue(p,q,options);
+  const part=(p,q)=>p.replace(/^\+/,"")===q.replace(/^\+/,"")?true:structure(p)||structure(q)?sameStructure(p,q,options):sameValue(p,q,options);
   if(x.open!=="{"){const checks=x.parts.map((p,index)=>part(p,y.parts[index]));return checks.includes(false)?false:checks.includes(null)?null:true}
   const checks=x.parts.map(p=>y.parts.map(q=>part(p,q)));
   if(checks.every(row=>row.includes(true)))return true;
@@ -429,6 +437,16 @@ function judgeSolutions(solution,main,others,state,options){
   });
 }
 // Etapa que pede uma equação: o caminho até ela conta; resolvê-la já é a etapa seguinte.
+// «y−1=2(x−1) ⇔ y=3x−1»: a mesma reta tem de continuar a ser a mesma.
+function judgeCurves(shownEquation,others,state){
+  others((row,before)=>{
+    const letters=unknownsIn(row.text);
+    // «y=2x+b»: ainda falta encontrar b.
+    if(sidesOf(row.text).length!==2||[...letters].sort().join("")!=="xy"||sameCurve(row.text,shownEquation))return;
+    state.add(before?{member:row.text,note:`«${row.text}» não é equivalente a «${shownEquation}»`}:{member:row.text,note:`«${shownEquation}» não é equivalente a «${row.text}»`});
+    if(!before)state.final=true;
+  });
+}
 function judgeEquations(equation,variable,shownEquation,others,state){
   others((row,before)=>{
     if(!before)return;
@@ -491,19 +509,23 @@ function expressionOutcome(spec,statements,{accepts,others:quantities,linked,sta
     else if(before)state.add(wrongCalculation(member,answer,options));
     else{state.add({...wrongCalculation(answer,member,options),member});state.final=true}
   };
+  // «f′(x)=2x−4=0 ⇔ x=2»: quem iguala a expressão a um número está a resolver uma equação.
+  const solves=from===to&&unknownsIn(answer).some(letter=>letter!=="i"&&letter!=="e"),constant=member=>!unknownsIn(member).length;
   // O resto da mesma cadeia de igualdades.
-  const chain=main.sides.map((member,index)=>index).filter(index=>(index<from||index>to)&&(index>0||reads(main.first)));
+  const chain=main.sides.map((member,index)=>index).filter(index=>(index<from||index>to)&&(index>0||reads(main.first))&&!(solves&&constant(main.sides[index])));
   const failing=chain.filter(index=>compare(main.sides[index],answer)===false);
   if(!substitution&&runningEquality(main.sides,failing,options))state.notation=wrongCalculation(main.sides[failing[0]],answer,options).note;
   else chain.forEach(index=>judge(main.sides[index],index<from));
 
   const variable=isEquality?equationVariable(mainText):null,equation=variable&&polynomialEquation(mainText,variable);
   if(equation){judgeEquations(equation,variable,mainText,others,state);return state.verdict()}
+  if(isEquality&&["x","y"].every(letter=>unknownsIn(mainText).includes(letter))&&sameCurve(mainText,mainText)){judgeCurves(mainText,others,state);return state.verdict()}
   if(CONDITION.test(main.text)){judgeConditions(main,others,state,linked);return state.verdict()}
 
   // Uma igualdade que não é polinomial («2ˣ=2³», «tg(45°)=h/20») compara-se pelo primeiro membro.
   const openEquality=isEquality&&unknownsIn(mainText).length>0;
   others((row,before)=>{
+    if(solves&&/^\p{L}$/u.test(compact(row.first))&&unknownsIn(answer).includes(compact(row.first)))return;
     const last=row.sides.at(-1),rival=finalAnswer?isFinal(last):shape(last)===shape(answer);
     if(row.sides.length<2){
       // Outra resposta solta, sem nome: não se sabe qual delas vale.

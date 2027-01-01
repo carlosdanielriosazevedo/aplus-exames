@@ -139,17 +139,16 @@ describe("constructed response engine",()=>{
     expect(result.correct).toBe(false);
   });
 
-  it("accepts equivalent fractions and penalises decimal final form conservatively",()=>{
+  // Situação 12: só desconta quando o enunciado pede uma forma. «0,5» é um valor exato do integral.
+  it("accepts an exact decimal unless the question asks for a fraction",()=>{
     const integral=byId("CRV2-12INT-STEPS-1");
-    const exact=gradeResponse(integral,{steps:{primitive:"x²/2",barrow:"1²/2−0²/2",value:"1/2"}});
-    expect(exact.correct).toBe(true);
-    const decimal=gradeResponse(integral,{steps:{primitive:"x²/2",barrow:"1²/2−0²/2",value:"0,5"}});
-    const value=decimal.stepResults.find(row=>row.stepId==="value");
-    expect(value).toMatchObject({
+    for(const value of ["1/2","0,5","1/2=0,5"])expect(gradeResponse(integral,{steps:{primitive:"x²/2",barrow:"1²/2−0²/2",value}}).correct).toBe(true);
+    const slope=gradeResponse(byId("CRV2-10GA-STEPS-1"),{steps:{slope:"m=0,5"}}).stepResults.find(row=>row.stepId==="slope");
+    expect(slope).toMatchObject({
       reason:"wrong_final_form",
       iaveSituation:"Situação 12",
       classificationConfidence:"high",
-      points:9
+      points:11
     });
   });
 
