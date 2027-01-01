@@ -6,6 +6,8 @@
 //   metade, arredondada para baixo;
 // - situação 8: um engano ocasional numa conta tira 1 ponto à etapa;
 // - situação 9: um erro que mostra que não se sabe uma regra deixa a etapa em metade, no máximo.
+// Dois passos errados na mesma etapa descontam cada um o seu. Mais do que dois, ou duas regras mal
+// aplicadas, já não é um engano ocasional: vale zero.
 // Só conta o que se vê: um valor errado sem contas («x=5») não mostra onde está o erro e vale zero.
 import {nearValue,readerOf,roundingSpread,sameValue,valuesOf} from "./mathReadings.js";
 import {compact,isFinal,isPlainFraction,isPlainNumber,piecesOf} from "./mathWriting.js";
@@ -51,7 +53,7 @@ function equationHolds(sides,letter,value,radius,options){
 const figures=text=>(compact(text).match(/\d+(?:[.,]\d+)?/g)||[]).map(number=>Number(number.replace(",","."))).filter(Boolean);
 // «3x=12 ⇔ x=9» (12−3) ou «3x−12=0 ⇔ 3x=−12»: o resultado vem de outra operação ou de um sinal que
 // não mudou ao passar de membro.
-function wrongRule(equation,found,target){
+export function wrongRule(equation,found,target){
   const numbers=figures(equation);
   if(close(found,-target)||(target&&close(found,1/target)))return true;
   return numbers.some((a,i)=>numbers.some((b,j)=>i!==j&&[a+b,a-b,b-a,-a-b,a*b,-a*b,a/b,-a/b].some(value=>!close(value,target)&&close(value,found))));
@@ -59,8 +61,9 @@ function wrongRule(equation,found,target){
 
 // ---------- contas ----------
 // «√(16+9)=√16+√9», «4²=8», «√25=12,5»: a regra está errada. «9×2=19»: é um engano.
-function wrongProperty(previous,wrong,options){
-  const [before,after]=[pendingCalculations(previous),pendingCalculations(wrong)],source=compact(previous);
+export function wrongProperty(previous,wrong,options){
+  // «6/18=1/4» é uma simplificação mal feita; «1/4» já está acabado.
+  const [before,after]=[pendingCalculations(previous),isPlainFraction(wrong)?0:pendingCalculations(wrong)],source=compact(previous);
   const count=text=>(compact(text).match(/[-+*/^√!]/g)||[]).length;
   if(after>0&&count(wrong)>=count(previous))return true;
   const value=realValue(wrong,options);
@@ -71,7 +74,14 @@ function wrongProperty(previous,wrong,options){
   if(root)return close(value,number(root[1])/2);
   if(ratio)return close(value,number(ratio[2])/number(ratio[1]));
   const squares=source.match(/^√\(\(?(-?\d+(?:[.,]\d+)?)\)?\^2([+-])\(?(-?\d+(?:[.,]\d+)?)\)?\^2\)$/u);
-  if(squares)return [1,-1].some(sign=>close(Math.abs(value),Math.abs(Math.abs(number(squares[1]))+sign*Math.abs(number(squares[3])))));
+  if(squares&&[1,-1].some(sign=>close(Math.abs(value),Math.abs(Math.abs(number(squares[1]))+sign*Math.abs(number(squares[3]))))))return true;
+  // «√(3²+4²)=√(6+16)»: uma ou mais potências feitas como multiplicações.
+  const powers=[...source.matchAll(/(\d+(?:[.,]\d+)?)\^\(?(\d+)\)?/g)];
+  for(let chosen=1;chosen<2**Math.min(powers.length,4);chosen++){
+    let index=0;
+    const naive=realValue(source.replace(/(\d+(?:[.,]\d+)?)\^\(?(\d+)\)?/g,(match,base,exponent)=>chosen&(1<<index++)?String(number(base)*Number(exponent)):match),options);
+    if(naive!==null&&close(value,naive))return true;
+  }
   if(after===0)return false;
   // «3×4−2=3×2»: o que se calculou não era uma conta que se pudesse fazer primeiro.
   const [a,b]=[source,compact(wrong)].map(text=>text.match(/\d+(?:[.,]\d+)?|./gu));
@@ -84,11 +94,39 @@ function wrongProperty(previous,wrong,options){
   return before>1&&(grouped===null||whole===null||!close(grouped,whole));
 }
 
+// ---------- dois passos errados ----------
+// O valor da grandeza em cada passo: o do membro, ou a solução da equação, se for do 1.º grau.
+function valueAt(link,options){
+  if(link.member!==undefined)return realValue(link.member,options);
+  if(link.sides.length!==2)return null;
+  const [left,right]=link.sides.map(side=>readerOf(side,{...options,letters:[link.letter],strict:true}));
+  const gap=x=>{const [a,b]=[left,right].map(read=>read({[link.letter]:[x,0]})[0]);return a&&b&&!a[1]&&!b[1]?a[0]-b[0]:null};
+  const [zero,one,two]=[0,1,2].map(gap);
+  return [zero,one,two].includes(null)||close(one,zero)||!close(two-one,one-zero)?null:-zero/(one-zero);
+}
+// «√(9+16)=√26=5,2»: cada passo errado, e tudo o resto coerente com o anterior.
+function twoMistakes(links,good,options){
+  const values=links.map(link=>valueAt(link,options));
+  if(good(links[0])!==true||values.includes(null))return null;
+  const breaks=values.flatMap((value,index)=>{
+    if(!index)return [];
+    const margin=(roundingOf(links[index].member??"")+roundingOf(links[index-1].member??""))*1.01+[links[index],links[index-1]].reduce((sum,link)=>sum+(link.member===undefined?0:roundingSpread(link.member,options)),0);
+    return close(value,values[index-1])||Math.abs(value-values[index-1])<=margin?[]:[index];
+  });
+  if(breaks.length!==2||breaks.some(index=>links[index-1].member!==undefined&&isPlainNumber(links[index-1].member)))return null;
+  const mistakes=breaks.map(index=>{
+    const [previous,wrong]=[links[index-1],links[index]],ofEquation=previous.member===undefined;
+    return {from:previous.member??previous.text,to:ofEquation?wrong.text:wrong.member??wrong.text,ofEquation,concept:ofEquation?wrongRule(previous.text,values[index],values[index-1]):wrong.member===undefined||wrongProperty(previous.member,wrong.member,options)};
+  });
+  const concepts=mistakes.filter(mistake=>mistake.concept).length;
+  return concepts>1?null:{verdict:concepts?"concept":"slip",mistakes};
+}
+
 // ---------- a resolução ----------
 // `links`: por ordem, {text, member} para o valor da grandeza pedida e {text, sides, letter} para uma
 // equação nela. `right(texto)`: é o valor certo? `start`: a equação de onde o aluno partiu.
 // `repeats(texto)`: já é a resposta de outra etapa. Devolve null, {verdict:"incomplete", onlyLast} ou
-// {verdict:"slip"|"concept", from, to, target}.
+// {verdict:"slip"|"concept", from, to, target}; com dois passos errados, {verdict, mistakes}.
 export function writtenMistake({links,target,right,start=null,repeats=()=>false,options={}}){
   if(!links.length)return null;
   const last=links.at(-1);
@@ -114,7 +152,7 @@ export function writtenMistake({links,target,right,start=null,repeats=()=>false,
     return value===null?null:Math.abs(value-final)<=radius+roundingOf(link.member)*1.01+roundingSpread(link.member,options);
   };
   let broken=links.findIndex(link=>good(link)!==true);
-  if(links.slice(broken).some(link=>follows(link)!==true))return null;
+  if(links.slice(broken).some(link=>follows(link)!==true))return twoMistakes(links,good,options);
   const working=links.length-broken;
   if(broken===0){
     // Começou logo com o passo errado: só se vê o erro se partir da equação da etapa anterior.

@@ -33,7 +33,9 @@ for(const question of CONSTRUCTED_RESPONSE_BANK){
   assert.equal(unanswered.points,0);
   checked++;
 
-  const finalOnly=gradeResponse(question,question.response.steps.at(-1).expected);
+  // «2×4!=48» já mostra a conta: o resultado isolado é só «48».
+  const [working,...results]=question.response.steps.at(-1).expected.split("="),final=results.length===1&&/\d\s*[×*+/]\s*\d/u.test(working)?results[0]:question.response.steps.at(-1).expected;
+  const finalOnly=gradeResponse(question,final);
   assert.equal(finalOnly.points,0,`${question.id}: o resultado final isolado não pode receber cotação num item por etapas.`);
   assert.equal(finalOnly.reason,"final_result_only");
   assert.equal(finalOnly.reviewRequired,false);

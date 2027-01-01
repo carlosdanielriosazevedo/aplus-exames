@@ -121,13 +121,17 @@ const materializedIncomplete=CONSTRUCTED_RESPONSE_BANK.flatMap(question=>questio
 assert.equal(materializedIncomplete.length,3,"O inventário conservador da Situação 10 deve permanecer explícito e auditável.");
 assert.equal(materializedIncomplete.reduce((sum,step)=>sum+step.incompleteAccepted.length,0),6);
 
+// Situação 12: o desconto é por não respeitar a forma pedida. «Escreve o declive como fração» pede-a;
+// «valor exato do integral» não, e 0,5 é exato.
 const integral=byId("CRV2-12INT-STEPS-1");
-const wrongFinalForm=gradeResponse(integral,{steps:{primitive:"x²/2",barrow:"1²/2−0²/2",value:"0,5"}});
-const finalFormValue=wrongFinalForm.stepResults.find(row=>row.stepId==="value");
+assert.equal(gradeResponse(integral,{steps:{primitive:"x²/2",barrow:"1²/2−0²/2",value:"0,5"}}).correct,true);
+const slope=byId("CRV2-10GA-STEPS-1");
+const wrongFinalForm=gradeResponse(slope,{steps:{deltaY:"Δy=2",deltaX:"Δx=4",slope:"m=0,5",conclusion:"O declive é o quociente entre a variação das ordenadas e a variação das abcissas."}});
+const finalFormValue=wrongFinalForm.stepResults.find(row=>row.stepId==="slope");
 assert.equal(finalFormValue?.reason,"wrong_final_form");
 assert.equal(finalFormValue?.iaveSituation,"Situação 12");
 assert.equal(finalFormValue?.classificationConfidence,"high");
-assert.equal(finalFormValue?.points,9);
+assert.equal(finalFormValue?.points,11);
 assert.equal(wrongFinalForm.points,34);
 assert.equal(wrongFinalForm.reviewRequired,false);
 

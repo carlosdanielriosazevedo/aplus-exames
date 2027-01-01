@@ -181,7 +181,7 @@ describe("Exame Completo de Matemática A · oráculo independente",()=>{
 const W={
   "MFE1-12PROB-COMISSAO":[[{possible:"1140",favourable:"336",probability:"28/95"},15],[{possible:"20C3=1140",favourable:"8C2×12C1=336",probability:"P=28/95"},15],[{possible:"1140",favourable:"28",probability:"7/285"},10]],
   "MFE1-12EXPL-LOGEQ":[[{domain:"x>1",polynomial:"x^2+2x-8=0",solution:"S={2}"},15],[{domain:"x > 1",polynomial:"(x+3)(x-1)=5",solution:"x=2"},15],[{domain:"",polynomial:"x²+2x−8=0",solution:"S={2,-4}"},5]],
-  "MFE1-12FCD-MAXIMO":[[{derivative:"f'(x)=(1-x)e^(-x)",critical:"1",maximum:"1/e"},15],[{derivative:"f′(x)=e^(−x)−xe^(−x)",critical:"x=1",maximum:"f(1)=e^(-1)"},15],[{derivative:"f'(x)=e^(-x)",critical:"1",maximum:"1/e"},9]],
+  "MFE1-12FCD-MAXIMO":[[{derivative:"f'(x)=(1-x)e^(-x)",critical:"1",maximum:"1/e"},15],[{derivative:"f′(x)=e^(−x)−xe^(−x)",critical:"x=1",maximum:"f(1)=e^(-1)"},15],[{derivative:"f'(x)=e^(-x)",critical:"1",maximum:"1/e"},12]],
   "MFE1-12FCONT-ASSINTOTAS":[[{vertical:"x=1",slope:"2",intercept:"2",oblique:"y=2x+2"},15],[{vertical:"x=1",slope:"m=2",intercept:"b=0",oblique:"y=2x"},12]],
   "MFE1-12CPLX-QUOCIENTE":[[{numerator:"-2+4i",algebraic:"-1+2i",modulus:"√5"},15],[{numerator:"4+4i",algebraic:"2+2i",modulus:"√8"},11]],
   "MFE1-11PE-ANGULO":[[{dot:"4",norms:"3",cosine:"4/9",angle:"63,6"},15],[{dot:"8",norms:"3",cosine:"8/9",angle:"27,3"},11]],

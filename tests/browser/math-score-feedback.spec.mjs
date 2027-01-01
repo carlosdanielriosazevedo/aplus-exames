@@ -60,7 +60,7 @@ test("revisão do Mini-exame · cada etapa explicada em português, sem códigos
   await expect(slip).toHaveClass("partial");
   await expect(slip.locator("span").first()).toHaveText("◐");
   await expect(slip).toContainText("O resultado está certo, mas há um engano no caminho: «13/3» é cerca de 4,3333, não 4. Perdes 1 ponto, como no exame nacional.");
-  await expect(mean.getByText("Encontrámos resultados incompatíveis para a mesma grandeza.",{exact:false})).toBeVisible();
+  await expect(mean.getByText("Encontrámos resultados incompatíveis para a mesma grandeza, por isso a etapa não conta. Deixa só um.",{exact:true})).toBeVisible();
   // O painel de pontos carrega à parte: sem esperar por ele, a verificação seguinte passava sempre.
   await expect(page.locator(".completedExamReview .scoreLossExplanation")).toHaveCount(3);
   await expect(page.locator(".completedExamReview")).not.toContainText(/not factored|(calculation|occasional) error|empty justification|conflicting results/iu);
@@ -91,4 +91,31 @@ test("revisão do Mini-exame · um erro não volta a descontar nas etapas seguin
   await expect(distance.getByText("4. Distância entre os pontos · 10/10 pontos",{exact:true})).toBeVisible();
   await expect(page.locator(".completedExamReview")).not.toContainText(/upstream|copied data|incomplete step|conceptual error/iu);
   await testInfo.attach("erro-em-cadeia",{body:await distance.screenshot(),contentType:"image/png"});
+});
+
+// Nos mini-exames há uma caixa só. No telemóvel, a resolução vem muitas vezes toda seguida.
+test("revisão do Mini-exame · a resolução toda seguida corrige-se como numa folha de prova",async({page},testInfo)=>{
+  const now=Date.now(),subjectId="math-a";
+  const state={goal:17,xp:120,diagnosticDone:true,diagnosticAnswers:0,scores:emptyScores(),selectedSubjectIds:[subjectId],activeSubjectId:subjectId,firstUseTourCompleted:true,onboardingSharedProfileDone:true,onboardingSubjectIds:[],subjectSettings:{[subjectId]:{profileConfigured:true,goal:17}},subjectProgress:{},profile:{schoolYear:"Já terminei o secundário",syllabus:"most",taughtSubtopicIds:[]},betaMode:"internal",_stateVersion:31,_savedAt:now,
+    lastExam:{id:"revisao",at:now,questionIds:["CRV2-11CD-TAN-STEPS-1","CRV2-12INT-BARROW-STEPS-1","CRV2-12INT-AREA-STEPS-1","CRV2-10FUN-STEPS-1"],maxPoints:140,score20:10,total:4,answeredCount:4,correctCount:1,changes:[],answers:[
+      "f(1)=1 e f'(x)=2x, logo o declive é f'(1)=2. A reta é y-1=2(x-1), ou seja y=2x-1",
+      "Primitiva: x³+x. F(2)-F(0)=(6+2)-0=8",
+      "É um triângulo de base 2 e altura 2, A=2×2/2=2",
+      "x=4"
+    ]}};
+  await page.addInitScript(state=>{if(!localStorage.getItem("a25"))localStorage.setItem("a25",JSON.stringify(state))},state);
+  await page.goto("/");
+  await expect(page.locator(".adaptivePath")).toBeVisible({timeout:30_000});
+  await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:{...history.state,approvaScreen:"miniExamCompletedReview"}})));
+  const [tangent,integral,area,zero]=[0,1,2,3].map(index=>page.locator(".reviewItem").nth(index));
+  await expect(page.locator(".completedExamReview .scoreLossExplanation")).toHaveCount(3);
+  await expect(tangent.locator(".stepResults>div.correct")).toHaveCount(4);
+  // Um engano isolado tira 1 ponto, e o aluno lê o que escreveu.
+  await expect(integral.locator(".stepResults>div.partial")).toHaveCount(1);
+  await expect(integral).toContainText("Há um engano a escrever: escreveste «(6+2)-0» em vez de «(8+2)-0». Perdes só 1 ponto, como no exame nacional, e o resto conta.");
+  await expect(area).toContainText("A pergunta manda usar a primitiva do integrando, e usaste outro processo.");
+  await expect(zero).toContainText("O resultado final isolado não");
+  // Nada sai para fora do ecrã.
+  expect(await page.evaluate(()=>document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth)).toBeLessThanOrEqual(1);
+  await testInfo.attach("resolucao-seguida",{body:await integral.screenshot(),contentType:"image/png"});
 });

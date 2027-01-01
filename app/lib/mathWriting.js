@@ -1,29 +1,30 @@
 // Como o aluno escreve: separar afirmações, reconhecer respostas finais e nomes de grandezas.
 // Usado por stepDevelopment.js.
 import {lettersIn,sameValue} from "./mathReadings.js";
+import {remembered} from "./remembered.js";
 
 // O teclado do telemóvel escreve «. » quando se carrega duas vezes no espaço. Um ponto seguido
 // de espaço só pode ser decimal entre dois algarismos («2. 5»), e esse não se toca.
 // Encostado a uma letra ou a um parêntese, o ponto é o sinal de vezes: «(x−3).(x+3)», «6x.(x²+1)²».
-export function cleanMathPunctuation(value){
-  return String(value??"")
+export const cleanMathPunctuation=remembered(text=>text
     .replace(/(^|\S)(\s*)\.[ \t\u00a0]+(?=(\S?))/gu,(match,before,space,after)=>/\d/.test(before)&&!space&&/\d/.test(after)?match:`${before} `)
     .replace(/[ \t]*[.,;]+[ \t]*(?=\r?\n|$)/gu,"")
     .replace(/([\p{L}\d)²³′'])[ \t]*\.(?=[\p{L}(√])|([\p{L})²³′'])\.(?=\d)/gu,(match,left,before)=>`${left??before}·`)
-    .trim();
-}
+    .trim());
 
 const SUPERSCRIPTS="⁰¹²³⁴⁵⁶⁷⁸⁹",SUBSCRIPTS="₀₁₂₃₄₅₆₇₈₉";
-export const compact=value=>String(value??"").toLowerCase().replace(/\s+/g,"").replace(/[−–]/g,"-").replace(/[′’]/g,"'")
+export const compact=remembered(text=>text.toLowerCase().replace(/\s+/g,"").replace(/[−–]/g,"-").replace(/[′’]/g,"'")
   .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu,power=>`^${[...power].map(digit=>SUPERSCRIPTS.indexOf(digit)).join("")}`)
-  .replace(/[×·]/g,"*").replace(/:/g,"/");
+  .replace(/[×·]/g,"*").replace(/:/g,"/"));
 export const sidesOf=statement=>String(statement).split("=").map(side=>side.trim());
 
 // Afirmações do aluno: separadas por mudança de linha, ⇔, ⇒ (e variantes) ou «logo», «então»…
 // A seta de um limite («lim(x→2)») não separa nada. `accepts`: uma resposta que já se aceita
 // inteira («A=3; B=1; C=0») não se parte nas vírgulas.
-export function splitStatements(value,accepts=()=>false){
-  const parts=String(value??"").replace(/\([^()]*(?:→|->)[^()]*\)/gu,part=>part.replace(/→|->/gu,"\u0001"))
+export const splitStatements=(value,accepts=null)=>accepts?statementsIn(value,accepts):plainStatements(value);
+const plainStatements=remembered(text=>statementsIn(text,()=>false));
+function statementsIn(value,accepts){
+  const parts=String(value??"").replace(/\([^()]*(?:→|->)[^()]*\)|lim\s*_?\{?\s*\p{L}\s*(?:→|->)/giu,part=>part.replace(/→|->/gu,"\u0001"))
     .split(/\r?\n|<=+>|<-+>|[=-]+>|[⇔⟺↔⇒⟹→]|(?<![\p{L}])(?:logo|ent[ãa]o|donde|portanto)(?![\p{L}])/iu);
   if(parts.length>60)return parts; // não é uma resolução que se leia
   return parts.map(row=>row.replace(/\u0001/gu,"→").replace(/>=/g,"≥").replace(/<=/g,"≤")).flatMap(row=>accepts(row)?[row]:splitListed(row))
@@ -33,16 +34,52 @@ export function splitStatements(value,accepts=()=>false){
 }
 // «3x−12=0, x=4», «2+4=6; 6+4=10», «S=6 e n=4»: outra igualdade a seguir a uma vírgula, a um ponto
 // e vírgula ou a «e», fora de parênteses. «1,5x» não tem espaço nem letra a seguir à vírgula.
-function splitListed(text){
+function splitListed(source){
+  // «]47, 53[»: a vírgula de um intervalo aberto não separa nada.
+  const text=source.replace(/[\][][^\][=<>]*[;,][^\][=<>]*[\][]/gu,part=>part.replace(/,/g,"\u0002").replace(/;/g,"\u0003"));
+  return rowsOf(text).map(row=>row.replace(/\u0002/g,",").replace(/\u0003/g,";"));
+}
+// Outra igualdade, ou outra frase («…, o limite é 6»), a seguir a uma vírgula, a um ponto e vírgula ou a «e».
+const NEXT={
+  ",":/^(?:\s+|(?=\p{L}))(?:[^,;=]|(?<=\d),(?=\d))*[=≈]|^\s+[oa]s?\s+\p{L}{3,}\s+(?:\p{L}+\s+){0,3}(?:é|são)\s/iu,
+  ";":/^(?:[^,;=]|(?<=\d),(?=\d))*[=≈]|^\s+(?:[oa]s?\s+)?\p{L}{3}/iu,
+  e:/^\s+(?![-−+*×·/^=)])(?:[^,;=]|(?<=\d),(?=\d))*[=≈]/u
+};
+// «e+1−1=e»: aqui «e» é a constante, e não liga duas igualdades.
+const joinsRows=before=>!/[-−+*×·/^=(]\s*$/u.test(before)&&(/[=≈]/u.test(before)||/\p{Lu}\s*\([^()]*[,;][^()]*\)\s*$/u.test(before));
+function rowsOf(text){
   const rows=[];let depth=0,start=0;
-  [...text].forEach((char,index,all)=>{
-    const rest=all.slice(index+1).join("");
+  for(let index=0;index<text.length;index++){
+    const char=text[index];
     if("([{".includes(char))depth++;
     else if(")]}".includes(char))depth=Math.max(0,depth-1);
-    else if(!depth&&((char===","&&/^(?:\s+|(?=\p{L}))[^,;=]*=/u.test(rest))||(char===";"&&/^[^,;=]*=/u.test(rest))||(char==="e"&&/^\s+[^,;=]*=/u.test(rest)&&/\s/.test(all[index-1]||"")&&all.slice(start,index).includes("=")))){rows.push(all.slice(start,index).join(""));start=index+1}
-  });
-  return [...rows,[...text].slice(start).join("")];
+    else if(!depth&&(char===","||char===";"||(char==="e"&&/\s/.test(text[index-1]||"")&&/\s/.test(text[index+1]||"")))){
+      if(!NEXT[char].test(text.slice(index+1))||(char==="e"&&!joinsRows(text.slice(start,index))))continue;
+      rows.push(text.slice(start,index));start=index+1;
+    }
+  }
+  return [...rows,text.slice(start)];
 }
+
+// As frases de uma linha: «C(5,2)=10 comissões, porque a ordem não importa», «P=3/5, pela regra de Laplace».
+const LINKS="logo|ent[ãa]o|portanto|donde|assim|por isso|porque|pois|j[áa] que|visto que|uma vez que|pel[ao]|segundo a|onde|em que|nos dois casos|em ambos os casos";
+// «…=2≠0 → não são perpendiculares»: a seta também acaba a frase; em «x → infinito», não.
+const SENTENCE_END=/(?<=[\d)[\]}€%²³°π]|\p{L}{3}|\d\p{Ll})\.\s+(?=[^\s=])|(?<=[\d)[\]}€%²³°!])\s*(?:-+>|→|⇒|=+>)\s*(?=(?!lim|sen|sin|cos|tan|log)\p{L}{3})/u,LINKED=new RegExp(`\\s*[,;:]?\\s+(?=(?:${LINKS})(?!\\p{L}))|\\s*[,;]\\s+(?=(?:[ao]s?\\s+)?\\p{L}{3,}(?:\\s|$)(?![^,;]*=))|(?<=\\p{L}{3})\\s+e\\s+(?=\\p{L}\\s*=)|(?<=[\\d)])\\s+quando\\s+(?=\\p{L}\\s*=)`,"iu");
+// «Como», «São 4 observações», «Há 3 vermelhas»: palavras que só ligam.
+const OPENING=new RegExp(`^(?:(?:${LINKS}|como|e|tem de ser|t[êe]m de ser|tem que ser|temos de ter|deve ser|[ée] preciso(?: que)?|s[óo] (?:existe|est[áa] definid[oa]) (?:se|quando))\\s*,?\\s+(?=\\S)|(?:s[ãa]o|h[áa]|temos|tenho|existem|ficam?|fic(?:o|a|am|amos) com)\\s+(?=\\d))`,"iu");
+// «Pela regra de Ruffini: x²−2x−3»: o que se usou não faz parte da resposta.
+const METHOD=/^(?:(?:pel[ao]|por|usando|aplicando|com)\s+)?(?:[ao]\s+)?(?:regra|m[ée]todo|f[óo]rmula|algoritmo|esquema|teorema)(?!\p{L})[^:=\d]*:\s*(?=\S)/iu;
+// «pela lei de Laplace P=3/5».
+const LAW=/^pel[ao]\s+(?:regra|lei|f[óo]rmula|teorema|defini[çc][ãa]o)(?:\s+d[eoa]s?\s+\p{L}+)?\s*,?\s+(?=\p{L}[^\s=]{0,8}\s*=)/iu;
+const opened=text=>text.replace(METHOD,"").replace(LAW,"").replace(OPENING,"").trim();
+export const sentencesIn=line=>String(line).split(SENTENCE_END).map(opened).filter(Boolean);
+// «P=3/5 (regra de Laplace)»: a observação entre parênteses é outra frase.
+export const clausesIn=line=>String(line).replace(/\s+\((\p{L}{3}[^()]*\p{L}{3}[^()]*|[-−]?\d[^()]*\s\p{L}{3}[^()]*\s\p{L}{3}[^()]*|\p{L}{1,2}\s[^()\d=]*\p{L}{4,}[^()\d=]*|[^()]*=[^()]*\s\p{L}{4,}[^()]*)\)\s*$/u,", por isso $1").split(LINKED).map(opened).filter(Boolean);
+// As igualdades que a linha enumera («soma=16, média=4»), também sem a comparação final («u·v=2≠0»).
+export const listedIn=line=>String(line).split(/(?<==[^:]*):\s+(?=[^:=]+=)/u).flatMap(splitListed).flatMap(text=>text.split(/,\s+(?=(?:[^,;=]|(?<=\d),(?=\d))*[<>≤≥])/u)).map(text=>text.trim()).filter(Boolean).flatMap(text=>{
+  const plain=text.replace(/(?<==[^=≠<>≤≥]*[\d)²³€])\s*(?:≠|!=|<|>|≤|≥)\s*[^=≠<>≤≥]*$/u,"");
+  return plain===text?[text]:[plain,text];
+});
 
 // «{2;3}», «(3,4)», «]1,+∞[»: tipo de parênteses e componentes; null se não for uma resposta destas.
 export function structure(value){
@@ -90,7 +127,7 @@ export const hasWords=text=>/[;∧∨]|,\s|(?<!\p{L})(?:e|ou|mas|com|se|pois|por
 // «x», «f′(2)», «u₁₀», «S₆», «|z|», «média», «P(A|B)».
 const NAME=/^(?:\|{1,2}|‖)?\p{L}[\p{L}\p{M}\d₀-₉ₙ_']*(?:\|{1,2}|‖)?(?:\([^()]*\))?[₀-₉]*$/u;
 const looksLikeName=value=>NAME.test(compact(value));
-export const nameKey=value=>compact(value).replace(/‖|\|\|/gu,"|").replace(/[₀-₉]/gu,char=>SUBSCRIPTS.indexOf(char)).replace(/ₙ/g,"n").replace(/[_{}]/g,"").replace(/(\d)\.(?=\d)/g,"$1,").replace(/(\d)\*(?=[\p{L}(])/gu,"$1");
+export const nameKey=remembered(text=>compact(text).replace(/‖|\|\|/gu,"|").replace(/[₀-₉]/gu,char=>SUBSCRIPTS.indexOf(char)).replace(/ₙ/g,"n").replace(/[_{}]/g,"").replace(/(\d)\.(?=\d)/g,"$1,").replace(/(\d)\*(?=[\p{L}(])/gu,"$1"));
 // Outras maneiras habituais de escrever o mesmo nome: «u10» por «u₁₀», «AB» ou «d(A,B)» por
 // «|AB|», «x̄» por «média», «IC» por «IC a 95%», «u(x)» por «u», «y» por «C(x)», «f(2)» por
 // «mínimo», «Re(z)» por «a».
