@@ -124,6 +124,8 @@ describe("dentro de uma etapa",()=>{
   it.each([
     // Um valor errado sem contas, a equação da etapa anterior, ou um resultado que não sai de lado nenhum.
     [zero,"value","x=5"],[zero,"value","3x−12=0"],[zero,"value","3x=12 ⇔ x=7 ⇔ x=5"],["CRV2-11PE-STEPS-1","value","2×3+(−1)×4"],[value,"value","3×2²−2"],
+    // Outra solução da mesma equação não é um engano na conta: a pergunta era a outra.
+    ["CRV2-11TRIG-STEPS-1","second","sen x=1/2 ⇔ x=π/6"],["CRV2-12CPLX-TRIG-STEPS-1","argument","tg θ=−√3 ⇔ θ=−π/3"],
     // Dois resultados para a mesma grandeza.
     [zero,"value","x=4 ⇔ x=5"],[distance,"length","|AB|=5\n|AB|=7"],
     // O que se verifica sempre, ou fala de outra coisa.

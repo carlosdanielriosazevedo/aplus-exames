@@ -122,6 +122,8 @@ export function writtenMistake({links,target,right,start=null,repeats=()=>false,
     return {verdict:wrongRule(start.text,final,target)?"concept":"slip",from:start.text,to:links[0].text,ofEquation:true};
   }
   const [previous,wrong]=[links[broken-1],links[broken]];
+  // «sen x=1/2 ⇔ x=π/6», quando se pede 5π/6: resolve a equação, por isso não é um engano na conta.
+  if(previous.member===undefined&&follows(previous)===true)return null;
   if(previous.member!==undefined&&isPlainNumber(previous.member)&&isPlainNumber(wrong.member??""))return null;
   if(previous.member!==undefined&&wrong.member!==undefined)return {verdict:wrongProperty(previous.member,wrong.member,options)?"concept":"slip",from:previous.member,to:wrong.member,last:working===1};
   if(previous.member!==undefined)return null;
