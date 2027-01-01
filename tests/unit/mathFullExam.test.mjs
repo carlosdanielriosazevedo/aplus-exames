@@ -176,23 +176,25 @@ describe("Exame Completo de Matemática A · oráculo independente",()=>{
   });
 });
 
+// Depois de um erro, as etapas seguintes contam pelo que o aluno fez a partir do seu valor (Nota 2
+// dos critérios gerais da prova 635; decisão do product owner de 2026-12-31).
 const W={
-  "MFE1-12PROB-COMISSAO":[[{possible:"1140",favourable:"336",probability:"28/95"},15],[{possible:"20C3=1140",favourable:"8C2×12C1=336",probability:"P=28/95"},15],[{possible:"1140",favourable:"28",probability:"7/285"},4]],
+  "MFE1-12PROB-COMISSAO":[[{possible:"1140",favourable:"336",probability:"28/95"},15],[{possible:"20C3=1140",favourable:"8C2×12C1=336",probability:"P=28/95"},15],[{possible:"1140",favourable:"28",probability:"7/285"},10]],
   "MFE1-12EXPL-LOGEQ":[[{domain:"x>1",polynomial:"x^2+2x-8=0",solution:"S={2}"},15],[{domain:"x > 1",polynomial:"(x+3)(x-1)=5",solution:"x=2"},15],[{domain:"",polynomial:"x²+2x−8=0",solution:"S={2,-4}"},5]],
   "MFE1-12FCD-MAXIMO":[[{derivative:"f'(x)=(1-x)e^(-x)",critical:"1",maximum:"1/e"},15],[{derivative:"f′(x)=e^(−x)−xe^(−x)",critical:"x=1",maximum:"f(1)=e^(-1)"},15],[{derivative:"f'(x)=e^(-x)",critical:"1",maximum:"1/e"},9]],
-  "MFE1-12FCONT-ASSINTOTAS":[[{vertical:"x=1",slope:"2",intercept:"2",oblique:"y=2x+2"},15],[{vertical:"x=1",slope:"m=2",intercept:"b=0",oblique:"y=2x"},8]],
-  "MFE1-12CPLX-QUOCIENTE":[[{numerator:"-2+4i",algebraic:"-1+2i",modulus:"√5"},15],[{numerator:"4+4i",algebraic:"2+2i",modulus:"√8"},0]],
-  "MFE1-11PE-ANGULO":[[{dot:"4",norms:"3",cosine:"4/9",angle:"63,6"},15],[{dot:"8",norms:"3",cosine:"8/9",angle:"27,3"},3]],
-  "MFE1-11SUC-PG":[[{ratioCube:"r^3=27",ratio:"3",first:"2",sum:"728"},15],[{ratioCube:"r^2=27",ratio:"5,2",first:"1,15",sum:"900"},0]],
+  "MFE1-12FCONT-ASSINTOTAS":[[{vertical:"x=1",slope:"2",intercept:"2",oblique:"y=2x+2"},15],[{vertical:"x=1",slope:"m=2",intercept:"b=0",oblique:"y=2x"},12]],
+  "MFE1-12CPLX-QUOCIENTE":[[{numerator:"-2+4i",algebraic:"-1+2i",modulus:"√5"},15],[{numerator:"4+4i",algebraic:"2+2i",modulus:"√8"},11]],
+  "MFE1-11PE-ANGULO":[[{dot:"4",norms:"3",cosine:"4/9",angle:"63,6"},15],[{dot:"8",norms:"3",cosine:"8/9",angle:"27,3"},11]],
+  "MFE1-11SUC-PG":[[{ratioCube:"r^3=27",ratio:"3",first:"2",sum:"728"},15],[{ratioCube:"r^2=27",ratio:"5,2",first:"1,15",sum:"900"},4]],
   "MFE1-12INT-AREA":[[{intersections:"x=0 ∨ x=2",primitive:"x^2-x^3/3",area:"4/3"},15],[{intersections:"x=0 ∨ x=2",primitive:"x^3/3-x^2",area:"-4/3"},4],[{intersections:"x=0 ∨ x=2",primitive:"x^2-x^3/3",area:"1,33"},14]],
   "MFE1-11TRIG-EQUACAO":[[{sine:"-1/2",solutions:"x=7π/6 ∨ x=11π/6"},10],[{sine:"-1/2",solutions:"x=π/6 ∨ x=5π/6"},4]],
-  "MFE1-10EST-MEDIA":[[{total:"40",missing:"8"},10],[{total:"32",missing:"0"},0]],
+  "MFE1-10EST-MEDIA":[[{total:"40",missing:"8"},10],[{total:"32",missing:"0"},6]],
   "MFE1-12FCD-TANGENTE":[[{slope:"2",tangent:"y=2x-1"},10],[{slope:"2",tangent:"y=2x"},4]],
   "MFE1-12IE-PROPORCAO":[
     [{proportion:"0,25",standardError:"0,0177",margin:"0,0347",lower:"0,215",upper:"0,285"},15],
     [{proportion:"p̂=150/600=0,25",standardError:"EP=0,0177",margin:"ME=0,0347",lower:"a=0,2153",upper:"b=0,2847"},15],
-    // Divide por n sem tirar a raiz quadrada: só a proporção amostral está certa.
-    [{proportion:"0,25",standardError:"0,0003",margin:"0,0006",lower:"0,249",upper:"0,251"},3],
+    // Divide por n sem tirar a raiz quadrada: perde só essa etapa, porque o resto parte do seu valor.
+    [{proportion:"0,25",standardError:"0,0003",margin:"0,0006",lower:"0,249",upper:"0,251"},12],
     // Usa 150 em vez de p̂.
     [{proportion:"150",standardError:"0,0177",margin:"0,0347",lower:"0,215",upper:"0,285"},12]
   ],
@@ -201,7 +203,8 @@ const W={
     [{rotation:"P'=(−1, 3)",composition:"(5; 3)",productRC:"(R×C)11=0",productCR:"(C×R)11=2"},15],
     // Cisalhamento antes da rotação: C×P=(5,1), R×(C×P)=(−1,5).
     [{rotation:"(5,1)",composition:"(-1,5)",productRC:"0",productCR:"2"},6],
-    [{rotation:"(3,-1)",composition:"(1,-1)",productRC:"2",productCR:"0"},0]
+    // Rotação errada, mas o cisalhamento está bem aplicado à imagem obtida.
+    [{rotation:"(3,-1)",composition:"(1,-1)",productRC:"2",productCR:"0"},5]
   ]
 };
 

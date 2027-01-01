@@ -3,9 +3,10 @@ export {CONSTRUCTED_RESPONSE_BANK} from "./constructedResponseBank.js";
 export {COMPLETION_RESPONSE_BANK} from "./completionResponseBank.js";
 import {scoreIaveStep,iaveSituationLabel,dependentStepCap,applyIaveGlobalPenalties,iaveGlobalPenalty} from "./iaveScoring.js";
 import {buildScoreExplainability} from "./scoreExplainability.js";
-import {cleanMathPunctuation,splitStatements} from "./mathWriting.js";
+import {cleanMathPunctuation,isPlainNumber,sidesOf,splitStatements} from "./mathWriting.js";
 import {developmentOutcome} from "./stepDevelopment.js";
-import {slipFeedback} from "./stepOutcome.js";
+import {answerValue,dependenciesOf,expectedValue,hasChain,miscopiedData,ownSpec,rebuiltStep,sameAnswerValue} from "./stepChains.js";
+import {globalPenaltyText,slipFeedback} from "./stepOutcome.js";
 export {stepOutcome} from "./stepOutcome.js";
 export function responseType(question){return question?.response?.type||"choice"}
 export function isConstructedResponse(question){return !["choice","completion"].includes(responseType(question))}
@@ -247,6 +248,17 @@ function withQuestionUnits(question,spec){
   const units=named.length?named:UNITS.filter(uses(String(question?.q||""),"\\d\\s*|\\bem\\s+")).filter(([unit])=>(unit==="€")===money);
   return units.length?{...spec,optionalUnits:[...(Array.isArray(spec.optionalUnits)?spec.optionalUnits:[]),...units.flat()]}:spec;
 }
+// A etapa com o que a correção precisa de saber da pergunta: unidades, dados do enunciado e as
+// expressões pedidas antes (repeti-las não é fazer esta etapa).
+function inQuestion(question,spec){
+  const steps=question?.response?.steps||[],position=steps.findIndex(other=>other.id===spec.id);
+  return {...withQuestionUnits(question,spec),question,position,earlierSteps:steps.slice(0,Math.max(0,position)).filter(other=>other.type==="expression")};
+}
+// «f′(x)=3x²−2» também se aceita sem o nome; em «3x−12=0» a igualdade é a própria resposta.
+function nameIsOptional(spec){
+  const [,...rest]=sidesOf(splitStatements(spec.expected).at(-1)||"");
+  return spec.type==="expression"&&(!rest.length||gradeWholeStep(spec,rest.join("=")).correct);
+}
 function prefixAccepted(spec,typedPrefix,expectedPrefix){
   const typed=normalizedExpression(typedPrefix),written=writtenForms(typedPrefix);
   if([expectedPrefix,...(spec.prefixes||[])].some(prefix=>normalizedExpression(prefix)===typed||written.includes(writtenForm(prefix))))return true;
@@ -272,7 +284,7 @@ function withoutConstantDomain(input){
 // `others`: nomes das grandezas das outras etapas («1,42²=1,9881» não responde a «1,41²»).
 function developmentOf(spec,value,others=[]){
   const expectedPrefix=String(spec.expected).includes("=")?String(spec.expected).split("=")[0]:null;
-  return developmentOutcome(spec,value,{accepts:statement=>gradeWholeStep(spec,statement).correct,isName:name=>prefixAccepted(spec,name,expectedPrefix),others,clean:statement=>stripOptionalUnit(spec,statement)});
+  return developmentOutcome(spec,value,{accepts:statement=>gradeWholeStep(spec,statement).correct,isName:name=>prefixAccepted(spec,name,expectedPrefix),others,clean:statement=>stripOptionalUnit(spec,statement),start:spec.startsFrom||null,repeats:text=>(spec.earlierSteps||[]).some(other=>gradeWholeStep(other,text).correct)});
 }
 function otherQuantities(question,spec){
   return (question?.response?.steps||[]).filter(other=>other!==spec&&["numeric","fraction","expression"].includes(other.type)).flatMap(other=>{
@@ -293,13 +305,40 @@ function withDevelopment(spec,direct,outcome){
     // Situações 7 e 8: um ponto por cada engano, na etapa onde acontece.
     const reason=outcome.errors.every(error=>error.copied)?"copied_number_or_sign_error":"occasional_calculation_error";
     const points=Math.max(0,scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason})-(outcome.errors.length-1));
-    return {...direct,status:points?"partial":"incorrect",correct:false,points,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",slips:outcome.errors.map(error=>error.note),finalSlip:!!outcome.final};
+    return {...direct,status:points?"partial":"incorrect",correct:false,points,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",slips:outcome.errors.map(error=>error.note),finalSlip:!!outcome.final,...(outcome.carried?{carriedSlip:true}:{})};
+  }
+  if(outcome.verdict==="concept"){
+    // Situação 9: uma regra mal aplicada, com o resto coerente.
+    const reason="conceptual_error",points=scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason});
+    return {...direct,status:points?"partial":"incorrect",correct:false,points,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",slips:outcome.errors.map(error=>error.note),wrongRule:true};
+  }
+  if(outcome.verdict==="incomplete"){
+    // Situação 10: está certo até onde chegou, mas falta acabar.
+    const reason="incomplete_step",missingOnlyFinalPassage=outcome.onlyLast,points=scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason,missingOnlyFinalPassage});
+    return {...direct,status:points?"partial":"incorrect",correct:false,points,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",missingOnlyFinalPassage,unfinished:outcome.left};
   }
   if(outcome.verdict==="conflict")return {...direct,status:"incorrect",correct:false,points:0,reason:"conflicting_results"};
   return direct.correct?direct:{...direct,status:"needs_review",reason:"not_verified"};
 }
-// Primeiro a regra da etapa sobre a resposta inteira; depois, a resolução escrita à volta dela.
+// «AB=4,47» quando o valor exato é √20 (situação 13).
+function approximates(spec,value){
+  const [,decimals]=String(sidesOf(splitStatements(value).at(-1)||"").at(-1)).trim().match(/^[−-]?\d+[.,](\d+)$/)||[];
+  const typed=decimals&&parseNumeric(sidesOf(splitStatements(value).at(-1)).at(-1));
+  return !!decimals&&typed!==null&&Math.abs(typed-Number(spec.value))<=0.5*10**-decimals.length+1e-12;
+}
+// Situação 6: um dado do enunciado mal copiado. A etapa conta por inteiro com esse dado e o ponto sai
+// da soma das pontuações (gradeResponse).
 function gradeStep(spec,value,others=[]){
+  const result=gradeAsExpected(spec,value,others);
+  if(result.correct||result.status==="partial"||!spec.question||["instruction_violation","missing_required_work"].includes(result.reason))return result;
+  const copied=miscopiedData(spec.question,spec,value,nameIsOptional(spec));
+  const adapted=copied&&gradeAsExpected({...inQuestion(spec.question,copied.spec),startsFrom:spec.startsFrom},value,others);
+  if(!adapted||!(adapted.correct||adapted.reason==="occasional_calculation_error"))return result;
+  const reason="copied_data_error";
+  return {...adapted,expected:spec.expected,status:"partial",correct:false,reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",difficultyReduced:copied.difficultyReduced,swapped:{typed:copied.typed,meant:copied.meant}};
+}
+// Primeiro a regra da etapa sobre a resposta inteira; depois, a resolução escrita à volta dela.
+function gradeAsExpected(spec,value,others=[]){
   let direct=gradeWholeStep(spec,value);
   const settled=row=>row.status==="partial"||["instruction_violation","missing_required_work"].includes(row.reason);
   if(settled(direct)||!hasText(value)||!["numeric","fraction","expression"].includes(spec.type))return direct;
@@ -317,6 +356,10 @@ function gradeStep(spec,value,others=[]){
   const outcome=developmentOf(spec,correctedStepValue(value),others);
   if(outcome)return withDevelopment(spec,direct,outcome);
   if(direct.correct)return direct;
+  if(spec.exactForms&&approximates(spec,value)){
+    const reason="approximate_instead_of_exact";
+    return {...direct,status:"partial",points:scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason}),reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high"};
+  }
   // «336/1140 ⇔ 168/570», se se pede a fração irredutível: conta a forma da última afirmação.
   const last=spec.type==="expression"?null:splitStatements(value).at(-1);
   if(last&&last!==value){const closing=gradeWholeStep(spec,last);if(settled(closing))return {...closing,answer:value}}
@@ -510,7 +553,7 @@ function gradeStepFromWorking(spec,lines,fullAnswer,usedUnlabelled=new Set(),oth
         if(values.every(value=>value!==null)){
           const target=spec.type==="numeric"?spec.value:spec.numerator/spec.denominator;
           const tolerance=Math.max(0,Number(spec.tolerance)||0)+Number.EPSILON;
-          explicit.push({line,parts,values,target,tolerance,correct:values.every(value=>Math.abs(value-target)<=tolerance)});
+          explicit.push({line,index,parts,values,target,tolerance,correct:values.every(value=>Math.abs(value-target)<=tolerance)});
         }
       }
     }
@@ -539,16 +582,36 @@ function gradeStepFromWorking(spec,lines,fullAnswer,usedUnlabelled=new Set(),oth
         return {...base,status:"partial",correct:false,points:scoreIaveStep({maxPoints:spec.points,basePoints:spec.points,reason}),reason,iaveSituation:iaveSituationLabel(reason),classificationConfidence:"high",answer:row.line};
       }
       const development=row?developmentOf(spec,row.line,others):null;
-      if(development?.verdict==="slip"||development?.verdict==="notation")return withDevelopment(spec,{...base,answer:row.line},development);
+      if(["slip","notation","concept"].includes(development?.verdict))return withDevelopment(spec,{...base,answer:row.line},development);
+      // A resolução vem em várias linhas: «3x=13» e, por baixo, «x=13/3»; ou «u₁₀=3+2(10−1)» e
+      // «u₁₀=3+18=20». Só quando a última é a errada: o contrário são dois resultados diferentes.
+      const final=explicit.at(-1),before=final.correct?"":lines.slice(0,final.index+1).join("\n"),whole=before&&before!==row?.line?developmentOf(spec,before,others):null;
+      if((whole?.verdict==="slip"&&(whole.carried||whole.final))||whole?.verdict==="concept")return withDevelopment(spec,{...base,answer:final.line},whole);
+      const copied=row?gradeStep(spec,row.line,others):null;
+      if(copied?.reason==="copied_data_error")return copied;
       return {...base,status:right?"needs_review":"incorrect",reason:right?"conflicting_results":"calculation_error",classificationConfidence:right?"unknown":"low",answer:explicit.map(row=>row.line).join("\n")};
     }
+    // «x=12/3», sem mais nada: falta a passagem final.
+    const unfinished=spec.type==="numeric"&&explicit.every(row=>!isPlainNumber(row.parts.at(-1)))?developmentOf(spec,explicit.at(-1).line,others):null;
+    if(unfinished?.verdict==="incomplete")return withDevelopment(spec,{...base,answer:explicit.at(-1).line},unfinished);
     return {...base,status:"correct",correct:true,points:spec.points,reason:null,answer:explicit[0].line};
   }
   if(spec.type==="text"&&hasText(fullAnswer))candidates.push({value:fullAnswer,index:null,labelled:true});
+  // Uma linha certa vale mais do que outra com desconto. Sem o nome da grandeza, uma linha com
+  // contas por acabar ou com um erro pode ser de outra etapa.
+  const namesQuantity=text=>{const sides=sidesOf(splitStatements(text).at(-1)||"");return sides.length>1&&prefixAccepted(spec,sides[0],expectedPrefix||sides[0]+"?")};
+  let partial=null;
   for(const candidate of candidates){
-    const result=gradeStep(spec,candidate.value,others);
-    if(result.correct||result.status==="partial")return {...result,matchedUnlabelledIndex:candidate.labelled?null:candidate.index};
+    const result={...gradeStep(spec,candidate.value,others),matchedUnlabelledIndex:candidate.labelled?null:candidate.index};
+    if(result.correct)return result;
+    if(result.status==="partial"&&!partial&&(!(result.unfinished||result.wrongRule||result.carriedSlip)||namesQuantity(candidate.value)))partial=result;
   }
+  if(partial)return partial;
+  // «f′(x)=3x²+2»: não é a resposta, mas é o que o aluno usa a seguir.
+  const attempt=lines.findLast(line=>line.includes("=")&&expectedPrefix&&prefixAccepted(spec,line.split("=")[0],expectedPrefix))
+    // Uma linha por etapa, como a app pede: sem nome, a da mesma posição.
+    ||(spec.type==="expression"&&lines.length===spec.question?.response?.steps?.length?lines[spec.position]:null);
+  if(attempt)base.attempt=attempt;
   const recognizable=lines.some(line=>canonicalPolynomial(normalizedExpression(line))!==null||/[=→∫√]/.test(line)||/[a-zÀ-ÿ]{3,}/i.test(line));
   return fullAnswer.trim()?{...base,status:"needs_review",reason:recognizable?"not_verified":"no_recognizable_work",answer:""}:base;
 }
@@ -563,6 +626,7 @@ function mathLearningErrorDiagnosis(stepResults=[],overallReason=null){
     "not_factored",
     "occasional_calculation_error",
     "copied_number_or_sign_error",
+    "copied_data_error",
     "wrong_final_rounding",
     "intermediate_rounding",
     "wrong_final_form",
@@ -582,6 +646,7 @@ function mathLearningErrorDiagnosis(stepResults=[],overallReason=null){
     not_factored:{code:"not_factored",label:"Falta fatorizar",message:"A expressão é equivalente à do enunciado, mas não está escrita como um produto de fatores."},
     occasional_calculation_error:{code:"calculation_slip",label:"Erro de cálculo pontual",message:"O método está essencialmente correto, mas houve uma falha num cálculo intermédio ou final."},
     copied_number_or_sign_error:{code:"transcription_slip",label:"Erro de transcrição",message:"O raciocínio estava no caminho certo, mas um número ou sinal foi copiado incorretamente."},
+    copied_data_error:{code:"transcription_slip",label:"Dado mal copiado",message:"Um número ou um sinal do enunciado foi copiado incorretamente. O raciocínio a partir daí conta."},
     wrong_final_rounding:{code:"rounding_error",label:"Erro de arredondamento",message:"O valor antes do arredondamento está correto, mas a apresentação final foi arredondada incorretamente."},
     intermediate_rounding:{code:"rounding_error",label:"Arredondamento intermédio inadequado",message:"Foi arredondado um valor demasiado cedo ou com precisão diferente da pedida."},
     wrong_final_form:{code:"presentation_error",label:"Forma final incorreta",message:"O valor é equivalente, mas não está apresentado na forma exigida pelo enunciado."},
@@ -677,8 +742,43 @@ function withMathExplainability(result){
   if(!result||!Number.isFinite(result.maxPoints))return result;
   const awarded=Number.isFinite(result.points)?result.points:null;
   if(awarded===null)return result;
-  const scoreExplainability=buildScoreExplainability({awardedPoints:awarded,maxPoints:result.maxPoints,steps:result.stepResults||[],globalPenalty:result.globalPenalty||0,requiresReview:result.reviewRequired});
+  const scoreExplainability=buildScoreExplainability({awardedPoints:awarded,maxPoints:result.maxPoints,steps:result.stepResults||[],globalPenalty:result.globalPenalty||0,globalPenaltyReason:globalPenaltyText(result.globalPenalties),requiresReview:result.reviewRequired});
   return {...result,scoreExplainability,reviewRequired:result.reviewRequired||!!scoreExplainability.consistencyError};
+}
+
+// Nota 2: cada etapa que depende de um valor diferente do esperado corrige-se com esse valor. As
+// dependências estão em app/data/mathStepChains.js; sem elas, nada muda.
+function followOwnErrors(question,answer,results,{lines,fullAnswer,usedUnlabelled}){
+  if(!hasChain(question))return results;
+  const steps=[...question.response.steps],answers={};
+  return results.map((result,index)=>{
+    const spec=steps[index],nameOptional=nameIsOptional(spec),direct=answer?.steps?.[spec.id];
+    const open=!result.correct&&result.status!=="partial"&&!["instruction_violation","missing_required_work","implicit_non_calculation_step","dependent_zero_due_to_iave"].includes(result.reason);
+    const rebuilt=rebuiltStep(question,spec,answers),startsFrom=openEquation(question,spec,answers);
+    let row=result;
+    if(open&&(rebuilt||startsFrom)){
+      const wanted=rebuilt?.spec||spec,adapted={...inQuestion({...question,response:{...question.response,steps}},wanted),question:rebuilt?null:question,startsFrom};
+      const others=otherQuantities({response:{steps:steps.map((step,position)=>position===index?wanted:step)}},wanted);
+      const found=hasText(direct)?gradeStep(adapted,direct,others):lines.length?gradeStepFromWorking(adapted,lines,fullAnswer,usedUnlabelled,others):null;
+      if(found&&(found.correct||found.status==="partial")){
+        const points=rebuilt?Math.min(found.points,dependentStepCap(spec.points,{upstreamDifficultyReduced:rebuilt.difficultyReduced})):found.points;
+        const full=points===spec.points;
+        row={...found,expected:spec.expected,points,status:full?"correct":points?"partial":"incorrect",correct:full,classificationConfidence:"high",
+          ...(rebuilt?{reason:found.correct?"upstream_error_effect":found.reason,iaveRule:"Nota 2",sourceStepId:rebuilt.from,difficultyReduced:rebuilt.difficultyReduced,followedOwnError:true}:{})};
+        if(Number.isInteger(found.matchedUnlabelledIndex))usedUnlabelled.add(found.matchedUnlabelledIndex);
+      }
+    }
+    // O valor que o aluno leva para as etapas seguintes. Se deixou esta em branco, é o que lhe daria.
+    const expected=expectedValue(spec,nameOptional),written=result.correct?expected:answerValue(spec,hasText(direct)?direct:row.answer||row.attempt,nameOptional);
+    const value=written??(rebuilt?expectedValue(rebuilt.spec,nameOptional):expected),changed=!sameAnswerValue(value,expected);
+    answers[spec.id]={value,expected,changed,easier:!!(rebuilt?.difficultyReduced||result.difficultyReduced)};
+    if(changed)steps[index]=ownSpec(spec,value,nameOptional)||rebuilt?.spec||spec;
+    return row;
+  });
+}
+// A equação de onde a etapa parte, como o aluno a escreveu.
+function openEquation(question,spec,answers){
+  return dependenciesOf(question,spec).map(id=>answers[id]?.value).find(value=>typeof value==="string"&&value.includes("="))||null;
 }
 
 export function gradeResponse(question,answer){
@@ -698,10 +798,10 @@ export function gradeResponse(question,answer){
     const usedUnlabelled=new Set();
     const rawStepResults=question.response.steps.map(spec=>{
       if(hasText(answer?.steps?.[spec.id])){
-        const result=gradeStep(withQuestionUnits(question,spec),answer.steps[spec.id],otherQuantities(question,spec));
+        const result=gradeStep(inQuestion(question,spec),answer.steps[spec.id],otherQuantities(question,spec));
         return !result.correct&&result.status!=="partial"&&spec.type==="text"?{...result,status:"needs_review",reason:"not_verified"}:result;
       }
-      const result=gradeStepFromWorking(withQuestionUnits(question,spec),lines,fullAnswer,usedUnlabelled,otherQuantities(question,spec));
+      const result=gradeStepFromWorking(inQuestion(question,spec),lines,fullAnswer,usedUnlabelled,otherQuantities(question,spec));
       if((result.correct||result.status==="partial")&&Number.isInteger(result.matchedUnlabelledIndex))usedUnlabelled.add(result.matchedUnlabelledIndex);
       return result;
     });
@@ -728,7 +828,7 @@ export function gradeResponse(question,answer){
       if(!source||result.stepId===source.stepId)return result;
       return {...result,status:"incorrect",correct:false,points:0,reason:"dependent_zero_due_to_iave",classificationConfidence:"high",sourceStepId:source.stepId,iaveRule:source.iaveSituation};
     });
-    const stepResults=zeroedByDependency.map((result,index)=>{
+    const declaredEffects=zeroedByDependency.map((result,index)=>{
       const spec=question.response.steps[index];
       const directValue=answer?.steps?.[spec.id];
       if(result.correct||result.status==="partial"||!hasText(directValue))return result;
@@ -737,6 +837,7 @@ export function gradeResponse(question,answer){
       const points=effect.difficultyReduced?dependentStepCap(spec.points,{upstreamDifficultyReduced:true}):spec.points;
       return {...result,status:points===spec.points?"correct":"partial",correct:points===spec.points,points,reason:"upstream_error_effect",classificationConfidence:"high",iaveRule:"Nota 2",sourceStepId:effect.from,difficultyReduced:effect.difficultyReduced};
     });
+    const stepResults=followOwnErrors(question,answer,declaredEffects,{lines,fullAnswer,usedUnlabelled});
     const stepPoints=stepResults.reduce((sum,row)=>sum+row.points,0);
     const globalReasons=[];
     if(stepResults.some(row=>row.reason==="intermediate_rounding"))globalReasons.push({reason:"intermediate_rounding"});

@@ -1,7 +1,7 @@
 {
-  "totalProtectedCases": 164,
+  "totalProtectedCases": 169,
   "wave2OpenCases": 52,
-  "mathematicsCases": 40,
+  "mathematicsCases": 45,
   "fqaLegitimateParaphrases": {
     "count": 7,
     "mean": 0.94,
@@ -68,11 +68,15 @@
     },
     "partial": {
       "count": 7,
-      "mean": 0.59
+      "mean": 0.63
+    },
+    "error-carried": {
+      "count": 5,
+      "mean": 0.57
     },
     "wrong": {
       "count": 10,
-      "mean": 0.02
+      "mean": 0.13
     },
     "final-only": {
       "count": 10,

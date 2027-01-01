@@ -26,8 +26,8 @@ regrade or undo past mastery updates.
 
 This remains a bounded checkpoint evaluator, not a general proof checker. Alternative
 methods and unrestricted prose may need verification. Whole-answer consistency,
-contradictory statements, error propagation and arbitrary mathematical notation are
-not fully evaluated. Do not describe the app as a reliable examiner for arbitrary work.
+contradictory statements and arbitrary mathematical notation are not fully evaluated. Error
+propagation is, where "Errors carried to later steps" says so. Do not describe the app as a reliable examiner for arbitrary work.
 The writing toolbar provides input symbols, not automatic support for grading every
 expression that can be entered (including roots, pi and infinity).
 
@@ -78,12 +78,44 @@ at sample points, where one difference is enough. Ambiguous writing (`√9/4`, `
 granted using the standard reading alone. In rounded steps, a difference that the rounding of the
 written numbers explains is not a mistake.
 
-Known limits: `3x=12 ⇔ x=5` scores 0, because nothing shows whether it was a slip or a method
-error; limits, derivatives of written expressions, `[F]ₐᵇ` and vector sums are not evaluated; in the
-single-box layout each line is scored on its own.
+Known limits: limits, derivatives of written expressions, `[F]ₐᵇ` and vector sums are not evaluated.
 
 `tests/unit/mathCorrectAnswers.fixture.mjs` holds hand-written correct answers that must keep full
 marks. When a tester reports an unfair score, add the answer there first.
+
+## Errors carried to later steps (2026-12-31)
+
+Product owner decision: a mistake costs points where it happens, not again in the steps that follow.
+Source: the same general criteria, situations 6, 8, 9, 10 and 13 and Note 2 (1st and 2nd phase of
+2026: https://eduqa.pt/wp-content/uploads/2026/07/EX-MatA635-F2-2026-Adp-CC-VD_net.pdf).
+
+- **Note 2.** `app/data/mathStepChains.js` says, for the 66 step questions, which earlier steps each
+  step uses and how to redo it. `app/lib/stepChains.js` rebuilds the step with the student's own
+  values and the usual grader scores it. If the mistake made the step easier (a value of 0 or ±1,
+  fewer terms, a lower degree), the step is capped at half its points, rounded down. A blank step
+  passes on the value it would have had. A value that follows from nothing the student wrote scores 0.
+- **Situation 6.** In steps that only put the question's data in place, one number or sign that
+  differs from the statement is a miscopied datum: the step counts and 1 point leaves the total. The
+  sign of the operation and the constants of a formula are not data (`3+(−1)` for `3−(−1)`).
+- **Situations 8 and 9.** One wrong passage, with everything after it consistent, costs 1 point if it
+  is a calculation slip (`3x=13 ⇔ x=13/3`) and leaves the step at half at most if it breaks a rule
+  (`3x=−12`, `√(9+16)=√9+√16`, `3²=6`). A wrong value without working scores 0: nothing shows where
+  the mistake is, and the feedback says so.
+- **Situation 10.** Only the last calculation missing (`√25`, `x=12/3`): minus 1 point. More than that
+  missing (`√(3²+4²)`): half at most. Repeating the answer of an earlier step is not progress.
+- **Situation 13.** A rounded value where the student's own exact value was due costs 1 point.
+
+The dependencies live outside the questions, so they do not change content fingerprints.
+`errorEffects` declared in a question still wins. The single-box layout follows the same rules,
+with the lines that name each quantity or, with one line per step, by position.
+
+Proof: `tests/unit/stepChains.test.mjs` rebuilds every dependent step with the right values and
+requires the question's own answer; `tests/unit/stepOwnErrors.test.mjs` holds 71 hand-scored
+resolutions with a mistake, plus what must not score.
+
+Known limits: two independent mistakes in the same step score 0 when the result is wrong; a wrong
+expression without a later value (`f′(x)=3x²+2` alone) still scores 0 in its own step, although the
+criteria allow up to half.
 
 ## Practice outside the mini-exam
 

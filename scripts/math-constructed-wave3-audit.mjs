@@ -25,6 +25,9 @@ for(const [id,steps] of cases){
 const conditioned=byId("CRV2-12PROB-COND-STEPS-1");
 const wrongDenominator=gradeResponse(conditioned,{steps:{events:"Há 30 alunos.",formula:"P(M|D)=6/30",fraction:"6/30",result:"1/5"}});
 assert.equal(wrongDenominator.correct,false);
-assert.equal(wrongDenominator.points,0,"Usar o universo não condicionado não pode receber pontos por coincidência parcial.");
+// Nota 2 dos critérios gerais da prova 635: as etapas erradas valem zero e só conta a última, que
+// simplifica bem a fração que o aluno obteve (decisão do product owner de 2026-12-31).
+assert.deepEqual(wrongDenominator.stepResults.map(row=>[row.stepId,row.points]),[["events",0],["formula",0],["fraction",0],["result",10]],"Usar o universo não condicionado só pode pontuar a simplificação coerente da fração obtida.");
+assert.equal(wrongDenominator.stepResults.at(-1).reason,"upstream_error_effect");
 
 console.log("✓ third constructed wave: geometria, contagem, trigonometria, complexos, probabilidade condicionada e Barrow validados");

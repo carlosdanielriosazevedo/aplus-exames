@@ -125,6 +125,7 @@ Detalhes em `docs/operations/plano-app-de-topo.md` (secções 6b e Fase 3).
 
 ## Decisões do product owner — 2026-12-31 (pontuação das etapas de Matemática A)
 - **Cada etapa pontua como no exame nacional**, pelos critérios gerais da prova 635. Uma conta errada ou um número mal copiado tira 1 ponto à etapa onde acontece, mesmo com o resultado certo; o que a etapa não pede não conta; duas respostas diferentes para a mesma grandeza não pontuam. Só se desconta o que se prova por cálculo. Regra, fonte e limites em `docs/RESPONSE_VALIDATION.md` («Step boxes»).
+- **Um erro desconta onde acontece e não volta a descontar nas etapas seguintes** (Nota 2 dos mesmos critérios): cada etapa dependente é corrigida com os valores do próprio aluno. Aplicam-se também o dado mal copiado (menos 1 no total), a regra mal aplicada (metade, no máximo) e a passagem final em falta (menos 1). Ao criar uma pergunta por etapas de Matemática A, acrescentar as suas dependências em `app/data/mathStepChains.js`. Regra em `docs/RESPONSE_VALIDATION.md` («Errors carried to later steps»).
 
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.

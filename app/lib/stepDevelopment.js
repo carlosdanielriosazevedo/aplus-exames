@@ -11,7 +11,8 @@
 // contradizem-se e não pontuam.
 import {canonicalPolynomial,equivalentPolynomialEquation} from "./polynomial.js";
 import {canRead,lettersIn,nearValue,readerOf,roundingSpread,sameValue,unknownsIn,valuesOf} from "./mathReadings.js";
-import {compact,hasWords,isFinal,isPlainFraction,isPlainNumber,kindOf,miscopiedName,nameKey,shape,sidesOf,splitStatements,structure} from "./mathWriting.js";
+import {compact,hasWords,isFinal,isPlainFraction,isPlainNumber,kindOf,miscopiedName,nameKey,piecesOf,shape,sidesOf,splitStatements,structure} from "./mathWriting.js";
+import {writtenMistake} from "./stepMistakes.js";
 
 // ---------- equações ----------
 function polynomialEquation(value,variable){
@@ -207,7 +208,7 @@ function numberAsked(spec,options){
       return within(member,strict)===null?null:false;
     },
     wrong:member=>!unrounded(member)&&within(member,margin(member))===false,
-    isPlain:member=>isPlainNumber(member)||(fraction&&isPlainFraction(member))
+    isPlain:member=>isPlainNumber(member)||((fraction||spec.exactForms)&&isPlainFraction(member))||(!!spec.exactForms&&isFinal(member))
   };
 }
 function numericRows(statements,{asked,names,free,isName,others,reads}){
@@ -231,7 +232,22 @@ function numericRows(statements,{asked,names,free,isName,others,reads}){
     return {text,kind,label:nameKey(first),first,members:reads(first)?sides:rest};
   });
 }
-function numericOutcome(spec,statements,{accepts,isName,others}){
+// Falta a passagem final, ou há um só passo errado e o resto é coerente com ele (stepMistakes.js).
+function mistakeIn(rows,{asked,names,options,start,repeats}){
+  const inLetters=text=>{
+    // «|z|=8» não é uma equação em «|z³|»: numa etapa com nome, só contam as equações nessa letra.
+    const sides=inTermsOf(text,names),variable=equationVariable(text);
+    return sides?{text,sides,letter:"ω"}:variable&&(!names.length||names.some(name=>nameKey(name)===variable))?{text,sides:sidesOf(text).map(side=>side.toLowerCase()),letter:variable}:null;
+  };
+  const links=rows.flatMap(row=>row.kind==="equation"?[inLetters(row.text)].filter(Boolean):["other","options"].includes(row.kind)?[]:row.members.map(member=>({text:row.text,member})));
+  const right=member=>asked.surely(member)===true?true:asked.wrong(member)?false:null;
+  const found=writtenMistake({links,target:asked.target,right,start:start?inLetters(start):null,repeats,options});
+  if(!found)return null;
+  if(found.verdict==="incomplete")return {...found,unread:0};
+  const error=found.ofEquation?{member:found.to,note:`de «${found.from}» não se obtém «${found.to}»`}:wrongCalculation(found.from,found.to,options);
+  return {verdict:found.verdict,errors:[error],final:found.last===true,carried:!found.last,unread:0};
+}
+function numericOutcome(spec,statements,{accepts,isName,others,start=null,repeats}){
   const names=[String(spec.expected).includes("=")?sidesOf(spec.expected)[0]:null,...(spec.prefixes||[])].filter(Boolean);
   const free=!names.length&&!spec.prefixPatterns?.length,options={combinations:readsCombinations(spec)};
   const reads=member=>valuesOf(member,options).length>0,asked=numberAsked(spec,options);
@@ -242,6 +258,7 @@ function numericOutcome(spec,statements,{accepts,isName,others}){
     // Se se pede 0, «2x−y−1=0» não o apresenta: é uma equação.
     if(row.kind==="formula"&&!asked.target&&row.members.length<2)return false;
     if(accepts(row.text))return true;
+    if(row.kind==="bare")return !!spec.exactForms&&asked.isPlain(row.members[0])&&asked.surely(row.members[0])===true;
     // Numa fração conta o último membro, com a forma pedida (irredutível, se for o caso).
     return usable(row)&&(asked.fraction?accepts(row.members.at(-1)):row.members.some(member=>asked.isPlain(member)&&asked.equal(member)===true));
   };
@@ -249,9 +266,8 @@ function numericOutcome(spec,statements,{accepts,isName,others}){
   if(found<0){
     const last=rows.at(-1);
     if(rows.some(row=>row.kind==="options"&&row.members.some(member=>asked.equal(member)===true)))return {verdict:"conflict",unread:0};
-    if(!usable(last))return null;
     const chain=last.kind==="own"?rows.filter(row=>row.kind==="own"&&row.label===last.label).flatMap(row=>row.members):last.members;
-    return finalSlip(chain,asked.surely,isPlainNumber,options);
+    return mistakeIn(rows,{asked,names,options,start,repeats})||(usable(last)?finalSlip(chain,asked.surely,isPlainNumber,options):null);
   }
   const main=rows[found],state=findings(options);
   const sameQuantity=row=>row===main||(["own","miscopied"].includes(row.kind)&&(!free||row.label===main.label));
@@ -284,16 +300,6 @@ function numericOutcome(spec,statements,{accepts,isName,others}){
 }
 
 // ---------- etapas que pedem uma expressão, uma equação ou um conjunto ----------
-// Parcelas («3», «+2(10−1)») ou fatores de uma conta, fora de parênteses.
-function piecesOf(text,separator){
-  const pieces=[];let depth=0,start=0;
-  [...text].forEach((char,index)=>{
-    if("([{".includes(char))depth++;
-    else if(")]}".includes(char))depth--;
-    else if(!depth&&index>start&&separator.test(char)&&!/[-+*/^(]/.test(text[index-1])){pieces.push(text.slice(start,index));start=index}
-  });
-  return [...pieces,text.slice(start)];
-}
 // Uma substituição com contas já feitas: «3+2×9», «4+15» ou «12−2» por «3+2(10−1)»,
 // «4+1,5×10» e «3×2²−2». As parcelas (ou os fatores) valem o mesmo, pela mesma ordem; o valor
 // final sozinho não chega, porque é a etapa seguinte.
@@ -443,12 +449,25 @@ function judgeConditions(main,others,state,linked){
     else if(CONDITION.test(row.text))state.competing=true;
   });
 }
-function expressionOutcome(spec,statements,{accepts,others:quantities,linked}){
+// Uma etapa de expressão que acaba num número tem os mesmos enganos possíveis que uma numérica.
+function numericTwin(spec,asked){
+  const expected=splitStatements(spec.expected).at(-1)||"",[first]=sidesOf(expected);
+  // «x−2=1 ou x−2=−1» e «(x−2)²+(y+3)²=25» não são um número: são condições.
+  if(/∨|\sou\s|[;{}]/u.test(expected)||(!asked.names.length&&!asked.roots&&unknownsIn(first).length))return null;
+  const [variable,root]=asked.roots&&!asked.roots.set&&asked.roots.roots.length===1?[asked.roots.variable,asked.roots.roots[0]]:[null,asked.target];
+  const [found]=!structure(root)&&(isFinal(root)||isPlainFraction(root))?valuesOf(root,{letters:["e","π"],strict:true}):[];
+  if(!found||Math.abs(found[1])>1e-12)return null;
+  const names=variable?[variable]:asked.names;
+  return {type:"numeric",value:found[0],tolerance:0,expected:names.length?`${names[0]}=${root}`:root,prefixes:names.slice(1),names:new Set(names.map(nameKey))};
+}
+function expressionOutcome(spec,statements,{accepts,others:quantities,linked,start=null,repeats}){
   const asked=expressionAsked(spec,accepts),{target,names,free,options,exactly,reads,compare}=asked;
   const rows=expressionRows(statements,asked,{accepts,others:quantities}),found=rows.findIndex(row=>row.hit);
   if(found<0){
     // Só com números: a conta está certa e o último resultado falha.
     const last=rows.at(-1);
+    const numeric=numericTwin(spec,asked),mistake=numeric&&numericOutcome(numeric,statements,{accepts:()=>false,isName:name=>numeric.names.has(nameKey(name)),others:[],start,repeats});
+    if(["incomplete","slip","concept"].includes(mistake?.verdict))return mistake;
     if(!last.first||last.kind==="other"||(!names.length&&!free)||unknownsIn(target).some(letter=>letter!=="i"&&letter!=="e")||!isFinal(target))return null;
     return finalSlip(reads(last.first)?last.sides:last.sides.slice(1),member=>compare(member,target,exactly),isFinal,options);
   }
@@ -501,14 +520,17 @@ function expressionOutcome(spec,statements,{accepts,others:quantities,linked}){
   return state.verdict();
 }
 
-const RANK={correct:4,slip:3,notation:3,review:2,conflict:1};
+const RANK={correct:4,slip:3,notation:3,incomplete:3,concept:2,review:2,conflict:1};
 // `accepts(texto)`: a regra atual da etapa, aplicada a uma só afirmação. `isName(texto)`: é o nome
 // da grandeza pedida. `others`: grandezas das outras etapas da mesma pergunta, {name,value} e
 // `formula` quando a etapa pede a expressão e não o valor. `clean(texto)`: tira a unidade opcional.
 // Devolve null quando falta o que se pede; senão {verdict, unread}, com verdict "correct", "slip"
-// (um ponto por cada um dos `errors`), "notation" (com `note`), "conflict" ou "review", e `unread`
-// o número de passos que não se conseguiram ler.
-export function developmentOutcome(spec,value,{accepts,isName=()=>false,others=[],clean=text=>text}){
+// (um ponto por cada um dos `errors`), "concept" (uma regra mal aplicada: metade, no máximo),
+// "incomplete" (falta a passagem final, ou mais), "notation" (com `note`), "conflict" ou "review", e
+// `unread` o número de passos que não se conseguiram ler.
+// `start`: a equação da etapa anterior, tal como o aluno a escreveu; `repeats(texto)`: já é a
+// resposta de outra etapa.
+export function developmentOutcome(spec,value,{accepts,isName=()=>false,others=[],clean=text=>text,start=null,repeats=()=>false}){
   const expression=spec.type==="expression",rounded=Number(spec.tolerance)>0||!!spec.rounding;
   const quantities=others.map(({name,...other})=>({key:nameKey(name),...other}));
   // «x=7π/6, x=11π/6»: várias soluções separadas por vírgulas são a mesma resposta que com «ou».
@@ -519,13 +541,15 @@ export function developmentOutcome(spec,value,{accepts,isName=()=>false,others=[
     // «√13≈3,6»: a aproximação está a mais. Numa etapa arredondada, «≈» é a própria resposta.
     const statements=splitStatements(text,keep).map(row=>clean(rounded?row.replace(/≈/g,"="):row.replace(/(?<=\S)\s*≈.*$/u,"")));
     if(!statements.length||statements.length>20||statements.some(row=>sidesOf(row).length>12))return null;
-    return expression?expressionOutcome(spec,statements,{accepts,others:quantities,linked}):numericOutcome(spec,statements,{accepts,isName,others:quantities});
+    return expression?expressionOutcome(spec,statements,{accepts,others:quantities,linked,start,repeats}):numericOutcome(spec,statements,{accepts,isName,others:quantities,start,repeats});
   };
   const result=read(value);
   if((result?.verdict==="correct"&&!result.unread)||!/\d\.\d/.test(value))return result;
   // «3.2²−2=10»: entre algarismos, o ponto tanto pode ser decimal como sinal de vezes. Fica a
   // leitura em que tudo se consegue ler; se empatarem, a mais favorável ao aluno.
   const product=read(String(value).replace(/(\d)\.(?=\d)/g,"$1·"));
+  // «2.5» não é «2×5» por acabar: só se dá pontos à leitura que se vê.
+  if(product?.verdict==="incomplete")return result;
   if(!result||!product)return result||product;
   return product.unread<result.unread||(product.unread===result.unread&&RANK[product.verdict]>RANK[result.verdict])?product:result;
 }

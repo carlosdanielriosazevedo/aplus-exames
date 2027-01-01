@@ -89,7 +89,7 @@ describe("cada etapa vale pelo que pede",()=>{
     expect(row.points).toBe(row.maxPoints);
   });
   it.each([
-    [zero,"equation","x=4"],[zero,"equation","3x+12=0 ⇔ x=−4"],[zero,"value","3x=12 ⇔ x=5"],[zero,"value","x=5"],
+    [zero,"equation","x=4"],[zero,"value","x=5"],[zero,"value","3x−12=0"],
     ["CRV2-10GS-BAR-STEPS-1","formula","G=(2,1)"],["CRV2-10FUN-AFIM-STEPS-1","substitution","19"],["CRV2-12INT-STEPS-1","barrow","1²/2+0²/2"],["CRV2-12INT-BARROW-STEPS-1","barrow","f(2)=7"],
     ["CRV2-12FCONT-ASS-STEPS-1","horizontal","S={2}"],["MFE2-12EXPL-SUBSTITUICAO","solution","y=2"],["MFE1-12MAT-TRANSFORMACOES","productRC","2x−y−1=0"]
   ])("sem o que a etapa pede, não pontua: %s/%s «%s»",(itemId,stepId,text)=>expect(grade(itemId,stepId,text)).toMatchObject({points:0,status:"incorrect"}));

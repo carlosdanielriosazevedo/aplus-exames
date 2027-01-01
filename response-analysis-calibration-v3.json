@@ -5,7 +5,7 @@
   "negationTrapMean": 0.14351084812623277,
   "terseCorrectMean": 0.504457593688363,
   "mathEquivalentCorrectMean": 1,
-  "mathAlmostCorrectMean": 0.6178571428571429,
+  "mathAlmostCorrectMean": 0.6535714285714285,
   "mathUnsupportedAnswerMean": 0.14285714285714285,
   "failures": []
 }

@@ -8,8 +8,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{equation:"3x-12=0",value:"5",conclusion:"O zero de f é 5."}}
   },
   {
-    itemId:"CRV2-10FUN-STEPS-1",profile:"wrong",maxScore:.35,
+    itemId:"CRV2-10FUN-STEPS-1",profile:"error-carried",minScore:.7133,maxScore:.7153,
     answer:{steps:{equation:"3x-12=12",value:"8",conclusion:"O zero de f é 8."}}
+  },
+  {
+    itemId:"CRV2-10FUN-STEPS-1",profile:"wrong",maxScore:.35,
+    answer:{steps:{equation:"3x-12=12",value:"5",conclusion:"O zero de f é 9."}}
   },
   {
     itemId:"CRV2-10FUN-STEPS-1",profile:"final-only",maxScore:.52,
@@ -42,8 +46,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{derivative:"f'(x)=3x^2",substitution:"3*2^2",value:"12"}}
   },
   {
-    itemId:"CRV2-11CD-STEPS-1",profile:"wrong",maxScore:.35,
+    itemId:"CRV2-11CD-STEPS-1",profile:"error-carried",minScore:.5704,maxScore:.5724,
     answer:{steps:{derivative:"f'(x)=x^2-2",substitution:"2^2-2",value:"2"}}
+  },
+  {
+    itemId:"CRV2-11CD-STEPS-1",profile:"wrong",maxScore:.35,
+    answer:{steps:{derivative:"f'(x)=x^2-2",substitution:"2^2-3",value:"5"}}
   },
   {
     itemId:"CRV2-11CD-STEPS-1",profile:"final-only",maxScore:.52,
@@ -59,8 +67,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{model:"A ordem não interessa.",expression:"c(5,2)",value:"12"}}
   },
   {
-    itemId:"CRV2-11CONT-STEPS-1",profile:"wrong",maxScore:.35,
+    itemId:"CRV2-11CONT-STEPS-1",profile:"error-carried",minScore:.4276,maxScore:.4296,
     answer:{steps:{model:"A ordem interessa.",expression:"5*4",value:"20"}}
+  },
+  {
+    itemId:"CRV2-11CONT-STEPS-1",profile:"wrong",maxScore:.35,
+    answer:{steps:{model:"A ordem interessa.",expression:"5*4",value:"12"}}
   },
   {
     itemId:"CRV2-11CONT-STEPS-1",profile:"final-only",maxScore:.52,
@@ -110,8 +122,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{sum:"16",count:"4",mean:"5"}}
   },
   {
-    itemId:"CRV2-10EST-STEPS-1",profile:"wrong",maxScore:.35,
+    itemId:"CRV2-10EST-STEPS-1",profile:"error-carried",minScore:.4561,maxScore:.4581,
     answer:{steps:{sum:"14",count:"3",mean:"4.67"}}
+  },
+  {
+    itemId:"CRV2-10EST-STEPS-1",profile:"wrong",maxScore:.35,
+    answer:{steps:{sum:"14",count:"3",mean:"6"}}
   },
   {
     itemId:"CRV2-10EST-STEPS-1",profile:"final-only",maxScore:.52,
@@ -127,8 +143,12 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
     answer:{steps:{expression:"2*3+(-1)*4",value:"2",conclusion:"Os vetores são perpendiculares."}}
   },
   {
+    itemId:"CRV2-11PE-STEPS-1",profile:"error-carried",minScore:.6847,maxScore:.6867,
+    answer:{steps:{expression:"2*3+1*4",value:"10",conclusion:"Os vetores são perpendiculares porque o produto escalar é 1."}}
+  },
+  {
     itemId:"CRV2-11PE-STEPS-1",profile:"wrong",maxScore:.35,
-    answer:{steps:{expression:"2*3+1*4",value:"10",conclusion:"Os vetores são perpendiculares porque o produto escalar é 10."}}
+    answer:{steps:{expression:"2*4+3*1",value:"10",conclusion:"Os vetores são perpendiculares porque o produto escalar é 1."}}
   },
   {
     itemId:"CRV2-11PE-STEPS-1",profile:"final-only",maxScore:.52,
@@ -170,4 +190,6 @@ export const MATH_RESPONSE_CALIBRATION_CASES=[
   }
 ];
 
-export const MATH_RESPONSE_CALIBRATION_PROFILES=["full-correct","partial","propagated-conceptual","wrong","final-only"];
+// "error-carried": um erro numa etapa e o resto coerente com ele. Pontua como no exame nacional
+// (Nota 2 dos critérios gerais da prova 635; decisão do product owner de 2026-12-31).
+export const MATH_RESPONSE_CALIBRATION_PROFILES=["full-correct","partial","propagated-conceptual","error-carried","wrong","final-only"];

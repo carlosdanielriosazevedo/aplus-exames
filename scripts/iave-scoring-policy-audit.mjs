@@ -254,11 +254,17 @@ assert.deepEqual(
   "Usar n em vez de n−1 não reduz a dificuldade da substituição nem do cálculo coerente seguintes."
 );
 
-const undeclaredRealPropagation=gradeResponse(progression,{steps:{formula:"u_n=3+2n",substitution:"3+2*11",value:"25"}});
-for(const row of undeclaredRealPropagation.stepResults.slice(1)){
-  assert.notEqual(row.reason,"upstream_error_effect","Uma consequência não declarada não pode ser classificada automaticamente como propagação de erro.");
-  assert.notEqual(row.classificationConfidence,"high");
-}
+// Propagação calculada (app/data/mathStepChains.js, decisão de 2026-12-31): conta o que se prova a
+// partir do que o aluno escreveu na etapa anterior, e só isso.
+const computedPropagation=gradeResponse(progression,{steps:{formula:"u_n=3+2n",substitution:"3+2*11",value:"25"}});
+assert.deepEqual(
+  computedPropagation.stepResults.slice(1).map(row=>[row.stepId,row.points]),
+  [["substitution",0],["value",13]],
+  "Substituir por 11 não segue a fórmula do aluno; o valor 25 segue a substituição que ele escreveu."
+);
+const unrelatedValue=gradeResponse(progression,{steps:{formula:"u_n=3+2n",substitution:"3+2*11",value:"27"}});
+assert.equal(unrelatedValue.stepResults.at(-1).points,0,"Um valor que não sai de nenhum passo do aluno não pode ser tratado como propagação de erro.");
+assert.notEqual(unrelatedValue.stepResults.at(-1).reason,"upstream_error_effect");
 
 const materializedErrorEffects=CONSTRUCTED_RESPONSE_BANK.flatMap(question=>question.response?.steps||[]).filter(step=>Array.isArray(step.errorEffects));
 assert.equal(materializedErrorEffects.length,10,"O inventário real deve conter dez etapas dependentes em cinco cadeias conservadoras.");
