@@ -130,6 +130,11 @@ Detalhes em `docs/operations/plano-app-de-topo.md` (secções 6b e Fase 3).
   - Uma pergunta nova por etapas precisa de: dependências em `app/data/mathStepChains.js`; o que se vê noutras etapas em `app/data/mathStepViews.js` (e em `MATH_FINAL_RESULTS`, se o resultado não for a última etapa); uma regra em `app/lib/answerSentences.js` para cada etapa de texto; e pelo menos duas resoluções certas, uma longa e uma curta, em `tests/unit/mathPaperResolutions.fixture.mjs`.
   - Antes de mexer no corretor, escrever primeiro resoluções novas e registar quantas passam à primeira. Uma resposta certa de um testador que perca pontos entra nos testes antes da correção.
 
+## Decisões do product owner — 2026-12-31 (critérios como no exame nacional)
+Ordem do product owner: «É EXTREMAMENTE IMPORTANTE, termos os nossos critérios de avaliação o mais parecido e coerente com os critérios de correção dos exames nacionais», nas três disciplinas.
+- **Problemas de cálculo de FQ A corrigidos pelos critérios gerais da prova 715.** O processo confirma-se por cálculo, com um modelo por problema (`app/data/physicsChemistryProblemModels.js`), e não por listas de frases. Erros de tipo 1 e 2 descontam uma só vez ao total. O que a app não lê fica por rever, sem apagar os pontos das outras etapas. Regras, fonte e limites em `docs/FQA_STEPWISE_GRADING.md`. Mudar um modelo é mudar a política de correção: exige nova revisão no registo `content/reviews/ai/physics-chemistry-a.json`.
+- **Cotações da prova 715:** 12 pontos cada problema de cálculo, 10 os outros itens, 5 problemas nos 15 obrigatórios. Para isso, no Modelo 1 um problema de ondas substitui uma explicação escrita, e os pontos que a app corrige passam de 162 para 180; no Modelo 2 continuam 170. Mantém-se tudo o resto da decisão de 2026-12-14: as explicações escritas não têm nota e o resultado nunca se apresenta em 200 pontos.
+
 ## Teacher/editorial workflow
 Editorial states include prototype, pending, reviewed and blocked.
 A reviewed question changed later must lose the old approval automatically via version/fingerprint integrity.

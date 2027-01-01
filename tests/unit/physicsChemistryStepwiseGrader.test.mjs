@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {gradePhysicsChemistryStepwise,processDenied,declaredRoundingHalfUnit} from "../../app/lib/physicsChemistryStepwiseGrader.js";
+import {gradePhysicsChemistryStepwise,processDenied} from "../../app/lib/physicsChemistryStepwiseGrader.js";
 import {PHYSICS_CHEMISTRY_A_AUTHENTICITY_WAVE3} from "../../app/data/physicsChemistryAuthenticityWave3.js";
 import {physicsChemistryConstructedItemById} from "../../app/data/physicsChemistryConstructed.js";
 
@@ -31,13 +31,19 @@ describe("corretor por etapas de FQ A · processo negado",()=>{
     expect(result.provisionalPoints).toBe(12);
   });
 
-  it("um erro de cálculo com a relação certa mantém o desconto de 1 ponto (erro tipo 1)",()=>{
-    const result=gradePhysicsChemistryStepwise(item("FQA-C-ELEM-01"),{steps:{
+  // Desde 2026-12-31, como nos critérios da prova 715: a conta tem de estar à vista. Só com a relação,
+  // a etapa conta se o resultado estiver certo (situação 8).
+  it("um erro de cálculo com a conta à vista mantém o desconto de 1 ponto (erro tipo 1)",()=>{
+    const answer=work=>gradePhysicsChemistryStepwise(item("FQA-C-ELEM-01"),{steps:{
       n:{work:"n = m/M",result:"0,200",unit:"mol"},
-      N:{work:"N = n × NA",result:"1,40×10^23",unit:"átomos"}
+      N:{work,result:"1,40×10^23",unit:"átomos"}
     }});
-    expect(result.type1Count).toBe(1);
-    expect(result.provisionalPoints).toBe(11);
+    const shown=answer("N = n × NA = 0,200 × 6,02×10²³");
+    expect(shown.type1Count).toBe(1);
+    expect(shown.provisionalPoints).toBe(11);
+    const hidden=answer("N = n × NA");
+    expect(hidden.steps[1].status).toBe("calculation-missing");
+    expect(hidden.provisionalPoints).toBe(5);
   });
 
   it("deteta negações do processo sem confundir frases normais de resolução",()=>{
@@ -65,15 +71,14 @@ describe("corretor por etapas de FQ A · números e arredondamentos",()=>{
     }
   });
 
-  it("aceita arredondamentos corretos a 2 algarismos significativos e continua a detetar erros reais",()=>{
+  // Situação 14 dos critérios: o número de algarismos significativos não desconta.
+  it("aceita arredondamentos corretos, a qualquer número de algarismos, e continua a detetar erros reais",()=>{
     const answer=written=>gradePhysicsChemistryStepwise(item("FQA-C-ELEM-01"),{steps:{
       n:{work:"n = m/M",result:"0,200",unit:"mol"},
-      N:{work:"N = n × NA",result:written,unit:"átomos"}
+      N:{work:"N = n × NA = 0,200 × 6,02×10²³",result:written,unit:"átomos"}
     }}).steps[1].status;
-    expect(answer("1,2×10^23")).toBe("correct");
-    expect(answer("120 400 000 000 000 000 000 000")).toBe("correct");
-    expect(answer("1,3×10^23")).toBe("numeric-error");
-    expect(answer("1×10^23")).toBe("numeric-error");
+    for(const written of ["1,2×10^23","1,20×10^23","1×10^23","120 400 000 000 000 000 000 000"])expect(answer(written),written).toBe("correct");
+    for(const written of ["1,3×10^23","2×10^23","1,2×10^22"])expect(answer(written),written).toBe("numeric-error");
   });
 
   // Até 2026-12-05 os itens W3 não tinham política e ficavam sempre por rever; agora têm.
@@ -104,14 +109,4 @@ describe("corretor por etapas de FQ A · números e arredondamentos",()=>{
     }});
     expect(result.steps.map(step=>step.status)).toEqual(["correct","correct"]);
   });
-
-  it("a tolerância declarada só conta com pelo menos 2 algarismos significativos",()=>{
-    expect(declaredRoundingHalfUnit("5,8×10⁵")).toBeCloseTo(5000);
-    expect(declaredRoundingHalfUnit("0,160")).toBeCloseTo(0.0005);
-    expect(declaredRoundingHalfUnit("576 000")).toBeCloseTo(500);
-    expect(declaredRoundingHalfUnit("6×10^5")).toBe(0);
-    expect(declaredRoundingHalfUnit("0,2")).toBe(0);
-    expect(declaredRoundingHalfUnit("")).toBe(0);
-  });
 });
-

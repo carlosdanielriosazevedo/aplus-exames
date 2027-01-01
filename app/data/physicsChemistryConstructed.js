@@ -82,7 +82,7 @@ export const PHYSICS_CHEMISTRY_A_CONSTRUCTED_ITEMS=[
     ]
   },
   {
-    id:"FQA-R-ENE-01",year:"10.º",domain:"f10-energy",competencyId:"fqa-experimental",responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:3,maxPoints:12,
+    id:"FQA-R-ENE-01",year:"10.º",domain:"f10-energy",competencyId:"fqa-experimental",responseType:"restricted-response",gradingMode:"rubric-review",difficultyTarget:3,maxPoints:10,
     prompt:"Propõe um procedimento experimental para testar se a energia mecânica de uma esfera se conserva ao descer uma rampa.",
     criteria:[
       "Identifica as grandezas a medir e instrumentos adequados para massa, altura e velocidade.",

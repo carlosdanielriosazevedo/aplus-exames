@@ -122,11 +122,11 @@
       "minScore": 0.22,
       "response": "Medir m, h e v em 2 pontos; calcular Em e comparar tendo em conta a incerteza.",
       "scores": {
-        "base": 0.47500000000000003,
-        "accentless": 0.47500000000000003,
-        "noisy": 0.47500000000000003,
-        "contradicted": 0.47500000000000003,
-        "corrected": 0.47500000000000003
+        "base": 0.48,
+        "accentless": 0.48,
+        "noisy": 0.48,
+        "contradicted": 0.48,
+        "corrected": 0.48
       }
     },
     {
