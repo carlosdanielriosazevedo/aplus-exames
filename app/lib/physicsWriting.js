@@ -1,25 +1,35 @@
 // Escrita de contas de Física e Química num telemóvel: «0,2x6,02x10^23», «[B]2/[A]», «3.10^8»,
 // «½mv²», «1,2e23». Passa tudo para uma só notação e lê os números com os algarismos que o aluno
 // escreveu, para se saber até onde foi arredondado.
-import {valuesOf} from "./mathReadings.js";
+import {readersOf,valuesOf} from "./mathReadings.js";
 
+// As operações por extenso, entre números: «12 a dividir por 4», «18 menos 6», «10 elevado a −3,4».
+const SPELLED=[[/\s+(?:a\s+dividir\s+por|a\s+dividir|dividid[oa]\s+por|sobre)\s+/gu,"/"],[/\s+(?:multiplicad[oa]\s+por|vezes)\s+/gu,"×"],[/\s+menos\s+/gu,"-"],[/\s+mais\s+/gu,"+"]]
+  .map(([words,sign])=>[new RegExp(`(?<=\\d|\\)|\\d\\s*\\p{L}{1,3})${words.source}(?=[-+]?[\\d(√])`,"gu"),sign]);
+const spelled=text=>SPELLED.reduce((all,[words,sign])=>all.replace(words,sign),text).replace(/\s+elevad[oa]\s+a[o]?\s+(?=[-+(\d])\(?\s*([-+]?\d+(?:[.,]\d+)?)\)?/gu,"^($1)").replace(/\s+ao\s+quadrado/gu,"^2").replace(/\s+ao\s+cubo/gu,"^3")
+  // «15% de 12»; «concentração de B ao quadrado a dividir pela concentração de A».
+  .replace(/%\s+d[eoa]s?\s+(?=\d)/gu,"%×").replace(/concentra[cç][aã]o\s+d[eoa]s?\s+([A-Z][\p{L}\d₀-₉]*)/gu,"[$1]").replace(/\s+(?:a\s+dividir|dividid[oa]|sobre)\s+(?:pel[oa]|[oa])\s+(?=\[)/gu,"/");
 const SUPERSCRIPT={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+"};
 export function scienceText(value){
-  let text=String(value??"").replace(/[−–]/g,"-").replace(/\u00a0/g," ").replace(/½/g,"(1/2)").replace(/¼/g,"(1/4)")
+  let text=spelled(String(value??"").replace(/[−–]/g,"-").replace(/\u00a0/g," ")).replace(/½/g,"(1/2)").replace(/¼/g,"(1/4)")
     .replace(/×|·|∙|⋅|\*/g,"×").replace(/÷/g,"/")
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*[⁰¹²³⁴⁵⁶⁷⁸⁹][⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*/gu,run=>`^(${[...run].map(char=>SUPERSCRIPT[char]).join("")})`)
     .replace(/(\d) (?=\d{3}(?:\D|$))/g,"$1")
     .replace(/(\d)[eE]([-+]?\d+)/g,"$1×10^($2)")
     .replace(/sqrt|raiz(?:\s+quadrada)?(?:\s+de)?/giu,"√")
-    // «3.10^8» é notação científica, não 3,10 elevado a 8.
-    .replace(/(\d)\s*\.\s*(?=10\s*\^)/g,"$1×");
+    // «antilog(−3,4)» é 10^(−3,4); «metade de 6,02×10²³» é uma conta.
+    .replace(/antilog(?:ar[ií]tmo)?(?:\s+de)?\s*\(?\s*([-+]?\s*\d+(?:[.,]\d+)?)\s*\)?/giu,"10^($1)")
+    .replace(/(?:a\s+)?metade\s+d[eoa]s?\s+(?=[\d(])/giu,"0,5×").replace(/(?:o\s+)?dobro\s+d[eoa]s?\s+(?=[\d(])/giu,"2×").replace(/(?:o\s+)?triplo\s+d[eoa]s?\s+(?=[\d(])/giu,"3×")
+    // «3.10^8» é notação científica, não 3,10 elevado a 8; «0.2 . 6.02» é um produto.
+    .replace(/(\d)\s*\.\s*(?=10\s*\^)/g,"$1×").replace(/(\d)\s+\.\s+(?=\d)/g,"$1×");
   // Com vírgulas decimais, o ponto entre algarismos é o sinal de vezes: «0,8.2».
   if(/\d,\d/.test(text))text=text.replace(/(\d)\.(?=\d)/g,"$1×");
   return text
     .replace(/([\d)%\]])\s*[xX]\s*(?=[\d(√[])/gu,"$1×")
     .replace(/(\d)\s*[xX]\s*(?=\p{L})/gu,"$1×")
     .replace(/([\p{L}\d)\]₀-₉])\s+[xX]\s+(?=[\p{L}\d(√[])/gu,"$1×")
-    .replace(/([\p{L}\d)\]₀-₉])\s*\.\s*(?=[\p{L}(√[])/gu,"$1×")
+    // «n.NA» e «n . NA» são produtos; em «0,2 mol. N=…», o ponto acaba a frase.
+    .replace(/([\p{L}\d)\]₀-₉%])(\s*)\.(\s*)(?!º)(?=[\p{L}(√[])/gu,(_,before,left,right,index,all)=>right&&!left&&/\d[^=×+<>;]*$|\p{L}{3,}$/u.test(all.slice(0,index+1))?`${before}. `:`${before}×`)
     // «2,04×10-3» e «[B]2», «(0,4)2»: o expoente sem a tecla de expoente.
     .replace(/×\s*10\s*(-\d+)(?![\d.,])/g,"×10^($1)")
     .replace(/([\])])\s*([23])(?![\d.,])/g,"$1^$2");
@@ -44,19 +54,35 @@ export function roundsTo(figure,value){
 }
 export const same=(a,b)=>a===b||Math.abs(a-b)<=1e-9*Math.max(Math.abs(a),Math.abs(b));
 
-// Os números de uma conta, com a notação científica junta: «4,18×10^(3)» é um só.
+// Os números de uma conta, com a notação científica junta: «4,18×10^(3)» é um só. `span`: onde está no texto.
 export function figuresIn(text){
   const found=[];
-  for(const [shown,mantissa,inside,bare,plain] of text.matchAll(new RegExp(`(?:(\\d+(?:[.,]\\d+)?)\\s*×\\s*)?10\\s*${EXPONENT}|(\\d+(?:[.,]\\d+)?)`,"g"))){
-    const exponent=inside??bare;
-    if(plain!==undefined)found.push({value:toNumber(plain),place:placeOf(plain),text:plain});
-    else if(mantissa!==undefined)found.push({value:toNumber(mantissa)*10**toNumber(exponent),place:placeOf(mantissa)*10**toNumber(exponent),text:shown});
-    else found.push({value:Math.abs(toNumber(exponent)),place:placeOf(exponent.replace(/^[-+]/,"")),text:exponent.replace(/^[-+]/,"")},{value:10**toNumber(exponent),place:0,text:shown,power:true});
+  for(const match of text.matchAll(new RegExp(`(?:(\\d+(?:[.,]\\d+)?)\\s*×\\s*)?10\\s*${EXPONENT}|(\\d+(?:[.,]\\d+)?)`,"g"))){
+    const [shown,mantissa,inside,bare,plain]=match,exponent=inside??bare,from=match.index,span=[from,from+shown.length];
+    if(plain!==undefined)found.push({value:toNumber(plain),place:placeOf(plain),text:plain,span});
+    else if(mantissa!==undefined)found.push({value:toNumber(mantissa)*10**toNumber(exponent),place:placeOf(mantissa)*10**toNumber(exponent),text:shown,span});
+    else{
+      const digits=exponent.replace(/^[-+]/,""),start=from+shown.lastIndexOf(digits);
+      found.push({value:Math.abs(toNumber(exponent)),place:placeOf(digits),text:digits,span:[start,start+digits.length]},{value:10**toNumber(exponent),place:0,text:shown,power:true});
+    }
   }
   return found;
 }
+// A mesma conta com outros números: recebe um valor para cada um dos `figures` e devolve os que ela pode dar.
+const SLOTS="აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ";
+export function recalculator(text,figures){
+  const spans=figures.map((figure,index)=>({index,span:figure.span})).filter(({span})=>span);
+  if(spans.length>SLOTS.length)return null;
+  let source="",last=0;
+  for(const [slot,{span:[from,to]}] of spans.entries()){source+=`${text.slice(last,from)}${SLOTS[slot]}${/^\s*\(/.test(text.slice(to))?"×":""}`;last=to}
+  const readers=readersOf(source+text.slice(last),{letters:[...SLOTS.slice(0,spans.length)]});
+  return values=>{const env=Object.fromEntries(spans.map(({index},slot)=>[SLOTS[slot],[values[index],0]]));return readers.map(reader=>reader(env)).filter(value=>value&&Math.abs(value[1])<1e-9).map(([re])=>re)};
+}
 const joined=text=>text.replace(POWER,"1").replace(new RegExp(EXPONENT,"g"),"^2");
-export const operationsIn=text=>(joined(text).replace(/^\s*[-+]/,"").match(/[-+×/:^√]/g)||[]).length;
+export const operationsIn=text=>(joined(text).replace(/^\s*[-+]/,"").match(/[-+×/:^√]|\)\s*\(/g)||[]).length;
+// Numa linha escrita no telemóvel esquecem-se os parênteses: «5−1/2» por (5−1)/2, «a/b×c» por a/(b×c). Só
+// serve quando o aluno chega ao valor desta leitura.
+export const asFraction=text=>/[()]/.test(text.replace(new RegExp(EXPONENT,"g"),""))||text.split("/").length!==2?null:text.replace(/^(.*)\/(.*)$/su,"($1)/($2)");
 // «(−3,40)» é um número, não um par de coordenadas.
 export const pointed=text=>text.replace(/(\d),(?=\d)/g,"$1.");
 // Cada número em notação científica vai entre parênteses: «2×10³/5×10²» divide por 5×10².

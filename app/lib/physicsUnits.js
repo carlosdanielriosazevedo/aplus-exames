@@ -10,7 +10,7 @@ const UNITS={
   mol:[1,0,0,0,1],mmol:[1e-3,0,0,0,1],M:[1e3,0,-3,0,1],
   K:[1,0,0,0,0,1],"°C":[1,0,0,0,0,1],"ºC":[1,0,0,0,0,1],"ºc":[1,0,0,0,0,1],"%":[0.01]
 };
-const COUNTS=/^(?:de\s+)?(?:[áa]tomos?|mol[ée]culas?|i[õo]es|part[íi]culas?|unidades?)(?:\s+(?:de\s+)?[\p{L}\d₀-₉()]+)?$/iu;
+const COUNTS=/^(?:de\s+)?(?:[áa]t(?:omos?)?\.?|mol[ée]c(?:ulas?)?\.?|i[õo]es|part[íi]culas?|unidades?)(?:\s+(?:de\s+)?[\p{L}\d₀-₉()]+)?$/iu;
 const SUPERSCRIPT={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+"};
 const names=Object.keys(UNITS).sort((a,b)=>b.length-a.length);
 const ATOM=new RegExp(`^(${names.join("|")})(?:\\^?\\(?([-+]?\\d)\\)?)?(?![\\p{L}])`,"u");
@@ -55,4 +55,6 @@ export function compareUnit(typed,wanted){
 // As unidades que aparecem a seguir aos números numa conta («5,40 g / 27,0 g mol⁻¹»).
 const UNIT=`(?:${names.join("|")}|[áa]tomos?|mol[ée]culas?)(?:\\^?\\(?[-−⁻]?[\\d⁰¹²³⁴⁵⁶⁷⁸⁹]+\\)?)?(?![\\p{L}])`;
 const SEQUENCE=new RegExp(`((?:\\d|\\)|[⁰¹²³⁴⁵⁶⁷⁸⁹]))\\s*(?:${UNIT})(?:\\s*[/·.]?\\s*(?:${UNIT}))*`,"gu");
-export const withoutUnits=text=>String(text).replace(SEQUENCE,"$1 ");
+// «250 ondas por segundo × 1,36 m cada»: as palavras a seguir a um número dizem o que ele conta.
+const WORDS=/(\d\)?)\s+\p{L}{3,}(?:\s+(?:\p{L}{3,}|d[eoa]s?|por))*(?=\s*(?:[-+×/=)]|$))/gu;
+export const withoutUnits=text=>String(text).replace(SEQUENCE,"$1 ").replace(WORDS,"$1 ");
