@@ -16,6 +16,7 @@
 // - `steps[id].shows`: etapas que ficam demonstradas quando esta mostra a conta;
 // - `names`: como cada grandeza se pode escrever. O mesmo nome pode servir para duas («c» e «V» numa
 //   diluição): fica a leitura em que a igualdade é verdadeira.
+// Um método certo que não esteja aqui também conta (app/lib/physicsDerivation.js).
 // tests/unit/physicsProcess.test.mjs confirma que os modelos dão as respostas dos itens.
 const positive=[0,null];
 const AMOUNT=["n"],NUMBER=["N"],MASS=["m"],MOLAR=["M","Mr","MM"],AVOGADRO=["NA","N_A","Na","Nₐ","N(A)","L"];
@@ -37,7 +38,7 @@ export const PHYSICS_CHEMISTRY_PROBLEM_MODELS={
   "FQA-C-ENE-01":{
     given:{m:2.0,W:36},constants:{Eci:0,vi:0},
     steps:{Ec:{formulas:["W"],range:positive},v:{formulas:["sqrt(2*Ec/m)"],range:positive,requested:true,magnitude:true}},
-    names:{m:MASS,W:["W","WR","W_R","Wr","W(FR)","WFR","W_FR","Wtotal","Wt","Wres","Wresultante"],Ec:["Ec","EC","ΔEc","ΔEC","Ecf","Ec(f)","Ec_f","Ecfinal","Ec final","ΔE","E"],Eci:["Eci","Ec(i)","Ec_i","Ec0","Ecinicial"],v:["v","V","vf","v_f","vfinal"],vi:["vi","v0","v_0","v₀","v_i"]}
+    names:{m:MASS,W:["W","WR","W_R","Wr","W(FR)","WFR","W_FR","WFr","W_Fr","W(Fr)","Wtotal","Wt","Wres","Wresultante"],Ec:["Ec","EC","ΔEc","ΔEC","Ecf","Ec(f)","Ec_f","Ecfinal","Ec final","ΔE","E"],Eci:["Eci","Ec(i)","Ec_i","Ec0","Ecinicial"],v:["v","V","vf","v_f","vfinal"],vi:["vi","v0","v_0","v₀","v_i"]}
   },
   "FQA-C-MEC-01":{
     given:{m:0.80,vi:1.0,vf:5.0,dt:2.0},derived:{dv:"vf-vi"},
@@ -66,7 +67,7 @@ export const PHYSICS_CHEMISTRY_PROBLEM_MODELS={
   },
   "FQA-W3-C-MAT-01":{
     given:{E1:18.0,n1:0.250,n2:0.600},
-    steps:{molar:{formulas:["E1/n1"],range:positive,requested:true},energy:{formulas:["molar*n2","E1*n2/n1"],range:positive,requested:true}},
+    steps:{molar:{formulas:["E1/n1"],requested:true,magnitude:true},energy:{formulas:["molar*n2","E1*n2/n1"],requested:true,magnitude:true}},
     names:{E1:["E","E1","E_1","Q","ΔH","Q1"],n1:["n","n1","n_1"],n2:["n","n2","n_2"],molar:["Em","E_m","E","ΔH","E(mol)","E(1mol)","E(1 mol)","E/mol","Emol","Emolar","ΔHm"],energy:["E","E2","E_2","Q","Q2","ΔH"]}
   },
   "FQA-W3-C-ENE-01":{

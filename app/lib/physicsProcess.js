@@ -6,8 +6,8 @@
 //   «(5−1)/2». Assim sabe-se também que dado copiou mal e que etapas anteriores já lá estão feitas.
 // Não há listas de frases aceites. O que não se consegue ler nunca é tratado como erro.
 import {readerOf} from "./mathReadings.js";
-import {compareUnit,withoutUnits} from "./physicsUnits.js";
-import {figuresIn,grouped,operationsIn,readResult,roundsTo,same,scienceText,valuesIn} from "./physicsWriting.js";
+import {compareUnit,readUnit,withoutUnits} from "./physicsUnits.js";
+import {figuresIn,grouped,asFraction,operationsIn,readResult,recalculator,roundsTo,same,scienceText,valuesIn} from "./physicsWriting.js";
 
 // ---------- fórmulas do modelo ----------
 const parsed=new Map();
@@ -67,37 +67,38 @@ const CONVERSIONS=[1e3,1e-3,1e6,1e-6,1e9,1e-9,60,1/60,3600,1/3600,3.6e6,1/3.6e6,
 const FACTORS=[1,...CONVERSIONS],OF_TIME=new Set([60,1/60,3600,1/3600,3.6e6,1/3.6e6]);
 // Cada grandeza só se escreve noutras unidades dela: minutos e horas são para tempos, a razão para percentagens.
 const TIMES=new Set(["dt","t"]),PERCENTAGES=new Set(["eta","yield"]),PREFIXES=[1,1e3,1e-3,1e6,1e-6,1e9,1e-9];
-const factorsOf=(symbols,prefixes=PREFIXES)=>[...prefixes,...(symbols.some(symbol=>TIMES.has(symbol))?[60,1/60,3600,1/3600]:[]),...(symbols.some(symbol=>PERCENTAGES.has(symbol))?[100,0.01]:[])];
+export const conversionsOf=(symbols,prefixes=PREFIXES)=>[...prefixes,...(symbols.some(symbol=>TIMES.has(symbol))?[60,1/60,3600,1/3600]:[]),...(symbols.some(symbol=>PERCENTAGES.has(symbol))?[100,0.01]:[])];
 // Números que podem aparecer numa fórmula sem serem dados do problema.
 const CONSTANTS=[0,1,2,3,4,10,14];
 const close=(a,b,tolerance)=>Math.abs(a-b)<=tolerance*Math.max(Math.abs(a),Math.abs(b))||((a===0||b===0)&&Math.abs(a-b)<1e-12);
 // O fator de conversão entre dois valores, ou null se a diferença for outra.
 export const conversionBetween=(a,b)=>CONVERSIONS.find(factor=>close(a,b*factor,0.006))??null;
-const merge=rows=>({uses:Object.assign({},...rows.map(row=>row.uses)),implied:[...new Set(rows.flatMap(row=>row.implied))],slips:rows.flatMap(row=>row.slips)});
+const merge=rows=>({uses:Object.assign({},...rows.map(row=>row.uses)),implied:[...new Set(rows.flatMap(row=>row.implied))],slips:rows.flatMap(row=>row.slips),at:rows.flatMap(row=>row.at)});
 
 // O valor escrito tal como está, ou arredondado. Arredondar um resultado não desconta (situação 14);
 // arredondar um dado do enunciado («6×10²³» por 6,02×10²³) é um erro de tipo 1. Um número igual a outro
 // dado do enunciado não é um arredondamento deste.
-function typedAs(value,given,{figures,data,results},factors){
-  const found=[];
+// `at`: que número da conta (`figure`, a posição) está no lugar de que parte da fórmula (`node`).
+function typedAs(value,given,{figures,data,results},factors,node){
+  const found=[],at=(figure,factor)=>[{figure:figures.indexOf(figure),node,factor}];
   // «43−18=22,5»: daqui em diante, o aluno usa o valor a que chegou.
-  for(const {value:right,typed} of given?[]:results)for(const factor of factors)if(close(right,Math.abs(value)*factor,1e-7)&&figures.some(figure=>same(figure.value,typed)))found.push({value:Math.sign(value||1)*typed/factor,raw:Math.sign(value||1)*typed,shown:true,uses:{},implied:[],slips:[]});
+  for(const {value:right,typed} of given?[]:results)for(const factor of factors)for(const figure of figures)if(close(right,Math.abs(value)*factor,1e-7)&&same(figure.value,typed))found.push({value:Math.sign(value||1)*typed/factor,raw:Math.sign(value||1)*typed,shown:true,uses:{},implied:[],slips:[],at:at(figure,factor)});
   for(const factor of factors)for(const figure of figures){
     const wanted=Math.abs(value)*factor,exact=same(figure.value,wanted);
     if(!exact&&!(figure.value>0&&figure.place>0&&roundsTo(figure,wanted)&&close(figure.value,wanted,given?0.03:0.15)&&!data.some(datum=>same(figure.value,datum))))continue;
-    found.push({value:Math.sign(value||1)*figure.value/factor,raw:Math.sign(value||1)*figure.value,shown:!figure.symbol,uses:{},implied:[],slips:!exact&&given&&!OF_TIME.has(factor)?[{kind:"rounded",typed:figure.text,meant:wanted}]:[]});
+    found.push({value:Math.sign(value||1)*figure.value/factor,raw:Math.sign(value||1)*figure.value,shown:!figure.symbol,uses:{},implied:[],slips:!exact&&given&&!OF_TIME.has(factor)?[{kind:"rounded",typed:figure.text,meant:wanted}]:[],at:at(figure,factor)});
   }
   return found;
 }
 // Todas as maneiras de ver a fórmula nos números escritos, com o valor que ela tem com esses números.
 // `deep`: também as que só servem quando o mesmo número faz dois papéis (m=2 em «√(2×36/3)»).
 function bind(node,context,root=false,stack=[]){
-  if(node.number!==undefined)return [{value:node.number,raw:node.number,uses:{},implied:[],slips:[]}];
-  const {env,model,figures,known,deep,constants}=context,symbol=node.symbol,factors=factorsOf(leavesOf(node,"symbol"));
+  if(node.number!==undefined)return [{value:node.number,raw:node.number,uses:{},implied:[],slips:[],at:[]}];
+  const {env,model,figures,known,deep,constants}=context,symbol=node.symbol,factors=conversionsOf(leavesOf(node,"symbol"));
   // Números que não são de lado nenhum: estão no lugar de outro.
   const strange=(value,kind,uses)=>figures.filter(figure=>!figure.symbol&&!figure.power&&figure.value>0&&!known(figure)&&!constants.includes(figure.value)&&!(figure.value>=60&&CONVERSIONS.includes(figure.value))&&!(kind==="mistaken"&&CONSTANTS.includes(figure.value))).flatMap(figure=>{
     const distance=factor=>Math.abs(Math.log(figure.value/(Math.abs(value)*factor)));
-    return factors.filter(factor=>factor===1||distance(factor)<0.92).map(factor=>({value:figure.value/factor,raw:figure.value,uses:uses?{[uses]:{value:figure.value/factor,shown:true}}:{},implied:[],slips:[{kind,typed:figure.text,meant:Math.abs(value)*factor}]}));
+    return factors.filter(factor=>factor===1||distance(factor)<0.92).map(factor=>({value:figure.value/factor,raw:figure.value,uses:uses?{[uses]:{value:figure.value/factor,shown:true}}:{},implied:[],slips:[{kind,typed:figure.text,meant:Math.abs(value)*factor}],at:[{figure:figures.indexOf(figure),node,factor}]}));
   });
   if(symbol===undefined){
     const sides=node.args.map(arg=>bind(arg,context,false,stack)),combined=new Map();
@@ -105,15 +106,15 @@ function bind(node,context,root=false,stack=[]){
     for(const left of sides[0])for(const right of sides[1]||[null]){
       const parts=right?[left,right]:[left];
       if(parts.filter(part=>part.slips.some(slip=>slip.kind!=="rounded")).length>1)continue;
-      const row={value:OPERATIONS[node.op](...parts.map(part=>part.value)),raw:OPERATIONS[node.op](...parts.map(part=>part.raw)),...merge(parts)},key=`${row.value}|${row.raw}|${row.implied}|${row.slips.map(slip=>slip.typed)}`;
+      const row={value:OPERATIONS[node.op](...parts.map(part=>part.value)),raw:OPERATIONS[node.op](...parts.map(part=>part.raw)),...merge(parts)},key=`${row.value}|${row.raw}|${row.implied}|${row.slips.map(slip=>slip.typed)}|${row.at.map(({figure})=>figure)}`;
       if(!combined.has(key)&&combined.size<600)combined.set(key,row);
     }
     // «−pH» continua a ser um dado, não o resultado de uma conta.
     const rows=[...combined.values()];
-    return root||node.op==="neg"?rows:[...typedAs(valueOf(node,env),false,context,factors),...rows,...(deep?strange(valueOf(node,env),"mistaken"):[])];
+    return root||node.op==="neg"?rows:[...typedAs(valueOf(node,env),false,context,factors,node),...rows,...(deep?strange(valueOf(node,env),"mistaken"):[])];
   }
   const given=symbol in model.given,value=env[symbol];
-  const typed=typedAs(value,given,context,factors).map(row=>({...row,uses:{[symbol]:{value:row.value,shown:row.shown}}}));
+  const typed=typedAs(value,given,context,factors,node).map(row=>({...row,uses:{[symbol]:{value:row.value,shown:row.shown}}}));
   const settled=typed.some(row=>!row.slips.length);
   if(settled&&!(deep&&(!given||constants.includes(value))))return typed;
   if(given)return [...typed,...strange(value,"miscopied",symbol)];
@@ -123,14 +124,28 @@ function bind(node,context,root=false,stack=[]){
 const magnitudeOf=(step,value)=>step.magnitude?Math.abs(value):value;
 // Contas intermédias de uma fórmula: em «(1−0,4)/2», a «1−0,4».
 const partsOf=(model,source)=>{const walk=node=>node.symbol!==undefined?(model.derived?.[node.symbol]?[parseFormula(model.derived[node.symbol])]:[]):(node.args||[]).flatMap(arg=>arg.op?[arg,...walk(arg)]:walk(arg));return walk(parseFormula(source))};
+// As operações também têm de ser as da fórmula: com outros dados, a conta continua a dar o mesmo que ela.
+// «18/(6/4)» dá 12, como 18−6, mas só por coincidência.
+function sameOperations(candidate,{at},formula,step,scale,others){
+  if(!candidate.recalculate)return true;
+  return others.every(env=>{
+    const values=candidate.figures.map(figure=>figure.value);
+    for(const {figure,node,factor} of at)if(figure>=0)values[figure]=Math.abs(valueOf(node,env))*factor;
+    const goal=Math.abs(valueOf(formula,env))*scale;
+    return candidate.recalculate(values).some(value=>close(Math.abs(value),goal,1e-6));
+  });
+}
 // A melhor maneira de ler uma conta como a da etapa `stepId`, ou null.
-function matchRow(candidate,{model,stepId,environments,known,typed,results,exactly=false},formulas=model.steps[stepId].formulas.map(parseFormula)){
+function matchRow(candidate,{model,stepId,environments,known,typed,results,others,exactly=false},formulas=model.steps[stepId].formulas.map(parseFormula)){
   const step=model.steps[stepId],target=symbolOf(model,stepId),data=Object.values(model.given);
   for(const deep of exactly?[false]:[false,true]){
     let row=null,rank=Infinity;
     environments.forEach((env,order)=>{for(const formula of formulas)for(const bound of bind(formula,{env,model,figures:candidate.figures,known,data,results,deep,target,constants:leavesOf(formula,"number")},true))for(const value of candidate.values){
       if(!Number.isFinite(bound.value))continue;
-      const expected=magnitudeOf(step,bound.value),scale=FACTORS.find(factor=>close(magnitudeOf(step,value),expected*factor,1e-7));
+      const expected=magnitudeOf(step,bound.value),loose=candidate.figures.filter((_,index)=>!bound.at.some(({figure})=>figure===index)).map(({value})=>value);
+      // «0,08×250/100=0,2»: uma conversão errada só se reconhece se o aluno ficar com o valor dela.
+      const power=10**Math.round(Math.log10(Math.abs(value/expected)));
+      const scale=FACTORS.find(factor=>close(magnitudeOf(step,value),expected*factor,1e-7))??(typed&&loose.some(figure=>figure!==1&&Number.isInteger(Math.log10(figure)))&&close(Math.abs(value),Math.abs(expected)*power,1e-7)&&roundsTo(typed,expected*power)?power:undefined);
       if(scale===undefined)continue;
       // Com um número trocado, a conta tem de ser a da fórmula, número a número; uma conversão só conta se
       // estiver lá («×60», «/1000»).
@@ -140,7 +155,7 @@ function matchRow(candidate,{model,stepId,environments,known,typed,results,exact
       }
       const agrees=!typed||FACTORS.some(factor=>roundsTo(typed,expected*factor));
       const score=(agrees?0:4)+bound.slips.reduce((sum,slip)=>sum+(slip.kind==="mistaken"?3.5:3),0)+(scale===1?0:1)+order*0.1;
-      if(score<rank){rank=score;row={expected,scale,uses:bound.uses,implied:bound.implied,slips:bound.slips,rank}}
+      if(score<rank&&sameOperations(candidate,bound,formula,step,scale,others)){rank=score;row={converted:scale!==1&&loose.some(figure=>figure===10||CONVERSIONS.includes(figure)),expected,scale,uses:bound.uses,implied:bound.implied,slips:bound.slips,rank}}
     }});
     if(row)return row;
   }
@@ -151,22 +166,33 @@ function matchRow(candidate,{model,stepId,environments,known,typed,results,exact
 const LETTERS="абвгдежзийклмнопрстуфхцчшщъыьэюя",CODED=new RegExp(`[${LETTERS}]`,"gu"),WORDS=["log","ln","√"];
 const SUBSCRIPTS="₀₁₂₃₄₅₆₇₈₉";
 const escape=text=>text.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+// As grandezas escritas por extenso: «massa/massa molar», «η = m obtida / m teórica».
+const WORDED=Object.entries({
+  "quantidade de matéria|(?:número|n\\.?º|nr) de mol(?:es|s)?":"n","massa molar":"M","(?:massa|m) (?:obtida|real|experimental)":"mr","(?:massa|m) (?:teórica|prevista)":"mt","massa":"m",
+  "(?:constante|número|n\\.?º) de avogadro":"NA","(?:número|n\\.?º|nr) de (?:átomos|moléculas|entidades)":"N","concentração":"c","volume":"V",
+  "potência":"P","energia útil":"Eu","energia fornecida":"E","energia cinética":"Ec","energia potencial(?: gravítica)?":"Ep","energia mecânica":"Em","energia":"E","trabalho":"W","calor":"Q",
+  "variação d[ae] temperatura":"ΔT","capacidade térmica mássica":"c","variação d[ae] velocidade":"Δv","velocidade final":"vf","velocidade inicial":"vi","velocidade da luz(?: no vazio| no vácuo)?":"c","velocidade":"v","aceleração (?:gravítica|da gravidade)":"g","aceleração":"a",
+  "força resultante|resultante das forças":"FR","força de atrito|atrito":"Fa","força":"F","intervalo de tempo|tempo de queda|tempo":"t","distância(?: percorrida)?":"d","comprimento de onda":"λ","frequência":"f","período":"T","altura":"h","índice de refração":"n","rendimento":"η"
+}).map(([words,symbol])=>[new RegExp(`(?<!\\p{L})(?:${words.replace(/[áâã]/g,"[aáâã]").replace(/[éê]/g,"[eéê]").replace(/í/g,"[ií]").replace(/[óô]/g,"[oóô]").replace(/ú/g,"[uú]").replace(/ç/g,"[cç]").replace(/ /g,"\\s+")})(?!\\p{L})`,"giu"),symbol]);
+const named=text=>/\p{L}{4}|\p{L}\s+\p{L}{4}|n\.?º/u.test(text)?WORDED.reduce((all,[words,symbol])=>all.replace(words,symbol),text):text;
 // «N₂» e «N2», «H₃O⁺» e «H3O+», «Ec,f» e «Ecf»: a mesma escrita.
-const flat=text=>text.replace(/(?<=\p{L}),(?=\p{L})/gu,"").replace(/[₀-₉]/gu,char=>SUBSCRIPTS.indexOf(char)).replace(/(H3O|H|OH|HO)\^\(?([-+])\)?/g,"$1$2").replace(/(?<=[\p{L}\d])⁺/gu,"+").replace(/(?<=[\p{L}\d])⁻/gu,"-").replace(/Ɵ/g,"θ");
+export const flatNames=text=>named(text).replace(/(?<=\p{L}),(?=\p{L})/gu,"").replace(/[₀-₉]/gu,char=>SUBSCRIPTS.indexOf(char)).replace(/(H3O|H|OH|HO)\^\(?([-+])\)?/g,"$1$2").replace(/\](\^\(?\d\)?)(eq|e)(?!\p{L})/gu,"]$2$1").replace(/(?<=[\p{L}\d])⁺/gu,"+").replace(/(?<=[\p{L}\d])⁻/gu,"-").replace(/Ɵ/g,"θ");
 const tokenizers=new WeakMap();
 function tokenizerOf(model){
   if(tokenizers.has(model))return tokenizers.get(model);
   const symbols=[...new Set([...Object.keys({...model.constants,...model.given,...model.derived}),...Object.keys(model.steps).map(id=>symbolOf(model,id)),...Object.keys(model.balances||{})])];
   const meanings=new Map();
-  for(const symbol of symbols)for(const name of model.names[symbol]||[])meanings.set(flat(name),[...new Set([...(meanings.get(flat(name))||[]),symbol])]);
+  for(const symbol of symbols)for(const name of model.names[symbol]||[])meanings.set(flatNames(name),[...new Set([...(meanings.get(flatNames(name))||[]),symbol])]);
   const result={symbols,meanings,pattern:new RegExp([...WORDS,...[...meanings.keys()].sort((a,b)=>b.length-a.length)].map(escape).join("|"),"gu"),letterOf:symbol=>LETTERS[symbols.indexOf(symbol)],readers:new Map()};
   tokenizers.set(model,result);
   return result;
 }
+// Os nomes que as grandezas do problema podem ter: nome → grandezas.
+export const namesIn=model=>tokenizerOf(model).meanings;
 // Todas as maneiras de ler os nomes de uma igualdade: em «c.V=c.V» cada letra pode ser de uma solução
 // ou da outra. Cada grandeza passa a uma letra cirílica, que não se confunde com as unidades.
 function readingsOf(statement,model){
-  const {meanings,pattern,letterOf}=tokenizerOf(model),parts=[],used=[],text=flat(statement);let last=0;
+  const {meanings,pattern,letterOf}=tokenizerOf(model),parts=[],used=[],text=flatNames(statement);let last=0;
   for(const match of text.matchAll(pattern)){
     parts.push(text.slice(last,match.index));last=match.index+match[0].length;
     if(WORDS.includes(match[0]))parts[parts.length-1]+=match[0];
@@ -190,10 +216,25 @@ function readingsOf(statement,model){
 
 // ---------- a resolução ----------
 // «e» entre espaços liga duas frases; «E» é uma energia e «[N₂]e» está em equilíbrio.
-const STATEMENTS=/<=+>|<-+>|[=-]+>|[⇔⟺↔⇒→;\n]|,\s+|\.\s+(?=\p{L})|(?<=\p{L}{3}):\s+|(?<!\p{L})(?:[Ll]ogo|[Ee]nt[aã]o|[Pp]ortanto|[Dd]onde|[Cc]om|[Oo]nde|[Pp]ois|[Pp]orque|[Aa]ssim|[Ss]endo|[Oo]u\s+seja|(?<=\s)e)(?=\s)/u;
-export const statementsOf=work=>scienceText(work).split(STATEMENTS).map(part=>part?.trim()).filter(Boolean);
-const sidesIn=statement=>statement.split(/=|≈|≃/).map(side=>side.trim()).filter(Boolean);
-const hasWords=text=>/\p{L}{3,}/u.test(withoutUnits(text).replace(/sqrt|log|sen|cos/g,""));
+const STATEMENTS=/<=+>|<-+>|[=-]+>|[⇔⟺↔⇒→;\n]|,\s+|(?<=[\p{L}\d)%])\.\s+(?=[\p{L}\d(])|(?<=\p{L}{3}):\s+|(?<=[\p{L}\d)])\s+(?:correspondem?\s+a|equivalem?\s+a|t[eê]m|é|s[ãa]o|d[áã]o?)\s+(?=[\d(√])|(?<!\p{L})(?:[Ll]ogo|[Ee]nt[aã]o|[Pp]ortanto|[Dd]onde|[Cc]om|[Oo]nde|[Pp]ois|[Pp]orque|[Aa]ssim|[Ss]endo|[Oo]u\s+seja|(?<=\s)e)(?=\s)/u;
+// Um comentário entre parênteses, no fim de uma conta: «18×4 (1 mol é 4 vezes 0,25 mol)».
+const COMMENT=/\s\((?=[^()]*\p{L}{4})[^()=×/+^√]*\)(?=\s*(?:[;,\n]|$))/gu;
+// «cada molécula tem 2 átomos de H: 2×3,01×10²³»: o que vem antes dos dois pontos é uma legenda.
+const LABEL=/^(?=[^=:]*\p{L}{4})[^=:]*\s[^=:]*[^=:\s]:\s+(?=\S)/u;
+// «n=c×V n=0,08×0,25 n=0,02»: uma igualdade nova a seguir a um espaço. «1,36 m = 340» não é: o m é a unidade.
+function equalitiesIn(text){
+  const parts=[],names=new Set();let from=0;
+  for(const match of text.matchAll(/(?<=[\p{L}\d)\]%])\s+(?=(\p{L}[^\s=×/+^-]{0,9}|\d+(?:[.,]\d+)?)\s*=)/gu)){
+    const before=text.slice(from,match.index),[,name]=match,result=before.split("=").at(-1).trim();
+    if(!before.includes("="))continue;
+    names.add(before.split("=")[0].trim());
+    if(names.has(name)||/^\d/.test(name)||(/^[-+]?\d[\d.,]*(?:×10\^\(?-?\d+\)?)?(?:\s*\p{L}\S*)?$/u.test(result)&&!readUnit(name))){parts.push(before);from=match.index+match[0].length}
+  }
+  return [...parts,text.slice(from)];
+}
+export const statementsOf=work=>scienceText(String(work??"").replace(COMMENT,"")).split(STATEMENTS).flatMap(part=>part?equalitiesIn(part.trim().replace(LABEL,"")):[]).filter(Boolean);
+export const sidesIn=statement=>statement.split(/=|≈|≃/).map(side=>side.trim()).filter(Boolean);
+const hasWords=text=>/\p{L}{3,}|(?<!\p{L})(?:em|h[áa]|é|d[áã]o?)(?!\p{L})/u.test(withoutUnits(text).replace(/sqrt|log|sen|cos/g,""));
 
 // «1 kWh = 3,6×10⁶ J».
 function convertsUnits(statement,factor){
@@ -210,83 +251,106 @@ function proportionIn(text){
   const known=cells.filter(cell=>cell&&cell!=="x"),at=cells.indexOf("x");
   if(known.length!==3||at<0)return null;
   const [a,b,c,d]=cells.map(cell=>cell.value),value=[b*c/d,a*d/c,a*d/b,b*c/a][at];
-  return Number.isFinite(value)?{values:[value],figures:[...known,{value:1,place:0,text:"1"}]}:null;
+  const calculate=known=>{const [a,b,c,d]=cells.map(cell=>cell==="x"?NaN:known[cells.filter(other=>other!=="x").indexOf(cell)]);return [[b*c/d,a*d/c,a*d/b,b*c/a][at]]};
+  return Number.isFinite(value)?{values:[value],figures:[...known,{value:1,place:0,text:"1"}],recalculate:calculate}:null;
 }
 
 // Lê o processo de uma etapa. `own` e `exact`: valores do aluno nas etapas anteriores, como os escreveu e
-// antes de os arredondar; `typed`: o resultado que apresentou. Devolve:
+// antes de os arredondar; `typed`: o resultado que apresentou; `reached`: outros valores a que chegou por
+// contas. Devolve:
 // - `row`: a conta certa: o valor que dá (`expected`), as grandezas que usa (`uses`), as etapas anteriores
-//   já feitas lá dentro (`implied`) e os dados mal copiados (`slips`);
+//   já feitas lá dentro (`implied`), os dados mal copiados (`slips`) e se tem uma conversão de unidades que não
+//   é a certa (`converted`);
 // - `relation`: a fórmula certa, sem números;
 // - `partial`: só uma parte da conta («ΔT=43−18»), com o valor dela, ou uma relação de apoio
 //   («1 kWh = 3,6×10⁶ J»);
 // - `slip`: uma conta cujo valor escrito não é o dela («5,4/27=0,3»);
 // - `closing`: o valor em que a resolução acaba; `named`, se for dado à grandeza pedida («n=…=0,2»);
+//   `other`, se tiver outro nome («massa de um átomo=…»);
 // - `wrong`: valores de contas e fórmulas que se provou não serem as da grandeza pedida; `miscalculated`,
 //   a última dessas contas; `swapped`, o dado que lá está no lugar de outro;
+// - `claimed`: o que lá está é apresentado como a grandeza pedida («n=5,4×27»), mas não se confirma;
 // - `open`: há contas que a app não sabe avaliar; `bare`: não há processo nenhum para esta grandeza.
-export function readProcess(work,{model,stepId,own={},exact={},typed=null}){
+export function readProcess(work,{model,stepId,own={},exact={},typed=null,reached=[]}){
   const text=scienceText(work),target=symbolOf(model,stepId),step=model.steps[stepId],tokenizer=tokenizerOf(model),letter=tokenizer.letterOf(target);
   const ids=Object.keys(model.steps),needed=step.formulas.flatMap(symbolsIn);
   const later=ids.slice(ids.indexOf(stepId)+1).map(id=>symbolOf(model,id)).filter(symbol=>symbol!==target&&!needed.includes(symbol));
   const right=environmentOf(model),environments=distinct([environmentOf(model,own),environmentOf(model,{...own,...exact}),right],env=>Object.values(env).join());
   const data=Object.values(model.given),inputs=[...Object.keys(model.given),...ids.slice(0,ids.indexOf(stepId)).map(id=>symbolOf(model,id))];
   const near=(figure,value,factors,tolerance)=>figure.place>0&&factors.some(factor=>roundsTo(figure,value*factor)&&close(figure.value,Math.abs(value)*factor,tolerance));
-  const ofSymbol=(names,prefixes)=>names.flatMap(symbol=>[...new Set(environments.map(env=>env[symbol]))].filter(value=>Number.isFinite(value)&&value).map(value=>({value,factors:factorsOf([symbol],prefixes)})));
+  const ofSymbol=(names,prefixes)=>names.flatMap(symbol=>[...new Set(environments.map(env=>env[symbol]))].filter(value=>Number.isFinite(value)&&value).map(value=>({value,factors:conversionsOf([symbol],prefixes)})));
   // Um número que já é outro dado do enunciado, ou o resultado de uma etapa anterior, não está mal copiado.
-  const sources=ofSymbol(inputs,[1,1e3,1e-3]),known=figure=>sources.some(({value,factors})=>factors.some(factor=>same(figure.value,Math.abs(value)*factor))||(!data.includes(value)&&near(figure,value,factors,0.03)));
+  const sources=ofSymbol(inputs,[1,1e3,1e-3]),known=figure=>reached.some(value=>same(figure.value,value))||sources.some(({value,factors})=>factors.some(factor=>same(figure.value,Math.abs(value)*factor))||(!data.includes(value)&&near(figure,value,factors,0.03)));
   const all=ofSymbol(Object.keys(right)),usual=figure=>figure.symbol||figure.power||[...CONSTANTS,...CONVERSIONS].some(value=>same(figure.value,value))||all.some(({value,factors})=>factors.some(factor=>same(figure.value,Math.abs(value)*factor))||near(figure,value,factors,0.5));
-  const rows=[],wrong=[],ends=[],results=[];let miscalculated=null,relation=null,slip=null,partial=null,words=false,open=false;
+  const rows=[],wrong=[],ends=[],results=[];let claimed=false,miscalculated=null,relation=null,slip=null,partial=null,words=false,open=false;
 
-  const isTarget=side=>tokenizer.meanings.get(flat(side).replace(/\s+/g,""))?.every(symbol=>symbol===target);
+  const nameOf=side=>tokenizer.meanings.get(flatNames(side).replace(/\s+/g,"")),isTarget=side=>nameOf(side)?.every(symbol=>symbol===target);
+  // Em «√(2h/g)», o h e o g são grandezas do problema, não horas e gramas: a expressão dá uma das etapas.
+  const formula=side=>withoutUnits(side)!==side&&readingsOf(side,model).some(({source})=>sideValues(source,right).some(value=>ids.some(id=>close(Math.abs(value),Math.abs(right[symbolOf(model,id)]),1e-6))));
   // Em «20=4,9t²», o t é a grandeza pedida, não toneladas.
-  const asked=new RegExp(`\\d\\s*(?:${(model.names[target]||[]).map(flat).map(escape).join("|")})(?![\\p{L}(])`,"u");
+  const asked=new RegExp(`\\d\\s*(?:${(model.names[target]||[]).map(flatNames).map(escape).join("|")})(?![\\p{L}(])`,"u");
   const proportion=proportionIn(text);
   if(proportion)rows.push(proportion);
   for(const statement of statementsOf(work)){
+    claimed||=sidesIn(statement).some(side=>nameOf(side)?.includes(target));
     if(step.factor&&convertsUnits(statement,step.factor)){partial={values:[]};continue}
-    const sides=sidesIn(statement),plain=sides.map(withoutUnits),letters=plain.map((side,index)=>/\p{L}/u.test(side.replace(/π/g,""))||asked.test(flat(sides[index])));
+    const sides=sidesIn(statement),plain=sides.map(withoutUnits),letters=plain.map((side,index)=>/\p{L}/u.test(side.replace(/π/g,""))||asked.test(flatNames(sides[index]))||formula(sides[index]));
     sides.forEach((side,index)=>{
-      const values=letters[index]||!operationsIn(plain[index])?[]:valuesIn(plain[index]);
-      if(!values.length){if(!letters[index]&&operationsIn(plain[index]))open=true;return}
-      rows.push({values,figures:figuresIn(plain[index]),target:sides.some(other=>isTarget(other)),shown:{shown:side,value:values[0]}});
+      let text=plain[index],values=letters[index]||!operationsIn(text)?[]:valuesIn(text);
+      if(!values.length){if(!letters[index]&&operationsIn(text))open=true;return}
       const next=index+1<sides.length&&!letters[index+1]&&!operationsIn(plain[index+1])?readResult(sides[index+1]):null;
-      if(next&&!values.some(value=>roundsTo(next,value)||conversionBetween(next.value,value)!==null)){
+      const gives=(result,values)=>values.some(value=>roundsTo(result,value)||conversionBetween(result.value,value)!==null);
+      const fraction=(next||typed)&&!gives(next||typed,values)?asFraction(text):null;
+      if(fraction&&gives(next||typed,valuesIn(fraction))){text=fraction;values=valuesIn(fraction)}
+      const figures=figuresIn(text);
+      rows.push({values,figures,recalculate:recalculator(text,figures),target:sides.some(other=>isTarget(other)),shown:{shown:side,value:values[0]}});
+      if(next&&!gives(next,values)){
         slip={shown:side,typed:sides[index+1],value:values[0]};
         results.push(...values.map(value=>({value:Math.abs(value),typed:Math.abs(next.value)})));
       }
     });
     if(letters.some(Boolean))readLetters(statement);
     const end=sides.length&&!letters.at(-1)&&!operationsIn(plain.at(-1))?readResult(sides.at(-1)):null;
-    if(end&&(sides.length>1||rows.length))ends.push({...end,names:sides.map(side=>tokenizer.meanings.get(flat(side).replace(/\s+/g,""))).filter(Boolean)});
+    // «f=ci/cf=6,25»: o valor é de outra grandeza, a que o aluno deu nome.
+    const other=letters[0]&&!operationsIn(plain[0])&&!nameOf(sides[0])&&!/^[xX?yY]$/.test(sides[0]);
+    if(end&&(sides.length>1||rows.length))ends.push({...end,other,symbol:/^\P{L}*\p{L}{1,3}(?!\p{L})/u.test(sides[0]),names:sides.map(nameOf).filter(Boolean)});
   }
 
-  const context={model,stepId,environments,known,typed,results},candidates=distinct(rows,row=>`${row.values}|${row.figures.map(figure=>figure.value+(figure.symbol||""))}|${row.literal||""}|${row.target||""}`),matched=candidates.map(candidate=>candidate.literal?null:matchRow(candidate,context));
-  const row=matched.reduce((best,next)=>next&&(!best||next.rank<best.rank)?next:best,null);
-  const wanted=value=>[...environments.map(env=>env[target]),...(row?[row.expected]:[])].some(goal=>[1,...CONVERSIONS].some(factor=>roundsTo(value,goal*factor)));
-  if(!row)for(const candidate of candidates){
+  const context={model,stepId,environments,known,typed,results,others:SCALES.map(scale=>environmentOf(model,{},scale))},candidates=distinct(rows,row=>`${row.values}|${row.figures.map(figure=>figure.value+(figure.symbol||""))}|${row.literal||""}|${row.target||""}`),matched=candidates.map(candidate=>candidate.literal?null:matchRow(candidate,context));
+  let row=matched.reduce((best,next)=>next&&(!best||next.rank<best.rank)?next:best,null);
+  const wanted=(value,more=[])=>[...environments.map(env=>env[target]),...more].some(goal=>[1,...CONVERSIONS].some(factor=>roundsTo(value,goal*factor)));
+  // O que é uma conta que não é a da etapa: só uma parte dela, a de outra etapa, uma que não se sabe avaliar
+  // ou uma que se prova estar errada.
+  const verdict=candidate=>{
     const fits=(id,formulas)=>!candidate.literal&&matchRow(candidate,{...context,stepId:id,typed:null,known:()=>true,exactly:true},formulas)?.slips.length===0;
-    // Uma conta certa de outra etapa, ou só uma parte da desta, não é um erro; uma que dá o valor certo por
-    // outro caminho também não.
-    if(!candidate.target&&fits(stepId,step.formulas.flatMap(source=>partsOf(model,source))))partial={values:candidate.values};
-    else if(ids.some(id=>id!==stepId&&fits(id)))continue;
-    // «250/1000=0,25»: preparar um dado também não.
-    else if(candidate.values.some(value=>!(typed&&roundsTo(typed,value))&&sources.some(source=>source.factors.some(factor=>same(value,source.value*factor)))))continue;
-    else if(!candidate.figures.every(usual)||candidate.values.some(value=>wanted({value,place:Math.abs(value)*0.01})))open=true;
-    else if(candidate.certain!==false){wrong.push(...candidate.values);if(candidate.shown)miscalculated=candidate.shown}
+    if(!candidate.target&&fits(stepId,step.formulas.flatMap(source=>partsOf(model,source))))return "part";
+    if(ids.some(id=>id!==stepId&&fits(id)))return "other";
+    // «250/1000=0,25»: preparar um dado também não é um erro.
+    if(candidate.values.some(value=>!(typed&&roundsTo(typed,value))&&sources.some(source=>source.factors.some(factor=>same(value,source.value*factor)))))return "other";
+    // Uma conta que dá o valor certo por outro caminho também não.
+    if(!candidate.figures.every(usual)||candidate.values.some(value=>wanted({value,place:Math.abs(value)*0.01})))return "open";
+    return candidate.certain!==false?"wrong":"other";
+  };
+  // «36=2×v² → v²=18»: o 18 não é um dado mal copiado, vem de uma conta errada.
+  if(row?.slips.some(({kind})=>kind!=="rounded")&&candidates.slice(0,matched.indexOf(row)).some((candidate,index)=>!matched[index]&&verdict(candidate)==="wrong"))row=null;
+  if(!row)for(const candidate of candidates){
+    const result=verdict(candidate);
+    if(result==="part")partial={values:candidate.values};
+    else if(result==="open")open=true;
+    else if(result==="wrong"){wrong.push(...candidate.values);if(candidate.shown)miscalculated=candidate.shown}
   }
   // Com a relação certa, um dado no lugar de outro: «a=F/m=12/6», com m=4,0 kg.
   const swapped=relation&&!row&&wrong.length?candidates.filter(candidate=>!candidate.literal).map(candidate=>matchRow(candidate,{...context,known:()=>false})).find(Boolean)?.slips.find(slip=>slip.kind==="miscopied")||null:null;
-  const isNamed=end=>end.names.some(options=>options.includes(target)),end=ends.filter(end=>!end.names.length||isNamed(end)||wanted(end)).at(-1);
-  const closing=end?{value:end.value,place:end.place,unit:end.unit,text:end.text,named:isNamed(end)}:null;
-  return {row,relation,partial,slip,miscalculated,swapped,closing,wrong,open:open||words,bare:!row&&!relation&&!partial&&!wrong.length&&!open&&!words,words};
+  const isNamed=end=>end.names.some(options=>options.includes(target)),end=ends.filter(end=>(!end.names.length&&!(end.other&&end.symbol))||isNamed(end)||wanted(end,row?[row.expected]:[])).at(-1);
+  const closing=end?{value:end.value,place:end.place,unit:end.unit,text:end.text,named:isNamed(end),other:end.other}:null;
+  return {row,relation,partial,slip,miscalculated,swapped,closing,wrong,claimed:claimed&&!row&&!relation,open:open||words,bare:!row&&!relation&&!partial&&!wrong.length&&!open&&!words,words};
 
   function readLetters(statement){
     const plain=withoutUnits(statement),certain=plain===statement;
-    const readings=[...readingsOf(statement,model),...(certain?[]:readingsOf(plain,model))];
+    const readings=[...readingsOf(statement,model).map(reading=>({...reading,sure:true})),...(certain||sidesIn(statement).some(formula)?[]:readingsOf(plain,model))];
     const at=(side,env)=>sideValues(side,env),single=side=>side.length===1,mentions=(side,symbol)=>side.includes(tokenizer.letterOf(symbol));
     let read=false,possible=false;const found=[];
-    for(const {source,symbols} of readings){
+    for(const {source,symbols,sure} of readings){
       const all=sidesIn(source),parts=all.filter(side=>!later.some(symbol=>mentions(side,symbol))),literal=parts.filter(side=>side.match(CODED));
       if(!literal.length||literal.some(side=>!at(side,right).length)){if(all.every(side=>at(side,right).length))read=true;continue}
       read=true;
@@ -299,7 +363,7 @@ export function readProcess(work,{model,stepId,own={},exact={},typed=null}){
       if(parts.length>1&&equal(parts,right)){
         possible=true;
         // «n(HCl)=n(NaOH)»: a proporção da reação, antes de «c=n/V».
-        if(literal.length>1&&literal.every(single)&&uses.length===1&&needed.includes(uses[0])&&new Set(sidesIn(flat(plain).replace(/\s+/g,""))).size>1)partial={values:[]};
+        if(literal.length>1&&literal.every(single)&&uses.length===1&&needed.includes(uses[0])&&new Set(sidesIn(flatNames(plain).replace(/\s+/g,""))).size>1)partial={values:[]};
         // Verdadeira com estes dados, mas não em geral: a app não sabe se é coincidência.
         if(literal.length>1&&literal.some(side=>mentions(side,target)&&!single(side)))open=true;
       }
@@ -309,7 +373,7 @@ export function readProcess(work,{model,stepId,own={},exact={},typed=null}){
         // Com todas as grandezas da fórmula escritas por letras, os números são constantes («2Ec/m»): é uma
         // relação literal, e essa só é certa se for verdadeira em geral.
         const literalOnly=!/\d/.test(source.replace(/\^\s*\(?\d\)?/g,""))||step.formulas.some(formula=>symbolsIn(formula).every(symbol=>uses.includes(symbol)));
-        const add=(values,text,about)=>{if(values.length)found.push({values,figures:figures(text),literal:literalOnly,certain,target:about})};
+        const add=(values,text,about)=>{if(values.length)found.push({values,figures:figures(text),literal:literalOnly,certain:certain||sure,target:about})};
         for(const side of literal)if(!mentions(side,target)&&!single(side))add(at(side,env),side,parts.includes(letter));
         const solved=parts.length>1&&literal.some(side=>mentions(side,target))&&!(literal.length===1&&single(literal[0]))?solve(parts,env):null;
         if(solved!==null)add([solved],parts.join("="),true);

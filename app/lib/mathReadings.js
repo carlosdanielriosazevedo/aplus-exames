@@ -196,6 +196,8 @@ export function readerOf(source,{letters=[],combinations=false,strict=false}={})
     return found;
   };
 }
+// Uma função por leitura, para se seguir a mesma leitura com outros valores das letras; null se não der valor.
+export const readersOf=(source,{letters=[]}={})=>readingsOf(source,new Set(letters),false,false).map(reading=>env=>valueAt(reading,Object.assign(env,CONSTANTS)));
 // Valores possíveis de uma conta; [] quando não se lê.
 export function valuesOf(source,{values={},letters=[],combinations=false,strict=false}={}){
   return readerOf(source,{letters:[...Object.keys(values),...letters.filter(letter=>CONSTANTS[letter])],combinations,strict})(values);

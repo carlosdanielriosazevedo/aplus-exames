@@ -5,6 +5,7 @@
 // só houver erros de tipo 1, 2 pontos por um erro de tipo 2, 4 por mais do que um. Só se desconta o que
 // se prova por cálculo: o que a app não consegue ler fica por rever, sem nota.
 import {PHYSICS_CHEMISTRY_A_STEPWISE_RULES,physicsChemistryStepwisePolicyFor} from "../data/physicsChemistryStepwisePolicy.js";
+import {derive} from "./physicsDerivation.js";
 import {conversionBetween,environmentOf,needsOf,readProcess,statementsOf,symbolOf} from "./physicsProcess.js";
 import {compareUnit,readUnit} from "./physicsUnits.js";
 import {readResult,roundsTo,same} from "./physicsWriting.js";
@@ -35,6 +36,7 @@ const number=value=>scientificNumber(value,3);
 const timesText=factor=>factor>=1e6&&Number.isInteger(Math.round(Math.log10(factor)*1e6)/1e6)?scientificNumber(factor,1).replace("1×",""):scientificNumber(factor,String(Math.round(factor)).replace(/0+$/,"").length);
 const NOTES={
   implied:where=>`Já está feita na etapa ${where}.`,
+  skipped:where=>`Não precisaste desta etapa: o método que usaste na etapa ${where} está certo.`,
   followThrough:"Certa com o valor que obtiveste antes: o mesmo erro não desconta outra vez.",
   data:({kind,typed,meant})=>kind==="rounded"
     ?`Usaste ${withSuperscripts(typed)} em vez de ${number(meant)}. Os dados do enunciado não se arredondam.`
@@ -45,6 +47,7 @@ const NOTES={
   swapped:({typed,meant})=>`A relação está certa, mas usaste ${withSuperscripts(typed)} onde devia estar ${number(meant)}.`,
   algebra:`A relação de partida está certa, mas foi mal transformada.`,
   conversion:factor=>`Faltou converter unidades: o valor está ${timesText(factor>1?factor:1/factor)} vezes ${factor>1?"maior":"menor"} do que devia.`,
+  badConversion:factor=>`A conversão de unidades não é esta: o valor está ${timesText(factor>1?factor:1/factor)} vezes ${factor>1?"maior":"menor"} do que devia.`,
   ratio:`O rendimento é pedido em percentagem: falta multiplicar a razão por 100.`,
   sign:`Pede-se um módulo, que é sempre positivo.`,
   unitMissing:`Falta a unidade no resultado pedido.`,
@@ -79,8 +82,8 @@ function presentedResult(answer,reading){
   const typed=readResult(answer.result)||reading?.closing||null;
   return typed&&{...typed,unit:answer.unit.trim()||typed.unit||""};
 }
-// Um erro conhecido a resolver a equação: esquecer a raiz ou trocar a divisão.
-const badlySolved=(value,right)=>[right*right,Math.sqrt(Math.abs(right)),1/right].some(other=>Number.isFinite(other)&&Math.abs(value-other)<=0.006*Math.abs(other));
+// Um erro conhecido a resolver a equação: esquecer a raiz, dividir por 2 em vez dela ou trocar a divisão.
+const badlySolved=(value,right)=>[right*right,right*right/2,Math.sqrt(Math.abs(right)),1/right].some(other=>Number.isFinite(other)&&Math.abs(value-other)<=0.006*Math.abs(other));
 
 // Compara o resultado apresentado com o que o processo dá. Devolve o estado da etapa.
 function judgeResult({step,spec,reading,result,targets,reference,scaledBefore}){
@@ -100,14 +103,16 @@ function judgeResult({step,spec,reading,result,targets,reference,scaledBefore}){
       const [min,max]=spec.range||[null,null];
       if((min!==null&&typed.value<min)||(max!==null&&typed.value>max))return {status:"physically-invalid",value:typed.value};
       if(reading.row){
-        if(badlySolved(typed.value,size(reading.row.expected)))add(2,"rearrangement",NOTES.algebra,"analytical-error");
+        if(reading.row.converted&&roundsTo(typed,size(reading.row.expected)*reading.row.scale))add(1,"unit_conversion",NOTES.badConversion(reading.row.scale),"conversion-error");
+        else if(badlySolved(typed.value,size(reading.row.expected)))add(2,"rearrangement",NOTES.algebra,"analytical-error");
         else add(1,"calculation_error",NOTES.calculation(reading.row.expected/asked.factor),"numeric-error");
       }else if(reading.wrong.some(value=>roundsTo(typed,size(value))||conversionBetween(typed.value,size(value))))add(2,"rearrangement",reading.swapped?NOTES.swapped(reading.swapped):NOTES.algebra,"analytical-error");
       else if(reading.open)add(1,"calculation_error",`O valor não está certo: há um erro de cálculo.`,"numeric-error");
       else return {status:"calculation-missing",value:typed.value};
     }else if(!spec.requested)return {status:"ok",value:typed.value,right:false,scaled:true,errors};
     else if(percent&&factor===0.01)add(2,"unit_ratio",NOTES.ratio,"presentation-error");
-    else if(asked.status==="ok")add(2,"unit_conversion",NOTES.conversion(factor),"conversion-error");
+    // Uma conversão feita, mas errada («576000/1000=576 kWh»), é um erro de tipo 1; a que falta é de tipo 2.
+    else if(asked.status==="ok")add(reading.row?.converted?1:2,"unit_conversion",(reading.row?.converted?NOTES.badConversion:NOTES.conversion)(factor),"conversion-error");
   }else if(!right){
     const [min,max]=spec.range||[null,null];
     if((min!==null&&typed.value<min)||(max!==null&&typed.value>max))return {status:"physically-invalid",value:typed.value};
@@ -140,7 +145,8 @@ function grade(item,steps){
   if(!steps.some(({answer})=>filled(answer)))return {...base,status:"unanswered",provisionalPoints:0,steps:steps.map(({step,answer})=>({id:step.id,status:"unanswered",points:0,maxPoints:step.points,expected:step.expected,answer,errorType:null})),requiresReview:false};
 
   const model=physicsChemistryStepwisePolicyFor(item),reference=model&&environmentOf(model),order=Object.fromEntries(steps.map(({step},index)=>[step.id,index+1]));
-  const own={},exact={},rows={};
+  const own={},exact={},rows={};let derived=null;
+  const derivation=()=>derived??=derive(model,steps.map(({step,answer})=>({id:step.id,work:processDenied(answer.work)?"":answer.work,result:answer.result})));
   for(const {step,answer} of steps){
     const spec=model?.steps?.[step.id],row=rows[step.id]={id:step.id,answer,errors:[],note:"",value:null};
     const zero=(status,note)=>Object.assign(row,{status,points:0,note}),review=(status,note)=>Object.assign(row,{status,points:null,note});
@@ -149,7 +155,11 @@ function grade(item,steps){
 
     const symbol=symbolOf(model,step.id),typedBox=readResult(answer.result),boxUnit=step.unit?compareUnit(answer.unit||typedBox?.unit,step.unit):{factor:1};
     const typed=typedBox&&{value:typedBox.value*boxUnit.factor,place:typedBox.place*boxUnit.factor};
-    const read=work=>readProcess(work,{model,stepId:step.id,own,exact,typed});
+    const read=work=>{
+      const options={model,stepId:step.id,own,exact,typed},reading=readProcess(work,options);
+      // Um número a que o aluno chegou por contas certas não é um dado mal copiado.
+      return reading.row?.slips.some(({kind})=>kind!=="rounded")?readProcess(work,{...options,reached:derivation().numbers}):reading;
+    };
     let reading=answer.work.trim()?read(answer.work):null,place=step.id;
     // A resolução é uma só: o processo desta etapa pode estar escrito noutra caixa. O que já serve para a
     // etapa dessa caixa não conta duas vezes: «V=n/c» não mostra como se chegou a n.
@@ -166,17 +176,28 @@ function grade(item,steps){
       const relation=elsewhere.map(other=>other.reading.relation).find(Boolean);
       if(relation)reading={...reading,relation};
     }
-    row.place=place;row.reading=reading;
     if(!reading){if(filled(answer))zero("process-missing",NOTES.processMissing);else zero("unanswered","")}
 
-    const result=step.type==="numeric"?presentedResult(answer,reading):null;
-    const targets=[environmentOf(model,own)[symbol],environmentOf(model,{...own,...exact})[symbol],...(reading?.row?[reading.row.expected]:[])];
-    const scaledBefore=needsOf(model,step.id).some(id=>rows[id]?.scaled);
-    const judge=source=>judgeResult({step,spec,reading:source,result,targets,reference:reference[symbol],scaledBefore});
+    let result=step.type==="numeric"?presentedResult(answer,reading):null;
+    const scaledBefore=needsOf(model,step.id).some(id=>rows[id]?.scaled),targets=[environmentOf(model,own)[symbol],environmentOf(model,{...own,...exact})[symbol]];
+    const judge=source=>judgeResult({step,spec,reading:source,result,targets:[...targets,...(reading?.row?[reading.row.expected]:[])],reference:reference[symbol],scaledBefore});
+    const isRight=()=>{const check=result&&judge({row:null,wrong:[],open:false});return !!check&&check.status==="ok"&&check.right&&!check.errors.some(error=>error.reason==="unit_conversion")};
+    let correctValue=isRight();
+    // Um caminho que não está no modelo, mas que dá esta grandeza com quaisquer dados, também é certo. Se nesta
+    // caixa já há uma conta para a grandeza, só ela se pode explicar a si própria.
+    const shownHere=reading&&(reading.row||reading.relation||reading.claimed);
+    const sure=shownHere&&!reading.slip&&!reading.miscalculated&&(reading.row?!reading.row.slips.length:reading.relation);
+    const proof=sure||step.type!=="numeric"?null:derivation().proofs[step.id];
+    if(proof&&(!shownHere||(proof.box===step.id&&correctValue&&!proof.slips.length))&&(!proof.literal||correctValue||!result)){
+      const confirmed={uses:{},implied:proof.implied,slips:[]};
+      place=proof.box;
+      reading={row:proof.literal?null:{...confirmed,expected:proof.expected},relation:proof.literal?confirmed:null,slip:proof.slips[0]||null,closing:reading?.closing||proof.shown,wrong:[]};
+      result||=presentedResult(answer,reading);correctValue=isRight();row.route=true;
+    }
+    row.place=place;row.reading=reading;
     if(result){row.value=judge({...(reading||{}),row:null,wrong:[],open:false}).value;own[step.id]=row.value}
-    const correctValue=result&&(()=>{const check=judge({row:null,wrong:[],open:false});return check.status==="ok"&&check.right&&!check.errors.some(error=>error.reason==="unit_conversion")})();
     const [min,max]=spec.range||[null,null],datum=result&&Object.values(model.given).some(value=>same(row.value,value));
-    row.trusted=!!correctValue||!!datum;
+    row.right=correctValue;row.trusted=correctValue||!!datum;
     row.meaningless=!!result&&!correctValue&&((min!==null&&row.value<min)||(max!==null&&row.value>max))&&conversionBetween(row.value,reference[symbol])===null;
     if(!reading)continue;
 
@@ -232,7 +253,7 @@ function grade(item,steps){
   });
   const errors=list.flatMap((_,index)=>{const row=rows[steps[index].step.id];return row.points?row.errors:[]});
   // As conversões em falta contam como um só erro, por mais que sejam; os outros contam um a um.
-  const type1Count=errors.filter(error=>error.type===1).length,conversions=errors.filter(error=>error.reason==="unit_conversion").length;
+  const type1Count=errors.filter(error=>error.type===1).length,conversions=errors.filter(error=>error.type===2&&error.reason==="unit_conversion").length;
   const type2Count=errors.filter(error=>error.type===2).length-Math.max(0,conversions-1);
   const requiresReview=list.some(row=>row.points===null),penalty=penaltyFor(type1Count,type2Count);
   const confirmedPoints=Math.max(0,list.reduce((sum,row)=>sum+(row.points||0),0)-penalty);
@@ -249,11 +270,15 @@ function grade(item,steps){
   // O que só se sabe com o problema todo: etapas feitas dentro de outras e contas deixadas a meio.
   function settle(){
     const done=Object.values(rows).filter(row=>row.points>0);
-    for(const {step} of steps){
-      const row=rows[step.id];
-      if(!["unanswered","process-missing"].includes(row.status)||(row.value!==null&&!row.trusted))continue;
-      const where=done.find(other=>(other.reading.row||other.reading.relation)?.implied.includes(step.id)||(other.reading.row&&model.steps[other.id].shows?.includes(step.id)));
-      if(where)Object.assign(row,{status:"correct",points:step.points,note:NOTES.implied(order[where.id])});
+    for(const {step,answer} of steps){
+      // O que lá está pode ser de outro caminho («f=ci/cf»), se não for um valor para esta grandeza.
+      const row=rows[step.id],other=["wrong-relation","alternative-method-review"].includes(row.status)&&!row.reading?.claimed;
+      if(!other&&!["unanswered","process-missing"].includes(row.status))continue;
+      if(other?answer.result.trim()&&!row.right:row.value!==null&&!row.trusted)continue;
+      const where=done.find(({id,reading})=>(reading.row||reading.relation)?.implied.includes(step.id)||(reading.row&&model.steps[id].shows?.includes(step.id)));
+      // Um método diferente pode não passar por aqui. «Ec=W» não é uma conta: só conta se lá estiver escrita.
+      const route=!where&&!(model.steps[step.id].formulas[0] in model.given)&&done.find(({id,right})=>right&&derivation().proofs[id]?.implied.includes(step.id));
+      if(where||route)Object.assign(row,{status:"correct",points:step.points,note:where&&!where.route?NOTES.implied(order[where.id]):NOTES.skipped(order[(where||route).id])});
     }
     for(const {step} of steps){
       const row=rows[step.id];

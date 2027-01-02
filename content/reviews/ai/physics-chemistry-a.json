@@ -15,7 +15,8 @@
   "2026-12-05 (segunda revisão por IA, PR #548): a primeira passagem aos FQA-FE2-* não detetou erros na política de correção. Corrigido: «quantidade de matéria», contagens sem unidade obrigatória, dados com 3 algarismos significativos, rendimento pedido em percentagem e limitado a 0–100 %, relações de energia sem ambiguidade (Ec,f=Epg,i=mgh), expressão de Kc validada membro a membro, Kc só com concentrações demonstradas, propagação a partir de várias etapas e conversão de kJ e mol m⁻³. A política de correção embutida passa a fazer parte da impressão digital.",
   "2026-12-05 (critério de aceitação da segunda revisão: 4 graves em FQ A, acima do limite de 3): revistas as políticas de correção dos 14 cálculos por etapas do banco (FQA-C-* e FQA-W3-C-*). Corrigido: «Ec=36» (só o resultado) sai das relações aceites em FQA-C-ENE-01; «proporcionalidade» e «regra de três» saem de FQA-W3-C-MAT-01; o rendimento de FQA-W3-C-EQ-01 fica limitado a 0–100 %; contagens sem unidade obrigatória; unidades aceites nas grandezas pedidas; relações comparadas membro a membro. A política de correção do banco, guardada em physicsChemistryStepwisePolicy.js, passa a entrar na impressão digital destes itens.",
   "2026-12-06: FQA-FE2-C-MEC-01 passa a usar g=9,80 m s⁻², o valor da tabela de constantes da Informação-Prova 715 de 2027 (EduQA), em vez de g=10 m s⁻². Contas refeitas: t=√(2h/g)=2,02 s, v=gt=√(2gh)=19,8 m s⁻¹ e Ec=½mv²=mgh=98,0 J. As relações aceites com valores numéricos e o fator de propagação de v passam a usar 9,80.",
-  "2026-12-31 (critérios da prova 715, 1.ª e 2.ª fases de 2026): revistos os 18 problemas por etapas. As listas de relações aceites dão lugar a um modelo por problema (app/data/physicsChemistryProblemModels.js): dados do enunciado, fórmulas de cada etapa, nomes das grandezas, resultados pedidos e limites com significado físico. Confirmado, problema a problema: os dados do modelo são os do enunciado, cada fórmula dá a resposta do item e as 315 relações que a app já aceitava continuam a valer. Cotação de 12 pontos em todos (antes 12, 14 ou 15), como no exame. Enunciados, valores e soluções não mudaram."
+  "2026-12-31 (critérios da prova 715, 1.ª e 2.ª fases de 2026): revistos os 18 problemas por etapas. As listas de relações aceites dão lugar a um modelo por problema (app/data/physicsChemistryProblemModels.js): dados do enunciado, fórmulas de cada etapa, nomes das grandezas, resultados pedidos e limites com significado físico. Confirmado, problema a problema: os dados do modelo são os do enunciado, cada fórmula dá a resposta do item e as 315 relações que a app já aceitava continuam a valer. Cotação de 12 pontos em todos (antes 12, 14 ou 15), como no exame. Enunciados, valores e soluções não mudaram.",
+  "2027-01-02: em FQA-W3-C-MAT-01, a energia libertada passa a ser um módulo: ΔH=−72 kJ mol⁻¹ na conta é aceite, e um resultado negativo conta como erro de sinal. Em FQA-C-ENE-01 entram mais nomes para o trabalho da resultante (WFr). Dados, fórmulas, respostas e cotações não mudaram."
  ],
  "items": {
   "FQA-AQ-01": {
@@ -93,7 +94,7 @@
    "fingerprint": "ai1-5ba2549c"
   },
   "FQA-C-ENE-01": {
-   "fingerprint": "ai1-5980b80a"
+   "fingerprint": "ai1-a5e902c3"
   },
   "FQA-C-EQ-01": {
    "fingerprint": "ai1-e9e2a855"
@@ -1756,7 +1757,7 @@
    "fingerprint": "ai1-bea5e448"
   },
   "FQA-W3-C-MAT-01": {
-   "fingerprint": "ai1-72602555"
+   "fingerprint": "ai1-13ea97dd"
   },
   "FQA-W3-C-MEC-01": {
    "fingerprint": "ai1-155ac7ce"
