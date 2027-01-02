@@ -29,7 +29,7 @@ export function differ(f,g,margin=1e-9){
 const primesIn=text=>text.replace(/[’‘´`′]/gu,"'");
 // «f′(x)» dá {name:"f", primes:"'", letter:"x"}; «uₙ» e «u_n» são funções de n; «u» só diz o nome.
 export function headOf(side){
-  const found=primesIn(String(side)).trim().match(/^(?:(?:\p{L}{3,}[^=()]*|[rst]):\s*)?(\p{L})('*)\s*(?:\(\s*(\p{Ll})\s*\)|_?\{?(n)\}?|(ₙ))?$/u);
+  const found=primesIn(String(side)).trim().match(/^(?:(?:\p{L}{3}[^=()]*|[rst]):\s*)?(\p{L})('*)\s*(?:\(\s*(\p{Ll})\s*\)|_?\{?(n)\}?|(ₙ))?$/u);
   return found?{name:found[1],primes:found[2],letter:found[3]||(found[4]||found[5]?"n":null)}:null;
 }
 const readable=(text,letter)=>unknownsIn(text).every(other=>other===letter)&&lettersIn(text).includes(letter)&&asFunction(text,letter)(1.3).length>0;
@@ -46,25 +46,33 @@ export const givenFunctions=remembered(text=>{
   const source=primesIn(text),found={};
   for(const match of source.matchAll(/(?<![\p{L}\d])(\p{L}'*)\s*\(\s*(\p{Ll})\s*\)\s*=\s*/gu)){
     const [,name,letter]=match,body=source.slice(match.index+match[0].length).split(/[;{]|[.,](?=\s|$)|\s(?:e|é|com|em|para|no|na|nos|nas|onde|definida|se|quando|desde|sendo|calcula|determina|indica)(?=\s)/iu)[0].trim();
+    // «… na forma f(x)=(x−p)²+q», «começa por f(x)=»: diz como se escreve, e não que função é.
+    if(!body||unknownsIn(body).some(other=>other!==letter))continue;
     found[name]=found[name]||!readable(body,letter)?null:{letter,f:asFunction(body,letter),text:body};
   }
   return Object.fromEntries(Object.entries(found).filter(([,value])=>value));
 },200);
 
+// Com ponto: «(0+0,8)» podia ser um par.
+const shownValue=value=>`(0${value<0?"-":"+"}${Math.abs(value).toFixed(13).replace(/\.?0+$/u,"")})`;
 // Tudo o que se sabe das funções, com o que o aluno escreveu até agora.
 export function functionFacts(statement){
-  const given=givenFunctions(statement),own={};
+  const given=givenFunctions(statement),own={},sequences=new Set();
   const known=name=>own[name]?.length?own[name]:given[name]?[given[name].f]:name.endsWith("'")?known(name.slice(0,-1)).map(derivativeOf):[];
   return {
     given:name=>given[name]||null,
     // A derivada da função com este nome, se a função estiver definida («f», no enunciado; «u», pelo aluno).
     source:name=>name.endsWith("'")?known(name.slice(0,-1)).map(derivativeOf):[],
-    note:(name,f)=>{(own[name]||=[]).push(f)},
+    note:(name,f,letter)=>{(own[name]||=[]).push(f);if(letter==="n")sequences.add(name)},
     // Troca «f(3)» e «F(1)» pelo valor, quando só há um.
     withValues:text=>primesIn(String(text)).replace(/(?<![\p{L}\d])(\p{L}'*)\s*\(\s*([-−]?\d+(?:[.,]\d+)?)\s*\)/gu,(call,name,number)=>{
       const x=Number(number.replace("−","-").replace(",",".")),values=known(name).flatMap(f=>f(x)).filter((value,index,all)=>all.findIndex(other=>Math.abs(other-value)<1e-7)===index);
       // «(0,5)» podia ser um ponto; «(0+0,5)» não.
-      return values.length===1&&Number.isFinite(values[0])?`(0${values[0]<0?"-":"+"}${Math.abs(values[0]).toFixed(13).replace(/\.?0+$/u,"").replace(".",",")})`:call;
+      return values.length===1&&Number.isFinite(values[0])?shownValue(values[0]):call;
+    // «u₁₀», depois de «uₙ=3+2(n−1)».
+    }).replace(/(?<![\p{L}\d])(\p{Ll})_?\{?([₀-₉]+|\d+)\}?(?![\p{L}\d(]|[.,]\d)/gu,(call,name,order)=>{
+      const values=sequences.has(name)&&own[name].length===1?own[name][0](Number(order.normalize("NFKC"))):[];
+      return values.length===1&&Number.isFinite(values[0])?shownValue(values[0]):call;
     })
   };
 }

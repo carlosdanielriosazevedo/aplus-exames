@@ -99,8 +99,9 @@ function relationIn(text){
   }};
 }
 // «x−1>0» e «x>1» têm as mesmas soluções? true quando não se encontra diferença, false quando há
-// um valor que só satisfaz uma delas, null quando não se consegue ler. Lê «∧» e «∨».
-function sameCondition(a,b){
+// um valor que só satisfaz uma delas, null quando não se consegue ler. Lê «∧» e «∨». `implies`: basta
+// que a primeira não deixe passar nada que a segunda não deixe («x−1>0, logo x>1»).
+export function sameCondition(a,b,{implies=false}={}){
   const read=text=>String(text).split(/∨|\sou\s/iu).map(option=>option.split(/∧|\se\s/iu).map(relationIn));
   const [first,second]=[read(a),read(b)],all=[...first,...second].flat();
   if(all.includes(null)||all.some(({variable})=>variable!==all[0].variable))return null;
@@ -111,7 +112,7 @@ function sameCondition(a,b){
       return checks.flat().includes(null)?null:checks.some(option=>option.every(Boolean));
     });
     if(x===null||y===null)continue;
-    if(x!==y)return false;
+    if(implies?x&&!y:x!==y)return false;
     compared++;
   }
   return compared>20?true:null;
@@ -183,6 +184,8 @@ function findings(options){
 function finalSlip(chain,equal,final,options){
   const last=chain.at(-1),previous=chain.at(-2),earlier=chain.slice(0,-1);
   if(previous===undefined||!final(last)||equal(last)!==false||equal(previous)!==true||earlier.some(member=>equal(member)===false))return null;
+  // «1000×1,4=1400», com 1,07⁵ arredondado a 1,4: essa conta está bem feita.
+  if(!final(previous)&&sameValue(previous,last,options)===true)return null;
   if(!final(previous))return {verdict:"slip",final:true,errors:[wrongCalculation(previous,last,options)]};
   const [a,b]=[previous,last].map(compact);
   const oneDigit=a.length===b.length&&[...a].filter((char,index)=>char!==b[index]).length===1;
@@ -230,7 +233,10 @@ function numericRows(statements,{asked,names,free,isName,others,reads}){
       const sameUnknown=choices.every(choice=>choice.length===2&&nameKey(choice[0])===nameKey(first));
       return {text,kind:sameUnknown?"options":"other",members:sameUnknown?choices.map(choice=>choice[1]):[]};
     }
-    if(hasWords(rest.join("=")))return {text,kind:"other",members:[]};
+    // «(x−2)²+(y+1)²=25» é a equação da circunferência, e não diz quanto vale o raio.
+    // «f(x)=0» é só o que se vai resolver.
+    const general=/^\s*\p{L}['′]*\s*\(\s*\p{Ll}\s*\)\s*$/u.test(first)&&!isName(first);
+    if(hasWords(rest.join("="))||general||["x","y"].every(letter=>unknownsIn(first).includes(letter)))return {text,kind:"other",members:[]};
     let kind=kindOf(first,{isName:value=>!free&&isName(value),names,others,free,reads,sameAs:asked.surely});
     const variable=kind==="own"&&!free?null:equationVariable(text);
     if(inTermsOf(text,names)||(variable&&(!free||solved.has(variable))))return {text,kind:"equation",variable,members:[]};
@@ -478,6 +484,31 @@ function numericTwin(spec,asked){
   const names=variable?[variable]:asked.names;
   return {type:"numeric",value:found[0],tolerance:0,expected:names.length?`${names[0]}=${root}`:root,prefixes:names.slice(1),names:new Set(names.map(nameKey))};
 }
+// «y=2(x−1)+1=2x−1+1=2x»: partiu da expressão certa, há uma só passagem errada, e o resto é coerente com ela.
+function functionMistake(rows,{target,compare}){
+  if(!unknownsIn(target).some(letter=>letter!=="i"&&letter!=="e"))return null;
+  const members=rows.findLast(({sides})=>sides.length>2)?.sides.slice(1)||[],checks=members.map(member=>compare(member)),broken=checks.indexOf(false);
+  if(broken<1||checks.slice(0,broken).some(check=>check!==true)||members.slice(broken+1).some(member=>compare(member,members[broken])!==true))return null;
+  const [previous,wrong]=[members[broken-1],members[broken]];
+  // «2(x−1)=2x−1»: falta multiplicar o segundo termo, e isso é não saber a regra.
+  const undistributed=compact(previous).replace(/(\d+)\*?\((\d*\p{L})([-+]\d+)\)/gu,"$1*$2$3"),concept=undistributed!==compact(previous)&&compare(undistributed,wrong)===true;
+  return {verdict:concept?"concept":"slip",final:broken===members.length-1,carried:broken<members.length-1,unread:0,errors:[{member:previous,note:`«${previous}» não é igual a «${wrong}»`}]};
+}
+// «z=(4±6i)/2=2±2i»: as duas contas estão certas, e o último valor falha.
+function plusMinusSlip(statements,{roots},options){
+  const text=statements.findLast(row=>/±/u.test(row)),members=text?sidesOf(text).slice(1):[];
+  if(roots?.roots.length!==2||members.length<2)return null;
+  const right=member=>{const same=["+","-"].map(sign=>roots.roots.map(root=>sameValue(member.replace(/±/gu,sign),root,options)));return same.every(row=>row.includes(true))?true:same.some(row=>row.every(check=>check===false))?false:null},[previous,last]=members.slice(-2);
+  return right(previous)===true&&right(last)===false?{verdict:"slip",final:true,unread:0,errors:[{member:previous,note:`«${previous}» não é igual a «${last}»`}]}:null;
+}
+// «8=2⁵», quando se pede 8 como potência de 2: a base é essa, e a conta falhou. Em «8=2⁴», a potência
+// foi feita como 2×4, e isso é não saber a regra.
+function wrongPower(statements,expected){
+  const parts=text=>compact(text).match(/^(\d+)=(?:[^=]+=)*(\d+)\^\(?(\d+)\)?$/u)?.slice(1).map(Number),wanted=parts(expected),found=statements.map(parts).findLast(Boolean);
+  if(!wanted||!found||found[0]!==wanted[0]||found[1]!==wanted[1]||found[2]===wanted[2])return null;
+  const text=`${found[1]}^${found[2]}`;
+  return {verdict:found[1]*found[2]===found[0]?"concept":"slip",final:true,unread:0,errors:[wrongCalculation(text,String(found[0]),{})]};
+}
 function expressionOutcome(spec,statements,{accepts,others:quantities,linked,start=null,repeats}){
   const asked=expressionAsked(spec,accepts),{target,names,free,options,exactly,reads,compare}=asked;
   const rows=expressionRows(statements,asked,{accepts,others:quantities}),found=rows.findIndex(row=>row.hit);
@@ -486,8 +517,12 @@ function expressionOutcome(spec,statements,{accepts,others:quantities,linked,sta
     const last=rows.at(-1);
     const numeric=numericTwin(spec,asked),mistake=numeric&&numericOutcome(numeric,statements,{accepts:()=>false,isName:name=>numeric.names.has(nameKey(name)),others:[],start,repeats});
     if(["incomplete","slip","concept"].includes(mistake?.verdict))return mistake;
+    const slip=functionMistake(rows,asked)||plusMinusSlip(statements,asked,options)||wrongPower(statements,splitStatements(spec.expected,accepts).at(-1)||"");
+    if(slip)return slip;
     if(!last.first||last.kind==="other"||(!names.length&&!free)||unknownsIn(target).some(letter=>letter!=="i"&&letter!=="e")||!isFinal(target))return null;
-    return finalSlip(reads(last.first)?last.sides:last.sides.slice(1),member=>compare(member,target,exactly),isFinal,options);
+    // «(e+3)−3=e+1»: também já não há nada para calcular.
+    const finished=member=>isFinal(member)||/^-?(?:\d+\*?)?e(?:\^\(?-?\d+\)?)?[-+]\d+$|^-?\d+[-+](?:\d+\*?)?e(?:\^\(?-?\d+\)?)?$/u.test(compact(member));
+    return finalSlip(reads(last.first)?last.sides:last.sides.slice(1),member=>compare(member,target,exactly),finished,options);
   }
   const main=rows[found],state=findings(options);
   const others=check=>rows.forEach((row,index)=>{if(index!==found&&!accepts(row.text))check(row,index<found)});

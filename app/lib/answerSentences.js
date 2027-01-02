@@ -18,8 +18,12 @@ const has=(values,wanted)=>values.some(value=>near(value,wanted));
 const DENIES=/\b(?:nao|nunca|jamais|nem)\b/,DOUBTS=/\bnao\s+(?:sei|consigo|percebo|tenho a certeza)\b|\btalvez\b/;
 const shown=value=>String(value).replace("-","−").replace(".",",");
 const FULL={share:1},half=missing=>({share:.5,missing});
-// «f(2)=2²−4×2=−4» passa a «f(2)= −4»: as contas certas pelo meio não são outros números.
-const settled=text=>text.replace(/(?<![\p{L}\d(])([-+]?[\d(][\d\s.,²³^*+/()-]*[\d²³)])\s*=\s*(-?\d+(?:[.,]\d+)?)(?![\d.,]*\d)/gu,(match,left,right)=>{
+// «f(2)=2²−4×2=4−8=−4» passa a «f(2)= −4»: as contas certas pelo meio não são outros números.
+const chained=text=>text.replace(/(?<![\p{L}\d(])[-+]?[\d(][\d\s.,²³^*+/()-]*(?:=\s*[-+]?[\d(][\d\s.,²³^*+/()-]*){2,}/gu,match=>{
+  const [tail]=match.match(/[\s.,;-]*$/u),parts=match.slice(0,match.length-tail.length).split("=").map(part=>part.trim()),values=parts.map(part=>evaluate(part));
+  return !values.includes(null)&&values.every(value=>near(value,values[0]))&&/^-?\d+(?:[.,]\d+)?$/u.test(parts.at(-1))?` ${parts.at(-1)}${tail}`:match;
+});
+const settled=text=>chained(text).replace(/(?<![\p{L}\d(])([-+]?[\d(][\d\s.,²³^*+/()-]*[\d²³)])\s*=\s*(-?\d+(?:[.,]\d+)?)(?![\d.,]*\d)/gu,(match,left,right)=>{
   const value=/[*+/^²³]|\d\s*-/.test(left)?evaluate(left):null;
   return value!==null&&near(value,number(right))?` ${right}`:match;
 });
@@ -58,7 +62,7 @@ const SWAPPED=/(?<![a-z])([a-z]+)\s*(?:e|,|-|\+)\s*(?:[oa]\s+)?([a-z]+)(?![a-z])
 function orderless(source){
   if(SWAPPED.test(source)&&!DENIES.test(source))return FULL;
   const text=source.replace(/\bn\b(?!\s*[(=])/g,"nao"),matters="(?:interess\\w*|import\\w*|cont(?:a|am)|tida em conta|levada em conta|considerada|relevante|influencia|tem importancia|faz diferenca)";
-  return new RegExp(`\\bordem\\b[^.;]*\\bnao\\s+(?:e\\s+|tem\\s+|faz\\s+)?${matters}|\\bnao\\s+(?:e\\s+|tem\\s+|faz\\s+)?(?:${matters}|ha|existe|se considera)\\s+(?:a\\s+|nenhuma\\s+)?ordem|\\bordem\\b(?:(?!\\bnao\\b)[^.;])*\\b(?:irrelevante|indiferente)|\\b(?:sem|independentemente d[ae])\\s+(?:a\\s+|qualquer\\s+)?ordem|\\ba e b\\b[^.;]*\\bmesm[oa]\\b[^.;]*\\bb e a\\b|\\bab\\s*(?:=|e igual a)\\s*ba\\b|\\{?\\ba\\s*,\\s*b\\}?[^.;]*\\b(?:igual|mesm[oa])\\b[^.;]*\\bb\\s*,\\s*a\\b|\\bnao\\s+${matters}\\s+(?:quem|qual)\\b[^.;]*\\bprimeiro\\b`).test(text)?FULL:null;
+  return new RegExp(`\\bordem\\b[^.;]*\\bnao\\s+(?:e\\s+|tem\\s+|faz\\s+)?${matters}|\\bnao\\s+(?:e\\s+|tem\\s+|faz\\s+)?(?:${matters}|ha|existe|se considera)\\s+(?:a\\s+|nenhuma\\s+)?ordem|\\bordem\\b(?:(?!\\bnao\\b)[^.;])*\\b(?:irrelevante|indiferente|tanto faz)|\\b(?:tanto faz|e indiferente|e irrelevante)\\b[^.;]*\\bordem\\b|\\b(?:sem|independentemente d[ae])\\s+(?:(?:interessar|importar|contar(?:\\s+com)?|ter\\s+em\\s+conta|olhar|ligar)\\s+)?(?:a\\s+|[àa]\\s+|qualquer\\s+)?ordem|\\ba e b\\b[^.;]*\\bmesm[oa]\\b[^.;]*\\bb e a\\b|\\bab\\s*(?:=|e igual a)\\s*ba\\b|\\{?\\ba\\s*,\\s*b\\}?[^.;]*\\b(?:igual|mesm[oa])\\b[^.;]*\\bb\\s*,\\s*a\\b|\\bnao\\s+${matters}\\s+(?:quem|qual)\\b[^.;]*\\bprimeiro\\b`).test(text)?FULL:null;
 }
 // «lim(x+3)=3+3=6», «x+3 é contínua, logo o limite é 6»: o valor e a razão.
 function limitValue(text,numbers){
@@ -78,7 +82,8 @@ function perpendicular(text,numbers,{expected}){
   if(!/\b(?:perpendicular|ortogona)/.test(text))return null;
   if(!wanted&&/(?:!=|diferente de)\s*-?(?:[1-9]|0[.,]\d)/.test(text))return {share:0,wrong:"Dois vetores são perpendiculares quando o produto escalar é zero: o que interessa é ser diferente de 0."};
   // «Só seriam perpendiculares se desse 0, logo não são.»
-  const denied=/\bnao\b[^.;,]*\b(?:perpendicular|ortogona)/.test(text)||/\b(?:perpendicular|ortogona).*\b(?:logo|portanto|por isso|entao|assim)\b[^.;]*\bnao\s+(?:o\s+)?(?:sao|e)\b/.test(text),says=new RegExp(zero).test(text),other=/(?:produto escalar|produto interno|u\s*[.*]\s*v)[^.;,]*(?:!=|diferente de|nao (?:e|da|vale)[^.;,]*)\s*(?:0|zero|nulo)/.test(text);
+  // «Só seriam perpendiculares se o produto escalar fosse nulo; como é 2, não são.»
+  const denied=/\bnao\b[^.;,]*\b(?:perpendicular|ortogona)/.test(text)||/\b(?:so|apenas)\s+(?:seriam|sao|eram)\s+(?:perpendicular|ortogona)\w*\s+(?:se|quando)\b.*\bnao\s+(?:o\s+)?sao\b/.test(text)||/\b(?:perpendicular|ortogona).*\b(?:logo|portanto|por isso|entao|assim)\b[^.;]*\bnao\s+(?:o\s+)?(?:sao|e)\b/.test(text),says=new RegExp(zero).test(text),other=/(?:produto escalar|produto interno|u\s*[.*]\s*v)[^.;,]*(?:!=|diferente de|nao (?:e|da|vale)[^.;,]*)\s*(?:0|zero|nulo)/.test(text);
   return denied===!wanted&&!(says&&!other&&!wanted)&&!(other&&wanted)?FULL:null;
 }
 // «Casos favoráveis a dividir pelos possíveis», «3 das 5 bolas são vermelhas, logo P=3/5».
@@ -100,15 +105,19 @@ function between(text,numbers){
   const [a,b]=[numbers[0],numbers.at(-1)].map(value=>shown(value).replace(",","[.,]")),root="(?:√\\s*\\(?2\\)?|sqrt\\(?2\\)?|raiz(?: quadrada)? de (?:2|dois))(?![\\d.,]*\\d)";
   if(DENIES.test(text)||!new RegExp(root).test(text))return null;
   const strict="\\s*(?:<|≤)\\s*",back="\\s*(?:>|≥)\\s*";
+  // «√2 está no intervalo»: só há um intervalo, o do enunciado.
+  if(new RegExp(`${root}\\s+(?:esta|fica|pertence|cai)\\s+(?:mesmo\\s+)?(?:n|a|dentro d)[eo]?(?:sse|ste)?\\s*(?:dado\\s+)?intervalo(?:\\s+(?:dado|pedido|indicado))?$`).test(text))return FULL;
   return new RegExp(`${a}${strict}${root}${strict}${b}|${b}${back}${root}${back}${a}|${root}[^.;]*\\bentre\\s+(?:os (?:numeros|valores)\\s+)?${a}\\s+e\\s+${b}|${root}[^.;]*(?:∈|\\bpertence|\\bao intervalo|\\bno intervalo)[^\\d]*[\\[\\]]\\s*${a}\\s*[;,]\\s*${b}\\s*[\\[\\]]|\\bentre\\s+${a}\\s+e\\s+${b}[^.;]*${root}|${root}\\s+e\\s+maior\\s+(?:do\\s+)?que\\s+${a}\\s+e\\s+(?:e\\s+)?menor\\s+(?:do\\s+)?que\\s+${b}`).test(text)?FULL:null;
 }
 // «Com 95% de confiança, a média populacional está entre 47 e 53.» Não é uma probabilidade, nem
 // fala da média da amostra.
 function confidence(source,[level,low,high]){
   const text=source.replace(/([[\](])\s*(\d+)\s*,\s*(\d+)\s*([[\])])/g,"$1$2;$3$4"),numbers=numbersOf(text);
-  if(!DENIES.test(text)&&new RegExp(`\\b${level}\\s*%\\s*dos intervalos\\b[^.;]*\\b(?:conter|contem|contera|conterao|conteriam|incluem|incluir)\\b[^.;]*\\bmedia\\b`).test(text))return FULL;
+  if(!DENIES.test(text)&&new RegExp(`\\b${level}\\s*%\\s*dos intervalos\\b[^.;]*\\b(?:conter|contem|contera|conterao|conteriam|contenham|continham|apanham|apanhavam|incluem|incluir|incluiriam|incluiam)\\b[^.;]*\\bmedia\\b`).test(text))return FULL;
   if(!DENIES.test(text)&&new RegExp(`\\b${level}\\s*%\\s*das amostras[^.;]*\\bintervalos?\\b[^.;]*\\b(?:contem|inclui|conteria|contera)[^.;]*\\bmedia\\b`).test(text))return FULL;
   if(DENIES.test(text)||/\bamostra|\bprobabilidade|\bprovave/.test(text)||!new RegExp(`\\b${level}\\s*%`).test(text))return null;
+  // «Há 95% de confiança de que este intervalo contém a média»: o intervalo é o que acabou de escrever.
+  if(/\bconfian(?:ca|tes?)\b/.test(text)&&/\b(?:este|esse|neste|nesse|deste|a este|a esse)\s+intervalo\b/.test(text)&&/\bmedia\b/.test(text)&&/\b(?:cont(?:em|enha|ém)|inclu[ai]|pertenc[ea]|esta|esteja|tenha|apanh[ae])\b/.test(text)&&numbers.every(value=>[level,low,high].some(known=>near(known,value))))return FULL;
   return /\bconfian(?:ca|tes?)\b/.test(text)&&/\bmedia\b|µ|μ|\bvalor medio\b/.test(text)&&has(numbers,low)&&has(numbers,high)&&numbers.every(value=>[level,low,high].some(known=>near(known,value)))?FULL:null;
 }
 // «O produto de matrizes não é comutativo», «AB≠BA».
@@ -121,7 +130,15 @@ function notCommutative(source){
 function slope(text){
   // «o que sobe a dividir pelo que avança»
   const source=text.replace(/[δ∆]\s*(?=[xy])/gu,"variacao de ").replace(/\b(?:o que|quanto|aquilo que)\s+(?:a reta\s+|se\s+)?(?:sobe|desce)\b/g,"variacao de y").replace(/\b(?:o|a)?\s*(?:que|quanto)\s+(?:a reta\s+|se\s+)?(?:avanca|anda)\b/g," variacao de x"),[y,x]=[["(?:ordenad|vertica)","y"],["(?:abciss|horizonta)","x"]].map(([word,letter])=>`(?:\\b${word}\\w*|\\b(?:de|do|dos|em|varia|aumenta|sobe)\\s+(?:o\\s+)?${letter}+\\b|\\b${letter}[\\w₀-₉]?\\s*-\\s*${letter})`);
-  const [rise,run]=[source.search(new RegExp(y)),source.search(new RegExp(x))];
+  // «Sobe 2 enquanto avança 4», «por cada unidade em x, sobe 1/2 em y»: a ordem das palavras não interessa.
+  if(!DENIES.test(source)&&(/\bpor cada\b[^.;]*\bx\b[^.;]*\b(?:sobe|aumenta|cresce|varia)\b/.test(text)||/\b(?:sobe|aumenta|desce)\b[^.;]*\b(?:enquanto|quando|por cada|cada vez que|ao)\b[^.;]*\b(?:avanc|anda)/.test(text)))return FULL;
+  // «Dividi x por y»: o que se divide, e por quê.
+  const [up,across]=["(?:y|ordenad\\w*|vertica\\w*)","(?:x|abciss\\w*|horizonta\\w*)"],split=(top,bottom)=>new RegExp(`\\bdivi[ds]\\w*\\s+(?:[oa]s?\\s+)?(?:(?:variacao|diferenca)\\s+(?:de|d[oa]s?|em)\\s+)?${top}\\s+(?:por|pel[oa]s?)\\s+(?:[oa]s?\\s+)?(?:(?:variacao|diferenca)\\s+(?:de|d[oa]s?|em)\\s+)?${bottom}`);
+  if(split(across,up).test(source))return {share:0,wrong:"É ao contrário: o declive é a variação das ordenadas a dividir pela variação das abcissas."};
+  if(!DENIES.test(source)&&split(up,across).test(source))return FULL;
+  // «Δy=2, Δx=4, e dividi a variação das ordenadas pela das abcissas»: conta a frase que fala da divisão.
+  const clause=source.split(/[.;,\n⇒⇔→]|<?=+>|->/u).find(part=>/\bdivi[ds]|\bquociente\b|\bsobre\b/.test(part)&&new RegExp(y).test(part)&&new RegExp(x).test(part))||source;
+  const [rise,run]=[clause.search(new RegExp(y)),clause.search(new RegExp(x))];
   if(rise<0||run<0||DENIES.test(source))return null;
   // Sem dizer que se divide uma pela outra, não chega: «m=2/4» é a conta, não a razão dela.
   if(!/variacao de y[^=\d]*\/[^=\d]*variacao de x|y[\w₀-₉]*\s*-\s*y[\w₀-₉]*\s*\)?\s*\/|(?:ordenad|vertica)[^=\d]*\/|\bsobre\b|\bdivi[ds]|\bquociente\b|\brazao\b|\bpor cada\b|\by\s*:\s*variacao de x\b/.test(source))return {share:0};
@@ -154,6 +171,8 @@ function checkedSolution(text,numbers){
 }
 // «A e B contam como um só livro.»
 function oneBlock(text){
+  // «Colo o A ao B», «junto A e B»: o aluno faz dos dois um só.
+  if(!DENIES.test(text)&&/^(?:(?:entao|logo|primeiro|se)\s+)?(?:col(?:o|ar|ando|amos)|at(?:o|ar|ando|amos)|prend(?:o|er|endo)|un(?:o|ir|indo)|junt(?:o|ar|ando|amos))\s+(?:os\s+livros\s+|o\s+livro\s+)?(?:o\s+)?a\s+(?:e|ao|com)\s+(?:o\s+)?b\b/.test(text))return FULL;
   const both=/\ba\s*(?:e|,|\+)\s*(?:o\s+|livro\s+)?b\b|\bab\b|\b(?:os|esses|estes|aqueles)\s+(?:dois|2)\b|\bjunt/;
   return !DENIES.test(text)&&both.test(text)&&(/\bagrup/.test(text)||/\b(?:um|unico|1|num|mesmo)\b[^.;]*\b(?:bloco|grupo|elemento|objeto|livro|conjunto|unidade|par|so)\b|\b(?:bloco|grupo)\b[^.;]*\b(?:a\s*e\s*b|ab)\b|\bab\b[^.;]*\b(?:bloco|grupo)\b|\b(?:como|contam?|valem?)\b[^.;]*\b(?:um so|unico|uma so|um)\b/.test(text))?FULL:null;
 }
@@ -200,5 +219,6 @@ export const hasSentenceRule=key=>key in RULES;
 export function sentenceOutcome(key,spec,value){
   const [rule,options]=RULES[key]||[],text=plain(value).replace(/[.!;,]+$/,"");
   if(!rule||!text||text.length>400||DOUBTS.test(text))return null;
-  return rule(text,numbersOf(plain(spec.expected)),{expected:spec.expected,...options});
+  // `counts`: as contagens do próprio aluno, quando se segue um engano dele (stepChains.js).
+  return rule(text,numbersOf(plain(spec.expected)),{expected:spec.expected,...options,...spec.counts});
 }

@@ -24,10 +24,12 @@ const hypotenuse=template("√({dx}^2+{dy}^2)","√({dx^2}+{dy^2})");
 const squares=template("{dx}^2+{dy}^2");
 // «F(2)=10» e «F(0)=0», cada um por si: é a fórmula de Barrow.
 const bothEnds=(end,value)=>new RegExp(`F\\s*\\(\\s*${end}\\s*\\)\\s*=\\s*(?:[^\\n;]*=\\s*)?${value}(?![\\d.,]*\\d)[^]*F\\s*\\(\\s*0\\s*\\)\\s*=\\s*(?:[^\\n;]*=\\s*)?0(?![\\d.,]*\\d)`,"u");
+// «3, 5, 7, …, 21», ou «u₂=5, u₃=7, …, u₁₀=21»: os termos todos, um a um.
+const TEN_TERMS={test:text=>/5\D{1,4}7\D{1,4}9\D{1,4}11\D{1,4}13\D{1,4}15\D{1,4}17\D{1,4}19\D{1,4}21(?!\d)/u.test(text.replace(/u\s*[_(]*(?:\d+|[₀-₉]+)\)?\s*=\s*/gu,""))};
 // A derivada pela definição: «lim (s(2+h)−s(2))/h».
-const BY_DEFINITION=/lim[^]*(?:\/\s*h(?!\p{L})|\(\s*2\s*\+\s*h\s*\)|\/\s*\(?\s*[xt]\s*[-−]\s*2)/u;
+const BY_DEFINITION=/lim[^]*(?:\/\s*h(?!\p{L})|\(\s*2\s*\+\s*h\s*\)|\/\s*\(?\s*[xt]\s*[-−]\s*2)|\/\s*h(?!\p{L})[^]*(?<!\p{L})h\s*(?:→|->|(?:a\s+)?tend|(?:se\s+)?aproxima)|\/\s*\(?\s*([xt])\s*[-−]\s*2\s*\)?[^]*(?<!\p{L})\1\s*(?:→|->|(?:a\s+)?tend|(?:se\s+)?aproxima)/u;
 // «3x=12», «x=12/3» e «3×4−12=0» vêm todas de 3x−12=0.
-const ZERO_OF_F=/3\s*x\s*=\s*12|12\s*[/:÷]\s*3|3\s*[×*·.]\s*4\s*(?:=\s*12|[-−]\s*12\s*=\s*0)|f\s*\(\s*4\s*\)\s*=\s*(?:[^=]*=\s*)?0/u;
+const ZERO_OF_F=/(?:3\s*[×*·]?\s*\(\s*x\s*[-−]\s*4\s*\)|^\s*x\s*[-−]\s*4)\s*=\s*0|3\s*x\s*=\s*12|12\s*[/:÷]\s*3|3\s*[×*·.]\s*4\s*(?:=\s*12|[-−]\s*12\s*=\s*0)|f\s*\(\s*4\s*\)\s*=\s*(?:[^=\n]*=\s*)*0(?![\d.,]*\d)/u;
 
 export const MATH_STEP_VIEWS={
   // ---------- Banco: missões, treino e mini-exames ----------
@@ -36,14 +38,14 @@ export const MATH_STEP_VIEWS={
   "CRV2-11CD-STEPS-1":{value:{reads:[calculation("substitution")],reveals:["substitution"],after:["derivative"],instead:{when:BY_DEFINITION,steps:["derivative","substitution"],anywhere:true}},substitution:{reveals:["derivative"]}},
   // Escrever as dez comissões também é um processo válido.
   "CRV2-11CONT-STEPS-1":{value:{reads:[calculation("expression")],instead:{when:/(?<!\p{L})(?:\p{Lu}\s*[-e+]?\s*\p{Lu}\s*[,;]?\s*(?:e\s+)?){10}(?!\p{L})/u,steps:["model","expression"],anywhere:true}}},
-  "CRV2-12FCONT-STEPS-1":{conclusion:{reads:[limitMembers("factorization","simplification")]},simplification:{reveals:["factorization"],revealsWhen:/x\s*(?:²|\^2)\s*[-−]\s*9\s*\)?\s*\/\s*\(?\s*x\s*[-−]\s*3/u}},
-  "CRV2-12INT-STEPS-1":{barrow:{reads:[brackets("primitive")]},value:{reads:[calculation("barrow"),brackets("primitive",{limits:"01",barrow:"[x²/2]₀¹"})]}},
+  "CRV2-12FCONT-STEPS-1":{conclusion:{reads:[limitMembers("factorization","simplification")]},simplification:{reads:[limitMembers("factorization","simplification")],reveals:["factorization"],revealsWhen:/x\s*(?:²|\^2)\s*[-−]\s*9\s*\)?\s*\/\s*\(?\s*x\s*[-−]\s*3/u}},
+  "CRV2-12INT-STEPS-1":{barrow:{reads:[brackets("primitive")]},value:{reveals:["barrow"],after:["primitive"],revealsWhen:bothEnds(1,"(?:1\\s*\\/\\s*2|0[.,]5)"),reads:[calculation("barrow"),brackets("primitive",{limits:"01",barrow:"[x²/2]₀¹"})]}},
   "CRV2-10FIN-STEPS-1":{capital:{reads:[template("1000+{interest}","{interest}+1000")]},conclusion:{states:["capital"],gathers:{from:["capital"],when:/\d\s*(?:€|eur)/iu,lacks:"escrever a unidade (€) no montante"}}},
   "CRV2-10EST-STEPS-1":{mean:{reads:[quotient("sum","count")]}},
   "CRV2-11TRIG-STEPS-1":{set:{reads:[generalSolutions("reference","second")],states:["reference","second"],gathers:{from:["reference","second"]}}},
   "CRV2-11PE-STEPS-1":{value:{reads:[calculation("expression")]}},
   // Escrever os dez termos também é um processo válido.
-  "CRV2-11SUC-STEPS-1":{value:{reads:[calculation("substitution")],reveals:["substitution"],after:["formula"],instead:{when:/3\D{1,3}5\D{1,3}7\D{1,3}9\D{1,3}11\D{1,3}13\D{1,3}15\D{1,3}17\D{1,3}19\D{1,3}21(?!\d)/u,steps:["formula","substitution"],anywhere:true}},substitution:{reveals:["formula"]}},
+  "CRV2-11SUC-STEPS-1":{value:{reads:[calculation("substitution")],reveals:["substitution"],after:["formula"],instead:{when:TEN_TERMS,steps:["formula","substitution"],anywhere:true}},substitution:{reveals:["formula"]}},
   "CRV2-12CPLX-STEPS-1":{result:{reads:[complexParts("real","imaginary")],states:["real","imaginary"],gathers:{from:["real","imaginary"],lacks:"escrever o número complexo na forma a+bi"}}},
   // 3 em 5 bolas: a própria fração diz quantos são os casos.
   "CRV2-12PROB-STEPS-1":{probability:{reads:[quotient("favourable","possible",{final:true})]}},
@@ -52,9 +54,9 @@ export const MATH_STEP_VIEWS={
   "CRV2-10GA-VET-STEPS-1":{vector:{reads:[pairOf("dx","dy")],states:["dx","dy"],gathers:{from:["dx","dy"],lacks:"escrever o vetor, com as duas coordenadas"}},length:{reads:[hypotenuse,squares]}},
   // Também se estuda pela forma de vértice: «f(x)=(x−2)²−4».
   "CRV2-11CD-MON-STEPS-1":{variation:{states:["critical"]},extreme:{states:["critical"],instead:{when:/\(\s*x\s*[-−]\s*2\s*\)\s*(?:²|\^2)\s*[-−]\s*4(?!\d)|(?:v[ée]rtice|V)[^\n\d]*\(\s*2\s*[,;]\s*[-−]\s*4\s*\)/iu,steps:["derivative","critical"],anywhere:true}}},
-  "CRV2-12FCD-CHAIN-STEPS-1":{result:{reads:[chainRule("inner","outer","innerDerivative")]}},
+  "CRV2-12FCD-CHAIN-STEPS-1":{result:{reads:[chainRule("inner","outer","innerDerivative")],reveals:["outer"],revealsWhen:/3\s*[×*·.]?\s*u\s*(?:²|\^2)/u}},
   "CRV2-12RAE-STEPS-1":{
-    comparison:{states:["lower","upper"],gathers:{from:["lower","upper"],when:/<\s*2(?![\d,.])[^]*>\s*2(?![\d,.])|>\s*2(?![\d,.])[^]*<\s*2(?![\d,.])|(?<![\d,.√])2\s+est[áa]\s+entre/u}},
+    comparison:{states:["lower","upper"],gathers:{from:["lower","upper"],when:/<\s*2(?![\d,.])[^]*>\s*2(?![\d,.])|>\s*2(?![\d,.])[^]*<\s*2(?![\d,.])|(?<![\d,.√])2\s+(?:est[áa]|fica)\s+(?:entre|no\s+meio)/u}},
     conclusion:{reveals:["comparison"],after:["lower","upper"],revealsWhen:/^(?![^]*<\s*\d(?:[.,]\d+)?\s*<\s*\d)[^]*(?:√\s*\(?2\)?\s*\)?\s*(?:²|\^2)\s*=\s*2(?![\d.,]*\d)|crescente)/iu,gathers:{from:["comparison"],lacks:"concluir que 1,41<√2<1,42"}}
   },
   "CRV2-12INT-AREA-STEPS-1":{barrow:{reads:[brackets("primitive",{limits:"02",integral:"∫₀² x dx"})]},area:{reveals:["barrow"],after:["primitive"],revealsWhen:bothEnds(2,2),reads:[calculation("barrow"),brackets("primitive",{limits:"02",integral:"∫₀² x dx"})]}},
@@ -65,12 +67,13 @@ export const MATH_STEP_VIEWS={
   "CRV2-10FUN-AFIM-STEPS-1":{value:{reads:[calculation("substitution")],reveals:["substitution"],after:["model"]}},
   "CRV2-10GA-DIST-STEPS-1":{formula:{reads:[hypotenuse,squares]},distance:{reads:[calculation("formula"),hypotenuse,squares],reveals:["formula"],revealsWhen:/(?:4\s*(?:²|\^2)\s*\+\s*3\s*(?:²|\^2)|16\s*\+\s*9)\s*(?:=|$)/mu}},
   "CRV2-11CD-TV-STEPS-1":{velocity:{reads:[calculation("substitution")],reveals:["substitution"],after:["derivative"],instead:{when:BY_DEFINITION,steps:["derivative","substitution"],anywhere:true}},substitution:{reveals:["derivative"]}},
-  "CRV2-12EXPL-MOD-STEPS-1":{rounded:{reads:[lastNumber("raw"),calculation("substitution")],reveals:["raw"],after:["substitution"]},raw:{reads:[calculation("substitution")]}},
+  "CRV2-12EXPL-MOD-STEPS-1":{rounded:{reads:[lastNumber("raw"),calculation("substitution")],reveals:["raw"],after:["substitution"],also:[{steps:["substitution"],when:/1[.,]07\s*(?:⁵|\^\(?5\)?)\s*[=≈]\s*1[.,]40\d*[^]*(?:1000\s*[×x*·.]|[×x*·.]\s*1000)/u}]},raw:{reads:[calculation("substitution")]}},
   "CRV2-10FUN-MOD-STEPS-1":{branches:{reveals:["equation"]},zeros:{reveals:["branches"],after:["equation"]}},
-  "CRV2-11CD-TAN-STEPS-1":{slope:{reveals:["derivative"],revealsWhen:/2\s*[×x*·.]\s*\(?1\)?(?![\d.,]*\d)/u},line:{states:["slope"],instead:{when:/f\s*['′]\s*\(\s*1\s*\)\s*[×*·]?\s*\(\s*x\s*[-−]\s*1\s*\)[^=\n]*=\s*2\s*[×*·]?\s*\(/u,steps:["slope"],anywhere:true},reveals:["point"],revealsWhen:/y\s*[-−]\s*1\s*=[^\n]*\(\s*x\s*[-−]\s*1\s*\)|=\s*2\s*[×*·]?\s*\(\s*x\s*[-−]\s*1\s*\)\s*\+\s*1/u}},
-  "CRV2-12FCONT-ASS-STEPS-1":{vertical:{reveals:["excluded"],revealsWhen:/denominador|x\s*[-−]\s*3\s*=\s*0|≠\s*3|\{\s*3\s*\}|x\s*(?:→|->)\s*3/iu}},
+  "CRV2-11CD-TAN-STEPS-1":{slope:{reveals:["derivative"],revealsWhen:/2\s*[×x*·.]\s*\(?1\)?(?![\d.,]*\d)/u},line:{states:["slope"],instead:{when:/f\s*['′]\s*\(\s*1\s*\)\s*[×*·]?\s*\(\s*x\s*[-−]\s*1\s*\)[^=\n]*=\s*2\s*[×*·]?\s*\(/u,steps:["slope"],anywhere:true},reveals:["point"],revealsWhen:/y\s*[-−]\s*1\s*=\s*(?:[^\n]*\(\s*x\s*[-−]\s*1\s*\)|2\s*x\s*[-−]\s*2(?!\d))|=\s*2\s*[×*·]?\s*\(\s*x\s*[-−]\s*1\s*\)\s*\+\s*1/u}},
+  // «(2x+1)/(x−3)=2+7/(x−3)»: a divisão mostra o quociente.
+  "CRV2-12FCONT-ASS-STEPS-1":{horizontal:{reveals:["ratio"],revealsWhen:/2\s*\+\s*7\s*\/\s*\(?\s*x\s*[-−]\s*3/u},vertical:{reveals:["excluded"],revealsWhen:/denominador|lim[^\n]*=\s*[-−+±]?\s*∞|x\s*[-−]\s*3\s*=\s*0|≠\s*3|\{\s*3\s*\}|x\s*(?:→|->)\s*3/iu}},
   "CRV2-12EXPL-LOG-STEPS-1":{check:{gathers:{from:["domain","solution"],when:/\{\s*9\s*\}/u,lacks:"dizer que 9 verifica a condição de existência e escrever o conjunto-solução"}}},
-  "CRV2-12CPLX-TRIG-STEPS-1":{trig:{states:["modulus","argument"]},argument:{reveals:["quadrant"]}},
+  "CRV2-12CPLX-TRIG-STEPS-1":{trig:{reads:[polar("modulus","argument")],states:["modulus","argument"]},argument:{reveals:["quadrant"]}},
   "CRV2-10GA-LG-STEPS-1":{radius:{reads:[vectorIn("dx","dy"),hypotenuse,template("{dx}^2+{dy}^2")]},equation:{reveals:["radius"],after:["dx","dy"]}},
   // Ou contam-se as quatro posições do par e arrumam-se os outros três livros: 4×2×3!.
   "CRV2-11CONT-PERM-STEPS-1":{total:{reads:[template("{orders}*{internal}","{internal}*{orders}")],reveals:["block"],also:[{steps:["internal"],when:/AB\s*(?:ou|e|,|\/)\s*BA|2\s*!|[×x*]\s*2(?![\d.,]*\d)|2\s*[×x*]\s*(?:4\s*!|24)/u}],instead:{when:/(?<!\d)4\s*[×x*]\s*2\s*[×x*]\s*(?:6|3\s*!)|(?<!\d)4\s*[×x*]\s*(?:6|3\s*!)\s*[×x*]\s*2(?!\d)|(?<!\d)2\s*[×x*]\s*4\s*[×x*]\s*(?:6|3\s*!)/u,steps:["block","objects","orders","internal"],anywhere:true}},orders:{reads:[template("{objects}!")],reveals:["objects"],revealsWhen:/(?<!\d)4\s*!/u}},

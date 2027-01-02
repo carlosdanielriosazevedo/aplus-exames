@@ -30,7 +30,8 @@ const CHAINS=[
   ["CRV2-11SUC-STEPS-1",{formula:"uₙ=3+n",substitution:"3+10",value:"13"},[0,5,6]],
   ["CRV2-12CPLX-STEPS-1",{real:"3",imaginary:"4",result:"3+4i"},[10,0,15]],
   ["CRV2-12PROB-STEPS-1",{favourable:"2",possible:"5",probability:"2/5"},[0,8,12,0]],
-  ["CRV2-12EXPL-STEPS-1",{rewrite:"8=2⁴",equation:"2ˣ=2⁴",value:"x=4"},[0,10,13]],
+  // «8=2⁴», porque 2×4=8: confunde potência com produto. Metade da etapa (situação 9), e o resto segue o erro.
+  ["CRV2-12EXPL-STEPS-1",{rewrite:"8=2⁴",equation:"2ˣ=2⁴",value:"x=4"},[6,10,13]],
   ["CRV2-10FUN-EXT-STEPS-1",{form:"(x−2)²+1",abscissa:"2",minimum:"1",conclusion:"O mínimo de f é 1 e é atingido em x=2."},[0,8,8,7]],
   ["CRV2-10GA-VET-STEPS-1",{dx:"3",dy:"6−2=5",vector:"(3,5)",length:"√34"},[7,6,10,11]],
   ["CRV2-10GA-VET-STEPS-1",{dx:"3",dy:"6−2=5",vector:"(3,5)",length:"5,83"},[7,6,10,10]],
