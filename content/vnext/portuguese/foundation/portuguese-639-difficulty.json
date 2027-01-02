@@ -266,24 +266,24 @@
     {
       "id": "PT639-FND-012",
       "level": 4,
-      "score": 4.95,
+      "score": 4.88,
       "status": "editorial-provisional",
       "calibrated": false,
       "signals": {
         "cognitive": 4,
         "response": 0.6,
         "stimulus": 0,
-        "prompt": 0.15,
+        "prompt": 0.08,
         "rubric": 0,
         "wordLimit": 0.2,
         "stimulusWords": 23,
-        "promptWords": 36
+        "promptWords": 21
       },
       "rationale": [
         "operação cognitiva: criar",
         "formato: extended-writing",
         "estímulo: 23 palavras",
-        "instrução: 36 palavras"
+        "instrução: 21 palavras"
       ]
     },
     {
@@ -7591,13 +7591,13 @@
         "rubric": 0,
         "wordLimit": 0.2,
         "stimulusWords": 29,
-        "promptWords": 24
+        "promptWords": 28
       },
       "rationale": [
         "operação cognitiva: criar",
         "formato: extended-writing",
         "estímulo: 29 palavras",
-        "instrução: 24 palavras"
+        "instrução: 28 palavras"
       ]
     },
     {
@@ -7614,13 +7614,13 @@
         "rubric": 0,
         "wordLimit": 0.2,
         "stimulusWords": 16,
-        "promptWords": 26
+        "promptWords": 17
       },
       "rationale": [
         "operação cognitiva: criar",
         "formato: extended-writing",
         "estímulo: 16 palavras",
-        "instrução: 26 palavras"
+        "instrução: 17 palavras"
       ]
     },
     {
@@ -7637,59 +7637,151 @@
         "rubric": 0,
         "wordLimit": 0.2,
         "stimulusWords": 27,
-        "promptWords": 25
+        "promptWords": 17
       },
       "rationale": [
         "operação cognitiva: criar",
         "formato: extended-writing",
         "estímulo: 27 palavras",
-        "instrução: 25 palavras"
+        "instrução: 17 palavras"
       ]
     },
     {
       "id": "PT639-FND-333",
       "level": 4,
-      "score": 4.95,
+      "score": 4.88,
       "status": "editorial-provisional",
       "calibrated": false,
       "signals": {
         "cognitive": 4,
         "response": 0.6,
         "stimulus": 0,
-        "prompt": 0.15,
+        "prompt": 0.08,
         "rubric": 0,
         "wordLimit": 0.2,
         "stimulusWords": 25,
-        "promptWords": 32
+        "promptWords": 29
       },
       "rationale": [
         "operação cognitiva: criar",
         "formato: extended-writing",
         "estímulo: 25 palavras",
-        "instrução: 32 palavras"
+        "instrução: 29 palavras"
       ]
     },
     {
       "id": "PT639-FND-334",
       "level": 4,
-      "score": 4.95,
+      "score": 4.88,
       "status": "editorial-provisional",
       "calibrated": false,
       "signals": {
         "cognitive": 4,
         "response": 0.6,
         "stimulus": 0,
-        "prompt": 0.15,
+        "prompt": 0.08,
         "rubric": 0,
         "wordLimit": 0.2,
         "stimulusWords": 20,
-        "promptWords": 31
+        "promptWords": 22
       },
       "rationale": [
         "operação cognitiva: criar",
         "formato: extended-writing",
         "estímulo: 20 palavras",
-        "instrução: 31 palavras"
+        "instrução: 22 palavras"
+      ]
+    },
+    {
+      "id": "PT639-FND-335",
+      "level": 4,
+      "score": 4.8,
+      "status": "editorial-provisional",
+      "calibrated": false,
+      "signals": {
+        "cognitive": 4,
+        "response": 0.6,
+        "stimulus": 0,
+        "prompt": 0,
+        "rubric": 0,
+        "wordLimit": 0.2,
+        "stimulusWords": 6,
+        "promptWords": 12
+      },
+      "rationale": [
+        "operação cognitiva: criar",
+        "formato: extended-writing",
+        "estímulo: 6 palavras",
+        "instrução: 12 palavras"
+      ]
+    },
+    {
+      "id": "PT639-FND-336",
+      "level": 4,
+      "score": 4.8,
+      "status": "editorial-provisional",
+      "calibrated": false,
+      "signals": {
+        "cognitive": 4,
+        "response": 0.6,
+        "stimulus": 0,
+        "prompt": 0,
+        "rubric": 0,
+        "wordLimit": 0.2,
+        "stimulusWords": 6,
+        "promptWords": 12
+      },
+      "rationale": [
+        "operação cognitiva: criar",
+        "formato: extended-writing",
+        "estímulo: 6 palavras",
+        "instrução: 12 palavras"
+      ]
+    },
+    {
+      "id": "PT639-FND-337",
+      "level": 4,
+      "score": 4.8,
+      "status": "editorial-provisional",
+      "calibrated": false,
+      "signals": {
+        "cognitive": 4,
+        "response": 0.6,
+        "stimulus": 0,
+        "prompt": 0,
+        "rubric": 0,
+        "wordLimit": 0.2,
+        "stimulusWords": 6,
+        "promptWords": 12
+      },
+      "rationale": [
+        "operação cognitiva: criar",
+        "formato: extended-writing",
+        "estímulo: 6 palavras",
+        "instrução: 12 palavras"
+      ]
+    },
+    {
+      "id": "PT639-FND-338",
+      "level": 4,
+      "score": 4.88,
+      "status": "editorial-provisional",
+      "calibrated": false,
+      "signals": {
+        "cognitive": 4,
+        "response": 0.6,
+        "stimulus": 0,
+        "prompt": 0.08,
+        "rubric": 0,
+        "wordLimit": 0.2,
+        "stimulusWords": 32,
+        "promptWords": 30
+      },
+      "rationale": [
+        "operação cognitiva: criar",
+        "formato: extended-writing",
+        "estímulo: 32 palavras",
+        "instrução: 30 palavras"
       ]
     }
   ]

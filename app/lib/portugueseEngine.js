@@ -5,6 +5,7 @@ import {portugueseObservationGuidance} from "./portugueseObservationGuidance.js"
 import {buildScoreExplainability} from "./scoreExplainability.js";
 import {writtenWordCount} from "./writtenAnswerMinimum.js";
 import {currentGridAssessment,portugueseExamChecks,portugueseExamGrid} from "./portugueseExamGrid.js";
+import {isPortugueseSelection,portugueseSelectionAnswered,portugueseSelectionCorrect} from "./portugueseSelection.js";
 
 const WRITTEN_DOMAIN_IDS=PORTUGUESE_DOMAINS.filter(domain=>domain.writtenExam).map(domain=>domain.id);
 const RESPONSE_PRIORITY={"multiple-choice":0,"short-answer":1,"restricted-response":2,"extended-writing":3};
@@ -260,6 +261,10 @@ export function gradePortugueseResponse(item,response){
     const selected=Number.isInteger(response)?response:Number.parseInt(response,10);
     const answered=Number.isInteger(selected)&&selected>=0;
     const correct=answered&&selected===item.answerIndex;
+    return {status:answered?"final":"unanswered",final:true,correct:answered?correct:null,points:answered?(correct?item.maxPoints:0):null,maxPoints:item.maxPoints,gradingMode:item.gradingMode};
+  }
+  if(isPortugueseSelection(item)){
+    const answered=portugueseSelectionAnswered(item,response),correct=portugueseSelectionCorrect(item,response);
     return {status:answered?"final":"unanswered",final:true,correct:answered?correct:null,points:answered?(correct?item.maxPoints:0):null,maxPoints:item.maxPoints,gradingMode:item.gradingMode};
   }
   if(item.responseType==="short-answer"){

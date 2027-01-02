@@ -1,7 +1,7 @@
 {
   "subjectId": "portuguese",
   "examCode": "639",
-  "version": 5,
+  "version": 6,
   "status": "prototype-not-live",
   "sourcePolicy": "original-only",
   "alignmentNote": "Modelo original APProva+ alinhado estruturalmente com a Prova 639 de 2026: Grupo I com 5 itens de construção e 2 de seleção, incluindo mobilização de leitura; Grupo II com 7 itens de seleção; Grupo III com resposta extensa; 15 itens; 10 obrigatórios; dos restantes 5 contam os 3 melhores; 200 pontos; 120 minutos + 30 minutos de tolerância.",
@@ -155,28 +155,42 @@
           }
         },
         {
-          "id": "PT639-FULL-G1-Q3",
+          "id": "PT639-FULL-G1-Q3-2027",
           "year": "12.º",
           "domain": "educacao-literaria",
           "competencyId": "pt-literatura-temas",
           "sourceOrigin": "original",
           "reviewStatus": "prototype",
-          "responseType": "multiple-choice",
+          "responseType": "gap-selection",
           "cognitive": "interpretar",
-          "prompt": "O gesto final de guardar o bilhete funciona sobretudo como",
-          "options": [
-            "um gesto de preservação consciente de uma lembrança que Leonor pretende conservar.",
-            "sinal de adiamento da separação emocional associada à partida.",
-            "uma forma de manter uma ligação prática com a viagem do irmão depois da despedida.",
-            "um indício de que Leonor ainda não decidiu se concorda com a mudança do irmão."
+          "prompt": "Completa o texto, escolhendo para cada espaço a opção adequada.",
+          "gapText": "Em «Não pretendia conservá-lo; apenas não conseguiu deitá-lo fora naquele instante», o narrador dá a conhecer o que Leonor sente, através da {a}. O gesto de guardar um bilhete inútil revela que a personagem {b}.",
+          "gaps": [
+            {
+              "id": "a",
+              "options": [
+                "enumeração",
+                "focalização interna",
+                "comparação"
+              ],
+              "answerIndex": 1
+            },
+            {
+              "id": "b",
+              "options": [
+                "quer conservar uma recordação da viagem do irmão",
+                "já aceitou, sem esforço, a partida do irmão",
+                "ainda não consegue dar a despedida por terminada"
+              ],
+              "answerIndex": 2
+            }
           ],
-          "answerIndex": 1,
-          "explanation": "Embora racionalmente inútil, o bilhete conserva momentaneamente o vínculo com a despedida, mostrando que Leonor ainda não consegue descartá-lo.",
-          "gradingMode": "deterministic",
-          "maxPoints": 13,
+          "explanation": "A frase diz o que Leonor pretendia e o que não conseguiu fazer: o narrador conta a cena a partir do que ela sente, isto é, em focalização interna. Como não quer conservar o bilhete, mas também não o deita fora, percebe-se que ainda não deu a despedida por terminada.",
           "groupItemNumber": 3,
           "classificationMode": "best-of-five",
-          "difficultyTarget": 3
+          "difficultyTarget": 3,
+          "gradingMode": "deterministic",
+          "maxPoints": 13
         }
       ]
     },
@@ -329,28 +343,34 @@
           }
         },
         {
-          "id": "PT639-FULL-G1-Q6",
+          "id": "PT639-FULL-G1-Q6-2027",
           "year": "12.º",
           "domain": "educacao-literaria",
           "competencyId": "pt-literatura-voz",
           "sourceOrigin": "original",
           "reviewStatus": "prototype",
-          "responseType": "multiple-choice",
+          "responseType": "statement-selection",
           "cognitive": "interpretar",
-          "prompt": "A passagem «Sabia que o edifício estava vazio [...] Mesmo assim» estabelece uma relação de",
-          "options": [
-            "contraste entre a explicação racional da luz e a tentativa de confirmar uma recordação.",
-            "consequência entre o conhecimento das obras e a evocação involuntária da infância.",
-            "condição entre a existência da luz e a possibilidade de Rui reconstruir a cena passada.",
-            "concessão entre o conhecimento da realidade e a imaginação momentânea."
+          "prompt": "Das cinco afirmações, escolhe as três que o excerto comprova.",
+          "pick": 3,
+          "statements": [
+            "Rui conhece a razão pela qual a janela da antiga escola está iluminada.",
+            "Ao ver a janela, Rui deseja regressar à infância.",
+            "A expressão «Mesmo assim» introduz uma cena imaginada, apesar do que Rui sabe.",
+            "Rui continua a viver na aldeia onde frequentou a escola.",
+            "Quando Rui se vai embora, a janela da escola continua iluminada."
           ],
-          "answerIndex": 3,
-          "explanation": "Rui conhece a explicação objetiva para a luz, mas esse conhecimento não impede a evocação imaginativa do passado; a relação é concessiva.",
-          "gradingMode": "deterministic",
-          "maxPoints": 13,
+          "answerIndexes": [
+            0,
+            2,
+            4
+          ],
+          "explanation": "Rui sabe que a luz vem de uma lâmpada automática (I) e, mesmo assim, imagina a professora e os colegas (III). Quando ele volta a ligar o motor, a janela permanece acesa (V). O excerto contraria as outras duas: Rui «não desejava voltar à infância» e vive agora numa cidade.",
           "groupItemNumber": 6,
           "classificationMode": "best-of-five",
-          "difficultyTarget": 3
+          "difficultyTarget": 3,
+          "gradingMode": "deterministic",
+          "maxPoints": 13
         }
       ]
     },
@@ -639,11 +659,19 @@
           "sourceOrigin": "original",
           "reviewStatus": "prototype",
           "responseType": "extended-writing",
+          "textGenre": "opiniao",
           "cognitive": "criar",
           "groupItemNumber": 1,
           "classificationMode": "mandatory",
-          "prompt": "Escreve um texto de opinião bem estruturado, com 200 a 350 palavras, em que defendas um ponto de vista sobre a importância de pequenas decisões individuais poderem produzir efeitos relevantes na vida coletiva. Apresenta, pelo menos, dois argumentos e exemplos pertinentes.",
-          "referenceAnswer": "Uma resposta adequada formula uma posição clara sobre a relação entre decisões individuais e efeitos coletivos, desenvolve pelo menos dois argumentos distintos, concretiza-os com exemplos pertinentes, organiza introdução, desenvolvimento e conclusão e mantém coesão e correção linguística.",
+          "prompt": "Escreve um texto de opinião, com 200 a 350 palavras, sobre a importância que as pequenas decisões individuais podem ter na vida coletiva.",
+          "referenceAnswer": "É frequente ouvirmos que «não vale a pena», porque uma pessoa sozinha não muda nada. Discordo. Acredito que as pequenas decisões individuais têm um peso real na vida de todos, porque se somam e porque dão o exemplo.\n\nSomam-se, antes de mais. Uma torneira fechada enquanto se lavam os dentes poupa poucos litros de água; o mesmo gesto, repetido todos os dias por milhares de pessoas, pode fazer a diferença num verão de seca. Com o voto acontece algo semelhante: nenhum boletim decide, sozinho, uma eleição, mas não há eleição que não seja feita de boletins. Quem desvaloriza a sua parte esquece que o todo não existe sem ela.\n\nPor outro lado, uma decisão visível convida os outros a segui-la. Em 1955, na cidade de Montgomery, nos Estados Unidos da América, Rosa Parks recusou-se a ceder o lugar no autocarro a um passageiro branco. Esse gesto deu origem a um boicote de mais de um ano aos autocarros da cidade e ajudou a acabar com a segregação nos transportes. Nem todos teremos a mesma coragem, mas o princípio aplica-se a uma turma: basta que um aluno defenda um colega que está a ser humilhado para que outros percam o medo de o fazer.\n\nNão ignoro que há problemas que só se resolvem com leis e com governos. No entanto, também as leis começam, muitas vezes, na insistência de alguns cidadãos.\n\nEm conclusão, achar que o nosso gesto é inútil é a forma mais cómoda de não fazer nada. As grandes mudanças são coletivas, mas começam sempre por alguém que decidiu agir.",
+          "referenceParts": [
+            "Ponto de vista",
+            "1.º argumento, com exemplo",
+            "2.º argumento, com exemplo",
+            "Resposta a uma objeção",
+            "Conclusão"
+          ],
           "wordLimit": {
             "min": 200,
             "max": 350
@@ -733,5 +761,58 @@
         }
       ]
     }
-  ]
+  ],
+  "previousVersion": {
+    "until": "2027-01-02",
+    "items": {
+      "PT639-FULL-G1-Q3-2027": {
+        "id": "PT639-FULL-G1-Q3",
+        "year": "12.º",
+        "domain": "educacao-literaria",
+        "competencyId": "pt-literatura-temas",
+        "sourceOrigin": "original",
+        "reviewStatus": "prototype",
+        "responseType": "multiple-choice",
+        "cognitive": "interpretar",
+        "prompt": "O gesto final de guardar o bilhete funciona sobretudo como",
+        "options": [
+          "um gesto de preservação consciente de uma lembrança que Leonor pretende conservar.",
+          "sinal de adiamento da separação emocional associada à partida.",
+          "uma forma de manter uma ligação prática com a viagem do irmão depois da despedida.",
+          "um indício de que Leonor ainda não decidiu se concorda com a mudança do irmão."
+        ],
+        "answerIndex": 1,
+        "explanation": "Embora racionalmente inútil, o bilhete conserva momentaneamente o vínculo com a despedida, mostrando que Leonor ainda não consegue descartá-lo.",
+        "gradingMode": "deterministic",
+        "maxPoints": 13,
+        "groupItemNumber": 3,
+        "classificationMode": "best-of-five",
+        "difficultyTarget": 3
+      },
+      "PT639-FULL-G1-Q6-2027": {
+        "id": "PT639-FULL-G1-Q6",
+        "year": "12.º",
+        "domain": "educacao-literaria",
+        "competencyId": "pt-literatura-voz",
+        "sourceOrigin": "original",
+        "reviewStatus": "prototype",
+        "responseType": "multiple-choice",
+        "cognitive": "interpretar",
+        "prompt": "A passagem «Sabia que o edifício estava vazio [...] Mesmo assim» estabelece uma relação de",
+        "options": [
+          "contraste entre a explicação racional da luz e a tentativa de confirmar uma recordação.",
+          "consequência entre o conhecimento das obras e a evocação involuntária da infância.",
+          "condição entre a existência da luz e a possibilidade de Rui reconstruir a cena passada.",
+          "concessão entre o conhecimento da realidade e a imaginação momentânea."
+        ],
+        "answerIndex": 3,
+        "explanation": "Rui conhece a explicação objetiva para a luz, mas esse conhecimento não impede a evocação imaginativa do passado; a relação é concessiva.",
+        "gradingMode": "deterministic",
+        "maxPoints": 13,
+        "groupItemNumber": 6,
+        "classificationMode": "best-of-five",
+        "difficultyTarget": 3
+      }
+    }
+  }
 }

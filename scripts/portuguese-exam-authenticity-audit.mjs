@@ -5,7 +5,7 @@ const foundationDir=new URL("../content/vnext/portuguese/foundation/",import.met
 const foundationFiles=readdirSync(foundationDir).filter(name=>/^portuguese-639-(?:pilot|wave\d+)\.json$/u.test(name));
 const items=foundationFiles.flatMap(name=>JSON.parse(readFileSync(new URL(name,foundationDir),"utf8")).items);
 
-assert.equal(items.length,334,"o banco de Português deve manter os 334 itens atuais");
+assert.equal(items.length,338,"o banco de Português deve manter os 338 itens atuais");
 assert.ok(items.every(item=>item.sourceOrigin==="original"),"o banco deve continuar original-only");
 assert.ok(items.every(item=>item.reviewStatus==="prototype"),"Português continua em protótipo editorial");
 
@@ -23,7 +23,7 @@ assert.ok(byType("educacao-literaria","restricted-response").length>=8,"Educaç�
 assert.ok(byType("escrita","restricted-response").length>=8,"Escrita deve ter resposta restrita material");
 
 const extended=byType("escrita","extended-writing");
-assert.equal(extended.length,9,"o banco deve manter 9 tarefas extensas de Escrita");
+assert.equal(extended.length,13,"o banco deve manter 13 tarefas extensas de Escrita");
 assert.ok(extended.every(item=>item.wordLimit?.min===200&&item.wordLimit?.max>=300&&item.wordLimit.max<=350),"Escrita extensa deve ficar dentro do intervalo 200–350");
 assert.ok(extended.every(item=>item.maxPoints===44),"as tarefas extensas devem preservar 44 pontos internos");
 assert.ok(extended.every(item=>/200\s+a\s+\d+\s+palavras/iu.test(item.prompt)),"a extensão deve estar explícita");
@@ -113,7 +113,8 @@ for(const name of fullExamFiles){
 
   assert.equal(group1.length,7,"Grupo I deve ter 7 itens");
   assert.equal(group1.filter(item=>item.responseType==="restricted-response").length,5,"Grupo I deve privilegiar construção: 5 respostas restritas");
-  assert.equal(group1.filter(item=>item.responseType==="multiple-choice").length,2,"Grupo I deve manter 2 itens de seleção");
+  // Os formatos da prova de 2026: item 3, completar o texto; item 6, escolher três afirmações em cinco.
+  assert.deepEqual(group1.filter(item=>item.gradingMode==="deterministic").map(item=>[item.groupItemNumber,item.responseType]),[[3,"gap-selection"],[6,"statement-selection"]],"Grupo I deve manter os 2 itens de seleção da prova");
   assert.equal(group1.filter(item=>item.classificationMode==="mandatory").length,5,"Grupo I deve ter 5 itens obrigatórios");
   assert.equal(group1.filter(item=>item.classificationMode==="best-of-five").length,2,"Grupo I deve ter 2 itens opcionais");
   assert.ok(full.passages.some(passage=>/-G1C-\d+$/u.test(passage.passageId)),"Grupo I precisa de Parte C autónoma");
@@ -130,6 +131,7 @@ for(const name of fullExamFiles){
   assert.equal(group3.length,1,"Grupo III deve ter uma única tarefa extensa");
   const writing=group3[0];
   assert.equal(writing.responseType,"extended-writing","Grupo III deve ser resposta extensa");
+  assert.ok(["opiniao","apreciacao"].includes(writing.textGenre),"Grupo III deve pedir um dos dois géneros que o exame tem pedido");
   assert.equal(writing.maxPoints,44,"Escrita do simulado deve valer 44 pontos");
   assert.deepEqual(writing.rubric.criteria.map(criterion=>criterion.points),[10,10,10,14],"rubrica de escrita deve refletir 30 pontos temático-discursivos + 14 de correção linguística");
   assert.equal(writing.wordLimit?.min,200,"Escrita deve começar nas 200 palavras");

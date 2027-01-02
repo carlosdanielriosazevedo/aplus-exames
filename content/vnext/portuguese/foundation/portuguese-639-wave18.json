@@ -1,0 +1,235 @@
+{
+  "subjectId": "portuguese",
+  "examCode": "639",
+  "version": 1,
+  "wave": 18,
+  "bankSizeAfterWave": 338,
+  "sourcePolicy": "original-only",
+  "editorialStatus": "prototype",
+  "productionEligible": false,
+  "items": [
+    {
+      "id": "PT639-FND-335",
+      "year": "10.º",
+      "domain": "escrita",
+      "competencyId": "pt-escrita-opiniao",
+      "sourceOrigin": "original",
+      "reviewStatus": "prototype",
+      "responseType": "extended-writing",
+      "textGenre": "apreciacao",
+      "cognitive": "criar",
+      "stimulus": "Observa com atenção o cartoon «Peso».",
+      "figure": {
+        "src": "/portugues/peso.svg",
+        "title": "Peso",
+        "alt": "Cartoon a cores. Uma grande balança de dois pratos está inclinada para a direita. No prato da esquerda, suspenso no ar, há uma árvore pequena com um pássaro vermelho num ninho; as raízes saem por baixo do prato e caem folhas verdes. No prato da direita, que toca no chão, amontoam-se sete caixas de cartão, algumas com códigos de barras. No canto superior direito, um braço de manga azul segura mais uma caixa."
+      },
+      "prompt": "Escreve uma apreciação crítica do cartoon «Peso», com 200 a 350 palavras.",
+      "rubric": {
+        "maxPoints": 44,
+        "criteria": [
+          {
+            "id": "genero-tema",
+            "label": "Aprecia criticamente a imagem proposta e respeita o género solicitado.",
+            "points": 10
+          },
+          {
+            "id": "coerencia",
+            "label": "Organiza o texto com progressão clara e coerente.",
+            "points": 10
+          },
+          {
+            "id": "desenvolvimento",
+            "label": "Descreve a imagem e comenta aspetos relevantes, com juízos de valor fundamentados.",
+            "points": 10
+          },
+          {
+            "id": "correcao-linguistica",
+            "label": "Demonstra correção lexical, sintática, ortográfica e de pontuação.",
+            "points": 14
+          }
+        ]
+      },
+      "referenceAnswer": "O cartoon «Peso» apresenta uma grande balança de dois pratos, completamente desequilibrada. No prato da esquerda, suspenso no ar, vê-se uma árvore pequena, com um pássaro pousado no ninho e as raízes à mostra. No da direita, que toca no chão, amontoam-se caixas de cartão com códigos de barras. No canto superior direito, um braço, de que não vemos o dono, prepara-se para pousar mais uma encomenda.\n\nA mensagem é clara e perturbadora: quanto mais compramos, menos parece pesar a natureza. O primeiro aspeto que a torna eficaz é a escolha da balança, símbolo habitual da justiça. Ao mostrá-la inclinada, o autor sugere que a relação entre o consumo e o ambiente deixou de ser justa.\n\nTambém o contraste entre os dois pratos é muito expressivo. A árvore está viva, tem cor e abriga um pássaro; as caixas são todas parecidas, castanhas e fechadas. Nem sabemos o que têm dentro, o que é uma crítica inteligente a quem compra sem precisar. As raízes suspensas, sem terra que as segure, acentuam a fragilidade da natureza.\n\nO pormenor mais feliz é, a meu ver, o braço. Como não lhe corresponde nenhum rosto, pode ser o de qualquer pessoa e, portanto, o nosso. O desenho deixa assim de acusar apenas «os outros» e obriga-nos a pensar na próxima encomenda que fazemos com um clique.\n\nEm conclusão, «Peso» é um cartoon simples, mas certeiro. Com poucos elementos e sem uma única palavra, transforma um gesto banal numa pergunta incómoda: quanto vale, afinal, aquilo que estamos a perder?",
+      "referenceParts": [
+        "Descrição da imagem",
+        "Comentário: 1.º aspeto",
+        "Comentário: 2.º aspeto",
+        "Comentário: 3.º aspeto",
+        "Conclusão"
+      ],
+      "gradingMode": "rubric-assisted-provisional",
+      "maxPoints": 44,
+      "wordLimit": {
+        "min": 200,
+        "max": 350
+      }
+    },
+    {
+      "id": "PT639-FND-336",
+      "year": "11.º",
+      "domain": "escrita",
+      "competencyId": "pt-escrita-opiniao",
+      "sourceOrigin": "original",
+      "reviewStatus": "prototype",
+      "responseType": "extended-writing",
+      "textGenre": "apreciacao",
+      "cognitive": "criar",
+      "stimulus": "Observa com atenção o cartoon «Conversa».",
+      "figure": {
+        "src": "/portugues/conversa.svg",
+        "title": "Conversa",
+        "alt": "Cartoon a cores. Duas pessoas, de pé e frente a frente, estão separadas por um muro mais alto do que elas, feito de balões de fala cor de laranja e azuis empilhados como tijolos. À esquerda, sobre fundo bege, um homem ergue um balão cor de laranja; à direita, sobre fundo azulado, uma mulher ergue um balão azul. Ao centro do muro falta uma peça, e o espaço vazio está iluminado."
+      },
+      "prompt": "Escreve uma apreciação crítica do cartoon «Conversa», com 200 a 350 palavras.",
+      "rubric": {
+        "maxPoints": 44,
+        "criteria": [
+          {
+            "id": "genero-tema",
+            "label": "Aprecia criticamente a imagem proposta e respeita o género solicitado.",
+            "points": 10
+          },
+          {
+            "id": "coerencia",
+            "label": "Organiza o texto com progressão clara e coerente.",
+            "points": 10
+          },
+          {
+            "id": "desenvolvimento",
+            "label": "Descreve a imagem e comenta aspetos relevantes, com juízos de valor fundamentados.",
+            "points": 10
+          },
+          {
+            "id": "correcao-linguistica",
+            "label": "Demonstra correção lexical, sintática, ortográfica e de pontuação.",
+            "points": 14
+          }
+        ]
+      },
+      "referenceAnswer": "No cartoon «Conversa», duas pessoas estão frente a frente, separadas por um muro mais alto do que elas. À esquerda, sobre um fundo quente, um homem ergue um balão de fala cor de laranja; à direita, sobre um fundo frio, uma mulher ergue outro, azul. O muro que estão a levantar é feito precisamente desses balões, empilhados como tijolos. Ao centro falta uma peça, e por essa abertura passa a luz.\n\nA ideia é engenhosa, porque inverte o que esperamos das palavras. Os balões de fala, que na banda desenhada servem para comunicar, são aqui material de construção. Cada frase acrescenta uma fiada ao muro, como acontece nas discussões em que ninguém ouve e todos esperam apenas pela sua vez de responder.\n\nO uso da cor reforça este sentido. O laranja e o azul nunca se misturam, tal como as opiniões das duas personagens, e prolongam-se nos fundos, que parecem pertencer a mundos diferentes. As expressões, iguais e sem alegria, mostram ainda que nenhum dos dois está a ganhar. Esta simetria é um dos aspetos mais bem conseguidos do desenho: evita apontar um culpado e divide a responsabilidade.\n\nPor fim, a pequena abertura no centro impede que a mensagem seja apenas pessimista. Basta não colocar ali mais um tijolo para que os dois ainda se possam ver. É um pormenor discreto, mas comovente.\n\nEm suma, «Conversa» é uma crítica atual e muito eficaz ao modo como discutimos, sobretudo nas redes sociais. Lembra-nos de que falar não é o mesmo que dialogar e de que, por vezes, o mais importante é deixar um espaço para o outro.",
+      "referenceParts": [
+        "Descrição da imagem",
+        "Comentário: 1.º aspeto",
+        "Comentário: 2.º aspeto",
+        "Comentário: 3.º aspeto",
+        "Conclusão"
+      ],
+      "gradingMode": "rubric-assisted-provisional",
+      "maxPoints": 44,
+      "wordLimit": {
+        "min": 200,
+        "max": 350
+      }
+    },
+    {
+      "id": "PT639-FND-337",
+      "year": "12.º",
+      "domain": "escrita",
+      "competencyId": "pt-escrita-opiniao",
+      "sourceOrigin": "original",
+      "reviewStatus": "prototype",
+      "responseType": "extended-writing",
+      "textGenre": "apreciacao",
+      "cognitive": "criar",
+      "stimulus": "Observa com atenção o cartoon «Rega».",
+      "figure": {
+        "src": "/portugues/rega.svg",
+        "title": "Rega",
+        "alt": "Cartoon a cores. Ao centro, um homem de roupa cinzenta, de perfil e com um leve sorriso, segura um regador virado para a direita. Rega um telemóvel do tamanho de uma pessoa, plantado num vaso de barro; no ecrã há uma grande flor cor de laranja e um coração vermelho. A água escorre pelo vidro e forma uma poça no chão. À esquerda, nas costas do homem, uma planta murcha e sem cor deixa cair folhas de um vaso rachado."
+      },
+      "prompt": "Escreve uma apreciação crítica do cartoon «Rega», com 200 a 350 palavras.",
+      "rubric": {
+        "maxPoints": 44,
+        "criteria": [
+          {
+            "id": "genero-tema",
+            "label": "Aprecia criticamente a imagem proposta e respeita o género solicitado.",
+            "points": 10
+          },
+          {
+            "id": "coerencia",
+            "label": "Organiza o texto com progressão clara e coerente.",
+            "points": 10
+          },
+          {
+            "id": "desenvolvimento",
+            "label": "Descreve a imagem e comenta aspetos relevantes, com juízos de valor fundamentados.",
+            "points": 10
+          },
+          {
+            "id": "correcao-linguistica",
+            "label": "Demonstra correção lexical, sintática, ortográfica e de pontuação.",
+            "points": 14
+          }
+        ]
+      },
+      "referenceAnswer": "O cartoon «Rega» representa um homem que cuida da planta errada. Ao centro, com um leve sorriso, rega um telemóvel plantado num vaso, à direita, em cujo ecrã se abre uma flor de cores vivas, acompanhada de um coração. A água, porém, escorre pelo vidro e faz uma poça no chão. Nas costas do homem, à esquerda, uma planta verdadeira, murcha e sem cor, perde as últimas folhas num vaso rachado.\n\nO desenho critica, com ironia, a importância que damos à vida que se vê nos ecrãs. O primeiro recurso que o mostra é a composição: o homem está de costas para a planta real e de frente para a imagem. Basta esta posição para percebermos o que escolheu ver e o que decidiu ignorar.\n\nIgualmente expressivo é o uso da cor. A flor do ecrã é o elemento mais colorido da cena; quase tudo o resto, incluindo o próprio homem, surge em tons apagados. O contraste é perspicaz, pois reproduz aquilo que nos atrai nas redes sociais, onde uma versão brilhante da realidade faz parecer baça a nossa.\n\nHá ainda o absurdo do gesto, que é talvez o aspeto mais inteligente do cartoon. Regar um telemóvel é inútil, e até o estraga, tal como são inúteis as horas gastas a alimentar uma imagem à espera de aprovação, simbolizada pelo coração. Enquanto isso, aquilo que precisa mesmo de nós, uma amizade, um familiar, um projeto, vai secando em silêncio.\n\nEm conclusão, «Rega» é um trabalho de grande força crítica, que diverte à primeira vista e inquieta à segunda. O sorriso do homem é o que mais me impressiona: ele nem deu conta do que está a perder. Resta saber se nós já demos.",
+      "referenceParts": [
+        "Descrição da imagem",
+        "Comentário: 1.º aspeto",
+        "Comentário: 2.º aspeto",
+        "Comentário: 3.º aspeto",
+        "Conclusão"
+      ],
+      "gradingMode": "rubric-assisted-provisional",
+      "maxPoints": 44,
+      "wordLimit": {
+        "min": 200,
+        "max": 350
+      }
+    },
+    {
+      "id": "PT639-FND-338",
+      "year": "12.º",
+      "domain": "escrita",
+      "competencyId": "pt-escrita-opiniao",
+      "sourceOrigin": "original",
+      "reviewStatus": "prototype",
+      "responseType": "extended-writing",
+      "textGenre": "opiniao",
+      "cognitive": "criar",
+      "stimulus": "Num tempo em que quase todas as respostas podem ser encontradas em segundos, há quem defenda que a escola deveria ensinar menos a dar respostas certas e mais a formular boas perguntas.",
+      "prompt": "Escreve um texto de opinião, com 200 a 350 palavras, sobre a seguinte questão: deve a escola dar mais importância a ensinar a formular perguntas do que a ensinar respostas?",
+      "rubric": {
+        "maxPoints": 44,
+        "criteria": [
+          {
+            "id": "genero-tema",
+            "label": "Toma posição sobre a questão e respeita o género solicitado.",
+            "points": 10
+          },
+          {
+            "id": "coerencia",
+            "label": "Organiza o texto com progressão clara e coerente.",
+            "points": 10
+          },
+          {
+            "id": "desenvolvimento",
+            "label": "Desenvolve dois argumentos distintos, cada um com um exemplo.",
+            "points": 10
+          },
+          {
+            "id": "correcao-linguistica",
+            "label": "Demonstra correção lexical, sintática, ortográfica e de pontuação.",
+            "points": 14
+          }
+        ]
+      },
+      "referenceAnswer": "Vivemos rodeados de respostas. Basta escrever meia dúvida num motor de busca para obter dezenas de soluções em segundos. Neste contexto, defendo que a escola deve dar mais importância a ensinar a formular perguntas do que a transmitir respostas, sem abdicar, contudo, dos conhecimentos essenciais.\n\nEm primeiro lugar, quem sabe perguntar aprende de forma mais autónoma. Uma resposta decorada serve para um teste; uma boa pergunta serve para continuar a aprender. Por exemplo, numa aula de Física, o aluno que pergunta por que razão, no vácuo, um objeto pesado e um objeto leve caem ao mesmo tempo está a construir o raciocínio que o leva à lei, em vez de se limitar a memorizá-la.\n\nEm segundo lugar, formular perguntas desenvolve o espírito crítico, indispensável num tempo de informação abundante e nem sempre fiável. Perante uma notícia partilhada nas redes sociais, perguntar quem a escreveu, com que fontes e com que interesse é a melhor defesa contra a desinformação. Uma escola que treina estas perguntas forma cidadãos mais difíceis de enganar.\n\nPoderá objetar-se que não se formulam boas perguntas sem nada saber, e é verdade: a curiosidade precisa de conhecimentos sobre os quais trabalhar. Por isso, não proponho que a escola deixe de ensinar respostas, mas que as apresente como pontos de partida e não como pontos de chegada.\n\nEm suma, numa época em que as respostas estão à distância de um clique, o que distingue quem aprende é a capacidade de perguntar bem. É essa capacidade que a escola deve, acima de tudo, cultivar.",
+      "referenceParts": [
+        "Ponto de vista",
+        "1.º argumento, com exemplo",
+        "2.º argumento, com exemplo",
+        "Resposta a uma objeção",
+        "Conclusão"
+      ],
+      "gradingMode": "rubric-assisted-provisional",
+      "maxPoints": 44,
+      "wordLimit": {
+        "min": 200,
+        "max": 350
+      }
+    }
+  ]
+}

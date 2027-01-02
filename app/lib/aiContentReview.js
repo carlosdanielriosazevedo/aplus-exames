@@ -16,7 +16,11 @@ const REVIEWED_FIELDS=[
   // Exemplo completo de resposta mostrado na revisão (Português, Modelo 2).
   "exampleAnswer",
   // Os dois tópicos com que o aluno corrige a resposta aberta de Português.
-  "answerTopics"
+  "answerTopics",
+  // Textos longos de Português: o género, o que cada parágrafo de referência faz e a imagem a apreciar.
+  "textGenre","referenceParts","figure",
+  // Formatos de seleção do Grupo I de Português.
+  "gapText","gaps","statements","pick","answerIndexes"
 ];
 
 export function aiReviewFingerprint(item){

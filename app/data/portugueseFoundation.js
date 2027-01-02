@@ -18,7 +18,10 @@ export const PORTUGUESE_RESPONSE_TYPES=[
   {id:"multiple-choice",label:"Escolha múltipla",gradingMode:"deterministic"},
   {id:"short-answer",label:"Resposta curta",gradingMode:"deterministic-with-equivalents"},
   {id:"restricted-response",label:"Resposta restrita",gradingMode:"rubric-assisted-provisional"},
-  {id:"extended-writing",label:"Produção escrita extensa",gradingMode:"rubric-assisted-provisional"}
+  {id:"extended-writing",label:"Produção escrita extensa",gradingMode:"rubric-assisted-provisional"},
+  // Só nos Exames Completos: os formatos dos itens 3 e 6 do Grupo I (app/lib/portugueseSelection.js).
+  {id:"gap-selection",label:"Completar por seleção",gradingMode:"deterministic"},
+  {id:"statement-selection",label:"Escolher três afirmações em cinco",gradingMode:"deterministic"}
 ];
 
 export const PORTUGUESE_COMPETENCIES=[

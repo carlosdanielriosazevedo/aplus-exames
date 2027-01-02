@@ -1,10 +1,10 @@
 {
  "subjectId": "portuguese",
  "examCode": "639",
- "version": 1,
+ "version": 2,
  "status": "prototype-not-live",
  "sourcePolicy": "original-only",
- "alignmentNote": "Modelo 2 original APProva+ alinhado estruturalmente com a Prova 639 de 2026: Grupo I com um poema e uma cena dramática originais (5 itens de construção e 2 de seleção) e mobilização de leitura de uma obra estudada; Grupo II com 7 itens de seleção sobre um texto de opinião original; Grupo III com resposta extensa; 15 itens; 10 obrigatórios; dos restantes 5 contam os 3 melhores; 200 pontos; 120 minutos + 30 minutos de tolerância. Nenhum texto, item ou critério oficial do IAVE é reproduzido ou adaptado.",
+ "alignmentNote": "Modelo 2 original APProva+ alinhado estruturalmente com a Prova 639 de 2026: Grupo I com um poema e uma cena dramática originais (5 itens de construção e 2 de seleção) e mobilização de leitura de uma obra estudada; Grupo II com 7 itens de seleção sobre um texto de opinião original; Grupo III com uma apreciação crítica de um cartoon original; 15 itens; 10 obrigatórios; dos restantes 5 contam os 3 melhores; 200 pontos; 120 minutos + 30 minutos de tolerância. Nenhum texto, item ou critério oficial do IAVE é reproduzido ou adaptado.",
  "passages": [
   {
    "passageId": "PT639-FULL2-G1A-001",
@@ -155,26 +155,40 @@
      }
     },
     {
-     "id": "PT639-FULL2-G1-Q3",
+     "id": "PT639-FULL2-G1-Q3-2027",
      "year": "12.º",
      "domain": "educacao-literaria",
      "competencyId": "pt-literatura-temas",
      "sourceOrigin": "original",
      "reviewStatus": "prototype",
-     "responseType": "multiple-choice",
+     "responseType": "gap-selection",
      "cognitive": "interpretar",
+     "prompt": "Completa o texto, escolhendo para cada espaço a opção adequada.",
+     "gapText": "No último verso da primeira estrofe, «e já não sei correr», o sujeito poético exprime {a}. Na quarta estrofe, a oração «se voltasse ao muro» tem valor {b} e prepara a certeza de que a consciência o acompanharia.",
+     "gaps": [
+      {
+       "id": "a",
+       "options": [
+        "a perda da espontaneidade da infância",
+        "o cansaço próprio da velhice",
+        "o orgulho pelo que aprendeu"
+       ],
+       "answerIndex": 0
+      },
+      {
+       "id": "b",
+       "options": [
+        "causal",
+        "condicional",
+        "concessivo"
+       ],
+       "answerIndex": 1
+      }
+     ],
+     "explanation": "O verso opõe o presente («já não sei») à corrida da infância: o sujeito poético ganhou o nome das coisas e perdeu a espontaneidade. «Se voltasse ao muro» é uma oração condicional: apresenta uma hipótese, e a oração principal diz o que aconteceria nesse caso, «levaria comigo este olhar que pesa».",
      "groupItemNumber": 3,
      "classificationMode": "best-of-five",
      "difficultyTarget": 3,
-     "prompt": "Na última estrofe, o sujeito poético conclui que",
-     "options": [
-      "voltar ao espaço da infância lhe devolveria a espontaneidade que entretanto perdeu.",
-      "a consciência o acompanharia mesmo que regressasse ao espaço da infância.",
-      "o pomar perdeu com o tempo o valor que tinha quando ele era criança.",
-      "recordar o muro é mais intenso do que ter vivido a própria infância."
-     ],
-     "answerIndex": 1,
-     "explanation": "O sujeito poético sabe que, se regressasse ao muro, levaria consigo «este olhar que pesa» e pensaria o lugar em vez de o viver: a consciência não fica para trás.",
      "gradingMode": "deterministic",
      "maxPoints": 13
     }
@@ -329,26 +343,32 @@
      }
     },
     {
-     "id": "PT639-FULL2-G1-Q6",
+     "id": "PT639-FULL2-G1-Q6-2027",
      "year": "12.º",
      "domain": "educacao-literaria",
      "competencyId": "pt-literatura-voz",
      "sourceOrigin": "original",
      "reviewStatus": "prototype",
-     "responseType": "multiple-choice",
+     "responseType": "statement-selection",
      "cognitive": "interpretar",
+     "prompt": "Das cinco afirmações, escolhe as três que o excerto comprova.",
+     "pick": 3,
+     "statements": [
+      "Perante a notícia de Inês, Tomás começa por mudar de assunto.",
+      "Tomás considera que Lisboa fica demasiado longe para a filha voltar a casa.",
+      "Inês garante ao pai que voltará todas as semanas.",
+      "Tomás receia que o afastamento aconteça sem que ninguém o decida.",
+      "No final, Inês aproxima-se do pai, mas não chega até junto dele."
+     ],
+     "answerIndexes": [
+      0,
+      3,
+      4
+     ],
+     "explanation": "Quando a filha lhe diz que a aceitaram, Tomás responde com o rio (I). «Ninguém fala nisso. Acontece.» mostra o receio de um afastamento que ninguém decide (IV). A última didascália deixa Inês a meio da sala (V). As outras duas não têm apoio na cena: Tomás admite que se pode «ir e vir», e Inês só diz que ninguém falou em não voltar.",
      "groupItemNumber": 6,
      "classificationMode": "best-of-five",
      "difficultyTarget": 3,
-     "prompt": "A réplica «Ninguém fala nisso. Acontece.» sugere que Tomás",
-     "options": [
-      "receia que a partida leve, sem que ninguém o queira, a um afastamento duradouro.",
-      "acusa a filha de esconder que já decidiu não voltar para casa depois dos estudos.",
-      "considera que a distância entre as duas cidades torna o regresso impossível.",
-      "quer convencer a filha a recusar a vaga, lembrando-lhe tudo aquilo que deixará para trás."
-     ],
-     "answerIndex": 0,
-     "explanation": "Tomás admite que ninguém planeia afastar-se, mas que o afastamento acaba por acontecer: teme uma separação que ninguém deseja. Antes, dissera que é possível «ir e vir», e no fim afirma estar contente.",
      "gradingMode": "deterministic",
      "maxPoints": 13
     }
@@ -625,27 +645,40 @@
    ]
   },
   {
-   "passageId": "PT639-FULL2-G3-001",
+   "passageId": "PT639-FULL2-G3-002",
    "year": "12.º",
    "domain": "escrita",
    "title": "Grupo III — Produção escrita",
    "sourceOrigin": "original",
-   "text": "Num tempo em que quase todas as respostas podem ser encontradas em segundos, há quem defenda que a escola deveria ensinar menos a dar respostas certas e mais a formular boas perguntas.",
+   "text": "Observa com atenção o cartoon «Volta completa».",
    "items": [
     {
-     "id": "PT639-FULL2-G3-Q1",
+     "id": "PT639-FULL2-G3-Q1-2027",
      "year": "12.º",
      "domain": "escrita",
      "competencyId": "pt-escrita-opiniao",
      "sourceOrigin": "original",
      "reviewStatus": "prototype",
      "responseType": "extended-writing",
+     "textGenre": "apreciacao",
      "cognitive": "criar",
      "groupItemNumber": 1,
      "classificationMode": "mandatory",
      "difficultyTarget": 4,
-     "prompt": "Escreve um texto de opinião bem estruturado, com 200 a 350 palavras, em que defendas um ponto de vista sobre a seguinte questão: deve a escola dar mais importância a ensinar a formular perguntas do que a ensinar respostas? Fundamenta o teu ponto de vista com, pelo menos, dois argumentos, ilustrando cada um deles com, pelo menos, um exemplo significativo.",
-     "referenceAnswer": "Uma resposta adequada toma uma posição clara sobre a questão — a favor, contra ou com uma posição matizada e assumida —, desenvolve pelo menos dois argumentos distintos, ilustra cada um com, pelo menos, um exemplo pertinente (da escola, da ciência, do quotidiano ou da cultura), organiza introdução, desenvolvimento e conclusão e mantém coesão e correção linguística.",
+     "figure": {
+      "src": "/portugues/volta.svg",
+      "title": "Volta completa",
+      "alt": "Cartoon a cores. Um relógio enorme, sem números, assente em dois apoios, serve de roda a um homem de fato cinzento e gravata vermelha, que corre lá dentro com ar preocupado. Atrás dele está um ponteiro vermelho. Do lado de fora, à direita, uma criança de camisola cor de laranja está sentada no chão, ao lado de uma bola amarela, a olhar para o homem."
+     },
+     "prompt": "Escreve uma apreciação crítica do cartoon «Volta completa», com 200 a 350 palavras.",
+     "referenceAnswer": "Em «Volta completa», um enorme relógio, assente em dois apoios, funciona como a roda de um hamster. Lá dentro, um homem de fato cinzento e gravata corre sem sair do sítio, com ar preocupado, seguido de perto por um ponteiro vermelho. Do lado de fora, à direita, uma criança vestida de cores alegres está sentada no chão, junto a uma bola, a olhar para ele.\n\nO cartoon faz uma crítica pertinente à falta de tempo nas sociedades atuais, e fá-lo, em primeiro lugar, através de uma metáfora muito feliz. Ao juntar o relógio e a roda, mostra que corremos muito e avançamos pouco: acabada uma volta, começa outra igual, como sugere o próprio título.\n\nA composição é igualmente significativa. O relógio ocupa grande parte da imagem e esmaga as duas figuras humanas, como se o tempo mandasse nelas. O ponteiro vermelho, da mesma cor da gravata, parece empurrar o homem. Esta repetição é um pormenor subtil, que associa a pressa ao trabalho.\n\nO terceiro aspeto, e o mais comovente, é a presença da criança. As cores quentes que a rodeiam opõem-se ao cinzento do adulto e assinalam o que ele está a perder. A bola parada diz, sem palavras, que há uma brincadeira à espera. Os dois estão perto um do outro, mas a moldura do relógio separa-os.\n\nConcluo que «Volta completa» é um cartoon tão simples quanto incómodo. Sem acusar ninguém, leva-nos a perguntar para onde corremos e quem ficou sentado à nossa espera. Poucos desenhos dizem tanto sobre a maneira como vivemos.",
+     "referenceParts": [
+      "Descrição da imagem",
+      "Comentário: 1.º aspeto",
+      "Comentário: 2.º aspeto",
+      "Comentário: 3.º aspeto",
+      "Conclusão"
+     ],
      "wordLimit": {
       "min": 200,
       "max": 350
@@ -654,31 +687,31 @@
       "criteria": [
        {
         "id": "genero-formato",
-        "label": "Respeita o género/formato pedido, explicita um ponto de vista e desenvolve a estrutura argumentativa solicitada.",
+        "label": "Respeita o género pedido: descreve a imagem, comenta-a criticamente e conclui.",
         "points": 10,
         "observations": [
          {
           "id": "genero-formato-1",
-          "label": "Assume inequivocamente uma posição sobre a questão e mantém o texto dentro do género de opinião."
+          "label": "Descreve a imagem, com os elementos que mais contam na composição."
          },
          {
           "id": "genero-formato-2",
-          "label": "Respeita a extensão e apresenta uma estrutura argumentativa reconhecível."
+          "label": "Comenta pelo menos três aspetos da imagem, com juízos de valor, e fecha com uma conclusão."
          }
         ]
        },
        {
         "id": "tema-pertinencia",
-        "label": "Trata o tema sem desvios relevantes, mobilizando argumentos e exemplos diversificados e pertinentes.",
+        "label": "Trata o tema sem desvios relevantes, com aspetos diversificados e pertinentes.",
         "points": 10,
         "observations": [
          {
           "id": "tema-pertinencia-1",
-          "label": "Desenvolve dois argumentos distintos diretamente relacionados com perguntas e respostas na escola."
+          "label": "Interpreta a relação entre o relógio, o homem que corre e a criança que espera."
          },
          {
           "id": "tema-pertinencia-2",
-          "label": "Ilustra cada um dos dois argumentos com, pelo menos, um exemplo concreto que o sustenta; se só um dos argumentos estiver exemplificado (mesmo com vários exemplos), este parâmetro fica no nível intermédio."
+          "label": "Liga cada juízo de valor a um elemento concreto da imagem."
          }
         ]
        },
@@ -712,28 +745,194 @@
          }
         ]
        }
-      ]
+      ],
+      "maxPoints": 44
      },
      "gradingMode": "rubric-assisted-provisional",
      "maxPoints": 44,
      "scoringGuidance": {
-      "strong": "Assume uma posição clara (a favor, contra ou matizada), sustenta-a com dois argumentos distintos e exemplos concretos, e organiza o texto com coesão e correção; a posição escolhida não é, em si, valorizada nem penalizada.",
-      "partial": "Assume uma posição, mas desenvolve apenas um argumento, exemplifica só um dos dois argumentos, usa exemplos genéricos ou deixa a estrutura argumentativa pouco clara.",
-      "insufficient": "Não assume posição, desvia-se da questão (por exemplo, fala da escola em geral), não apresenta argumentos ou fica muito aquém da extensão pedida.",
+      "strong": "Descreve a imagem com os elementos que mais contam, comenta três ou mais aspetos diferentes com juízos de valor e fecha com uma conclusão coerente.",
+      "partial": "Descreve a imagem, mas comenta só um ou dois aspetos, ou comenta sem tomar posição sobre o valor da imagem.",
+      "insufficient": "Limita-se a descrever a imagem ou escreve um texto de opinião sobre a falta de tempo sem a comentar.",
       "acceptableVariants": [
-       "Aceitar posições a favor, contra ou matizadas, desde que assumidas e fundamentadas.",
-       "Aceitar exemplos da experiência escolar, da ciência, da história, da cultura ou do quotidiano quando forem pertinentes.",
-       "Não exigir palavras-chave nem coincidência com a resposta de referência; avaliar formulações semanticamente equivalentes."
+       "Aceitar outras leituras da imagem, desde que apoiadas em elementos que se veem.",
+       "Aceitar uma apreciação negativa ou com reservas, se estiver fundamentada.",
+       "Aceitar comentários à mensagem, à composição, à cor, às expressões ou ao título."
       ],
       "commonPitfalls": [
-       "Responder sim ou não sem desenvolver argumentos distintos.",
-       "Apresentar exemplos que repetem o argumento sem o sustentar.",
-       "Escrever um texto expositivo sobre a escola sem tomar posição sobre a questão."
+       "Descrever a imagem ao pormenor e quase não a comentar.",
+       "Escrever sobre a falta de tempo em geral, sem voltar ao cartoon.",
+       "Repetir o mesmo aspeto com outras palavras em vez de comentar três aspetos diferentes."
       ]
-     },
-     "exampleAnswer": "Vivemos rodeados de respostas. Basta escrever meia dúvida num motor de busca para obter dezenas de soluções em segundos. Neste contexto, defendo que a escola deve dar mais importância a ensinar a formular perguntas do que a transmitir respostas, sem abdicar, contudo, dos conhecimentos essenciais.\nEm primeiro lugar, quem sabe perguntar aprende de forma mais autónoma. Uma resposta decorada serve para um teste; uma boa pergunta serve para continuar a aprender. Por exemplo, numa aula de Física, o aluno que pergunta por que razão, no vácuo, um objeto pesado e um objeto leve caem ao mesmo tempo está a construir o raciocínio que o leva à lei, em vez de se limitar a memorizá-la.\nEm segundo lugar, formular perguntas desenvolve o espírito crítico, indispensável num tempo de informação abundante e nem sempre fiável. Perante uma notícia partilhada nas redes sociais, perguntar quem a escreveu, com que fontes e com que interesse é a melhor defesa contra a desinformação. Uma escola que treina estas perguntas forma cidadãos mais difíceis de enganar.\nPoderá objetar-se que não se formulam boas perguntas sem nada saber, e é verdade: a curiosidade precisa de conhecimentos sobre os quais trabalhar. Por isso, não proponho que a escola deixe de ensinar respostas, mas que as apresente como pontos de partida e não como pontos de chegada.\nEm suma, numa época em que as respostas estão à distância de um clique, o que distingue quem aprende é a capacidade de perguntar bem. É essa capacidade que a escola deve, acima de tudo, cultivar."
+     }
     }
    ]
   }
- ]
+ ],
+ "previousVersion": {
+  "until": "2027-01-02",
+  "items": {
+   "PT639-FULL2-G1-Q3-2027": {
+    "id": "PT639-FULL2-G1-Q3",
+    "year": "12.º",
+    "domain": "educacao-literaria",
+    "competencyId": "pt-literatura-temas",
+    "sourceOrigin": "original",
+    "reviewStatus": "prototype",
+    "responseType": "multiple-choice",
+    "cognitive": "interpretar",
+    "groupItemNumber": 3,
+    "classificationMode": "best-of-five",
+    "difficultyTarget": 3,
+    "prompt": "Na última estrofe, o sujeito poético conclui que",
+    "options": [
+     "voltar ao espaço da infância lhe devolveria a espontaneidade que entretanto perdeu.",
+     "a consciência o acompanharia mesmo que regressasse ao espaço da infância.",
+     "o pomar perdeu com o tempo o valor que tinha quando ele era criança.",
+     "recordar o muro é mais intenso do que ter vivido a própria infância."
+    ],
+    "answerIndex": 1,
+    "explanation": "O sujeito poético sabe que, se regressasse ao muro, levaria consigo «este olhar que pesa» e pensaria o lugar em vez de o viver: a consciência não fica para trás.",
+    "gradingMode": "deterministic",
+    "maxPoints": 13
+   },
+   "PT639-FULL2-G1-Q6-2027": {
+    "id": "PT639-FULL2-G1-Q6",
+    "year": "12.º",
+    "domain": "educacao-literaria",
+    "competencyId": "pt-literatura-voz",
+    "sourceOrigin": "original",
+    "reviewStatus": "prototype",
+    "responseType": "multiple-choice",
+    "cognitive": "interpretar",
+    "groupItemNumber": 6,
+    "classificationMode": "best-of-five",
+    "difficultyTarget": 3,
+    "prompt": "A réplica «Ninguém fala nisso. Acontece.» sugere que Tomás",
+    "options": [
+     "receia que a partida leve, sem que ninguém o queira, a um afastamento duradouro.",
+     "acusa a filha de esconder que já decidiu não voltar para casa depois dos estudos.",
+     "considera que a distância entre as duas cidades torna o regresso impossível.",
+     "quer convencer a filha a recusar a vaga, lembrando-lhe tudo aquilo que deixará para trás."
+    ],
+    "answerIndex": 0,
+    "explanation": "Tomás admite que ninguém planeia afastar-se, mas que o afastamento acaba por acontecer: teme uma separação que ninguém deseja. Antes, dissera que é possível «ir e vir», e no fim afirma estar contente.",
+    "gradingMode": "deterministic",
+    "maxPoints": 13
+   }
+  },
+  "passages": {
+   "PT639-FULL2-G3-002": {
+    "passageId": "PT639-FULL2-G3-001",
+    "year": "12.º",
+    "domain": "escrita",
+    "title": "Grupo III — Produção escrita",
+    "sourceOrigin": "original",
+    "text": "Num tempo em que quase todas as respostas podem ser encontradas em segundos, há quem defenda que a escola deveria ensinar menos a dar respostas certas e mais a formular boas perguntas.",
+    "items": [
+     {
+      "id": "PT639-FULL2-G3-Q1",
+      "year": "12.º",
+      "domain": "escrita",
+      "competencyId": "pt-escrita-opiniao",
+      "sourceOrigin": "original",
+      "reviewStatus": "prototype",
+      "responseType": "extended-writing",
+      "cognitive": "criar",
+      "groupItemNumber": 1,
+      "classificationMode": "mandatory",
+      "difficultyTarget": 4,
+      "prompt": "Escreve um texto de opinião bem estruturado, com 200 a 350 palavras, em que defendas um ponto de vista sobre a seguinte questão: deve a escola dar mais importância a ensinar a formular perguntas do que a ensinar respostas? Fundamenta o teu ponto de vista com, pelo menos, dois argumentos, ilustrando cada um deles com, pelo menos, um exemplo significativo.",
+      "referenceAnswer": "Uma resposta adequada toma uma posição clara sobre a questão — a favor, contra ou com uma posição matizada e assumida —, desenvolve pelo menos dois argumentos distintos, ilustra cada um com, pelo menos, um exemplo pertinente (da escola, da ciência, do quotidiano ou da cultura), organiza introdução, desenvolvimento e conclusão e mantém coesão e correção linguística.",
+      "wordLimit": {
+       "min": 200,
+       "max": 350
+      },
+      "rubric": {
+       "criteria": [
+        {
+         "id": "genero-formato",
+         "label": "Respeita o género/formato pedido, explicita um ponto de vista e desenvolve a estrutura argumentativa solicitada.",
+         "points": 10,
+         "observations": [
+          {
+           "id": "genero-formato-1",
+           "label": "Assume inequivocamente uma posição sobre a questão e mantém o texto dentro do género de opinião."
+          },
+          {
+           "id": "genero-formato-2",
+           "label": "Respeita a extensão e apresenta uma estrutura argumentativa reconhecível."
+          }
+         ]
+        },
+        {
+         "id": "tema-pertinencia",
+         "label": "Trata o tema sem desvios relevantes, mobilizando argumentos e exemplos diversificados e pertinentes.",
+         "points": 10,
+         "observations": [
+          {
+           "id": "tema-pertinencia-1",
+           "label": "Desenvolve dois argumentos distintos diretamente relacionados com perguntas e respostas na escola."
+          },
+          {
+           "id": "tema-pertinencia-2",
+           "label": "Ilustra cada um dos dois argumentos com, pelo menos, um exemplo concreto que o sustenta; se só um dos argumentos estiver exemplificado (mesmo com vários exemplos), este parâmetro fica no nível intermédio."
+          }
+         ]
+        },
+        {
+         "id": "organizacao-coesao",
+         "label": "Organiza o texto com progressão coerente e usa adequadamente mecanismos de coesão textual.",
+         "points": 10,
+         "observations": [
+          {
+           "id": "organizacao-coesao-1",
+           "label": "Faz progredir as ideias entre introdução, desenvolvimento e conclusão sem repetições circulares."
+          },
+          {
+           "id": "organizacao-coesao-2",
+           "label": "Usa mecanismos de coesão adequados para ligar argumentos, exemplos e conclusão."
+          }
+         ]
+        },
+        {
+         "id": "correcao-linguistica",
+         "label": "Mantém correção sintática, lexical, ortográfica e de pontuação ao longo do texto.",
+         "points": 14,
+         "observations": [
+          {
+           "id": "correcao-linguistica-1",
+           "label": "Constrói frases sintaticamente corretas e claras, com vocabulário adequado e preciso."
+          },
+          {
+           "id": "correcao-linguistica-2",
+           "label": "Mantém ortografia e pontuação suficientemente corretas para não perturbar a leitura nem o sentido."
+          }
+         ]
+        }
+       ]
+      },
+      "gradingMode": "rubric-assisted-provisional",
+      "maxPoints": 44,
+      "scoringGuidance": {
+       "strong": "Assume uma posição clara (a favor, contra ou matizada), sustenta-a com dois argumentos distintos e exemplos concretos, e organiza o texto com coesão e correção; a posição escolhida não é, em si, valorizada nem penalizada.",
+       "partial": "Assume uma posição, mas desenvolve apenas um argumento, exemplifica só um dos dois argumentos, usa exemplos genéricos ou deixa a estrutura argumentativa pouco clara.",
+       "insufficient": "Não assume posição, desvia-se da questão (por exemplo, fala da escola em geral), não apresenta argumentos ou fica muito aquém da extensão pedida.",
+       "acceptableVariants": [
+        "Aceitar posições a favor, contra ou matizadas, desde que assumidas e fundamentadas.",
+        "Aceitar exemplos da experiência escolar, da ciência, da história, da cultura ou do quotidiano quando forem pertinentes.",
+        "Não exigir palavras-chave nem coincidência com a resposta de referência; avaliar formulações semanticamente equivalentes."
+       ],
+       "commonPitfalls": [
+        "Responder sim ou não sem desenvolver argumentos distintos.",
+        "Apresentar exemplos que repetem o argumento sem o sustentar.",
+        "Escrever um texto expositivo sobre a escola sem tomar posição sobre a questão."
+       ]
+      },
+      "exampleAnswer": "Vivemos rodeados de respostas. Basta escrever meia dúvida num motor de busca para obter dezenas de soluções em segundos. Neste contexto, defendo que a escola deve dar mais importância a ensinar a formular perguntas do que a transmitir respostas, sem abdicar, contudo, dos conhecimentos essenciais.\nEm primeiro lugar, quem sabe perguntar aprende de forma mais autónoma. Uma resposta decorada serve para um teste; uma boa pergunta serve para continuar a aprender. Por exemplo, numa aula de Física, o aluno que pergunta por que razão, no vácuo, um objeto pesado e um objeto leve caem ao mesmo tempo está a construir o raciocínio que o leva à lei, em vez de se limitar a memorizá-la.\nEm segundo lugar, formular perguntas desenvolve o espírito crítico, indispensável num tempo de informação abundante e nem sempre fiável. Perante uma notícia partilhada nas redes sociais, perguntar quem a escreveu, com que fontes e com que interesse é a melhor defesa contra a desinformação. Uma escola que treina estas perguntas forma cidadãos mais difíceis de enganar.\nPoderá objetar-se que não se formulam boas perguntas sem nada saber, e é verdade: a curiosidade precisa de conhecimentos sobre os quais trabalhar. Por isso, não proponho que a escola deixe de ensinar respostas, mas que as apresente como pontos de partida e não como pontos de chegada.\nEm suma, numa época em que as respostas estão à distância de um clique, o que distingue quem aprende é a capacidade de perguntar bem. É essa capacidade que a escola deve, acima de tudo, cultivar."
+     }
+    ]
+   }
+  }
+ }
 }

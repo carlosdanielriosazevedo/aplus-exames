@@ -6,6 +6,7 @@ import {
   classifyPortugueseFullExamResults,
   portuguesePassagePrototypeExam
 } from "../../app/data/portuguesePassagePrototype.js";
+import {isPortugueseOpenResponse} from "../../app/lib/portugueseEngine.js";
 
 describe("Portuguese full practice exam",()=>{
   const exam=PORTUGUESE_FULL_PRACTICE_EXAM;
@@ -35,7 +36,9 @@ describe("Portuguese full practice exam",()=>{
     const optional=exam.items.filter(item=>item.classificationMode==="best-of-five");
     expect(mandatory).toHaveLength(10);
     expect(optional).toHaveLength(5);
-    expect(optional.every(item=>item.responseType==="multiple-choice"&&item.maxPoints===13)).toBe(true);
+    // Os cinco opcionais da 1.ª fase de 2026: itens 3 e 6 do Grupo I e três escolhas múltiplas do Grupo II.
+    expect(optional.map(item=>item.responseType)).toEqual(["gap-selection","statement-selection","multiple-choice","multiple-choice","multiple-choice"]);
+    expect(optional.every(item=>item.gradingMode==="deterministic"&&item.maxPoints===13)).toBe(true);
     expect(exam.scoringPolicy).toEqual({
       mandatoryCount:10,
       optionalCount:5,
@@ -47,20 +50,21 @@ describe("Portuguese full practice exam",()=>{
     const results=exam.items.map(item=>({
       itemId:item.id,
       points:item.classificationMode==="best-of-five"
-        ?({"PT639-FULL-G1-Q3":13,"PT639-FULL-G1-Q6":0,"PT639-FULL-G2-Q3":13,"PT639-FULL-G2-Q4":0,"PT639-FULL-G2-Q5":13}[item.id]??0)
+        ?({"PT639-FULL-G1-Q3-2027":13,"PT639-FULL-G1-Q6-2027":0,"PT639-FULL-G2-Q3":13,"PT639-FULL-G2-Q4":0,"PT639-FULL-G2-Q5":13}[item.id]??0)
         :item.responseType==="multiple-choice"?13:null
     }));
     const classification=classifyPortugueseFullExamResults(results);
-    expect(classification.selectedOptionalItemIds).toEqual(["PT639-FULL-G1-Q3","PT639-FULL-G2-Q3","PT639-FULL-G2-Q5"]);
-    expect(classification.excludedOptionalItemIds).toEqual(["PT639-FULL-G1-Q6","PT639-FULL-G2-Q4"]);
+    expect(classification.selectedOptionalItemIds).toEqual(["PT639-FULL-G1-Q3-2027","PT639-FULL-G2-Q3","PT639-FULL-G2-Q5"]);
+    expect(classification.excludedOptionalItemIds).toEqual(["PT639-FULL-G1-Q6-2027","PT639-FULL-G2-Q4"]);
     expect(classification.pendingItemIds).toContain("PT639-FULL-G3-Q1");
   });
 
   it("keeps open-answer grading conservative and gives writing 44 points",()=>{
-    expect(exam.responseTypes).toEqual({"restricted-response":5,"multiple-choice":9,"extended-writing":1});
-    const objective=exam.items.filter(item=>item.responseType==="multiple-choice");
-    const open=exam.items.filter(item=>item.responseType!=="multiple-choice");
-    expect(objective.every(item=>item.gradingMode==="deterministic"&&Number.isInteger(item.answerIndex))).toBe(true);
+    expect(exam.responseTypes).toEqual({"restricted-response":5,"multiple-choice":7,"gap-selection":1,"statement-selection":1,"extended-writing":1});
+    const open=exam.items.filter(isPortugueseOpenResponse);
+    const objective=exam.items.filter(item=>!isPortugueseOpenResponse(item));
+    expect(objective).toHaveLength(9);
+    expect(objective.every(item=>item.gradingMode==="deterministic"&&item.explanation)).toBe(true);
     expect(open.every(item=>item.gradingMode!=="deterministic"&&item.rubric?.criteria?.length>0&&item.referenceAnswer)).toBe(true);
     const writing=exam.items.find(item=>item.responseType==="extended-writing");
     expect(writing.wordLimit).toEqual({min:200,max:350});

@@ -12,7 +12,7 @@ export const PORTUGUESE_FULL_EXAM_MODELS=Object.freeze([
     id:"full-2",
     label:"Exame Completo · Modelo 2",
     pausedTitle:"Exame Completo de Português · Modelo 2",
-    summary:"15 itens · 120 min + 30 min · poema, cena dramática e texto de opinião originais"
+    summary:"15 itens · 120 min + 30 min · poema, cena dramática e cartoon originais"
   })
 ]);
 

@@ -4,7 +4,7 @@
 // A app não dá nota a estas respostas (decisões de 2026-12-06 e 2026-12-14). Estas funções dizem a que
 // nível do exame corresponde o que o aluno escolheu e o que falta para o seguinte; os pontos só servem
 // para mostrar a tabela do exame: não se somam, não se guardam e não contam para nada.
-import {EXPOSITORY_ITEM_IDS,LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,PORTUGUESE_EXAM_GRIDS,TYPE_B_ALONE,TYPE_B_WEIGHT} from "../data/portugueseExamCriteria.js";
+import {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,PORTUGUESE_EXAM_GRIDS,TYPE_B_ALONE,TYPE_B_WEIGHT,WRITING_GENRES} from "../data/portugueseExamCriteria.js";
 
 export const TOPIC_LEVELS=Object.freeze([
   {id:"met",label:"Explicado"},
@@ -28,6 +28,11 @@ export function portugueseExamKind(item){
   return (item.wordLimit?.min??0)>=80?"exposicao":"resposta";
 }
 
+// O género do texto do Grupo III, que o item diz em «textGenre».
+export function portugueseWritingGenre(item){
+  return portugueseExamKind(item)==="texto"?WRITING_GENRES.find(genre=>genre.id===item.textGenre)||WRITING_GENRES[0]:null;
+}
+
 const grids=new WeakMap();
 export function portugueseExamGrid(item){
   const kind=portugueseExamKind(item);
@@ -39,7 +44,7 @@ export function portugueseExamGrid(item){
 function build(item,kind){
   const {maxPoints,parameters}=PORTUGUESE_EXAM_GRIDS[kind],topics=item.answerTopics?.length===2?item.answerTopics:GENERIC_TOPICS;
   return {kind,maxPoints,needsEvidence:NEEDS_EVIDENCE.test(item.prompt||""),parameters:parameters.map(parameter=>{
-    const genre=parameter.genres?.[EXPOSITORY_ITEM_IDS.includes(item.id)?"exposicao":"opiniao"],{genres,...rest}={...parameter,...genre};
+    const genre=parameter.genres?.[portugueseWritingGenre(item)?.id],{genres,...rest}={...parameter,...genre};
     const checks=rest.kind==="topics"?[
       ...topics.map((label,index)=>({id:`topico-${index+1}`,kind:"topic",title:`Tópico ${index+1}`,label,focus:"Explicar bem cada aspeto pedido"})),
       ...(rest.linking?[{id:"ligacao",kind:"linking",title:"Ligação das ideias",label:"As ideias estão ligadas e seguem uma ordem?",focus:"Ligar as ideias e dar-lhes uma ordem"}]:[])
@@ -112,7 +117,9 @@ function parameterOutcome(parameter,assessment){
   }else if(parameter.kind==="levels"){
     const {level}=assessment[parameter.id].value,index=parameter.levels.length-level;
     points=parameter.levels[index]?.points??0;
-    if(index>0)next.push(`Para o nível acima: ${parameter.levels[index-1].text.charAt(0).toLowerCase()}${parameter.levels[index-1].text.slice(1)}`);
+    // O que falta diz-se com o nível mais alto: os do meio só descrevem falhas («tem uma ou outra falha»).
+    const [top]=parameter.levels;
+    if(index>0)next.push(`Para o nível ${parameter.levels.length}: ${top.text.charAt(0).toLowerCase()}${top.text.slice(1)}`);
   }else{
     const {a,b}=assessment[parameter.id].value;
     ({points,weight}=languageOutcome(parameter.points,{a,b}));
@@ -147,4 +154,4 @@ export function examLengthRule(item,words){
   return {applies:true,off,zero,deduction:zero?0:Math.min(LENGTH_RULES.maxDeduction,off*LENGTH_RULES.pointsPerWord)};
 }
 
-export {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,TYPE_B_ALONE,TYPE_B_WEIGHT};
+export {LANGUAGE_ERRORS,LANGUAGE_SCALES,LENGTH_RULES,TYPE_B_ALONE,TYPE_B_WEIGHT,WRITING_GENRES};

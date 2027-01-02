@@ -14,7 +14,7 @@ export default function PortuguesePassageMiniExamRoute({s,setS,onExit}){
   const savedMeta=portugueseMiniExamMeta(savedExamId);
   const savedAllowed=isPortugueseFullExamId(savedExamId)?currentYear==="12.º":savedMeta?.year===currentYear;
   const examId=(pending||savedAllowed?savedExamId:null)||portugueseMiniExamsForYear(currentYear)[0]?.id||"mini-1";
-  const exam=portuguesePassagePrototypeExam(examId);
+  const exam=portuguesePassagePrototypeExam(examId,pending?.examId===examId?pending.itemIds:null);
   const fullExam=portugueseFullExamModel(examId);
   const label=fullExam?fullExam.pausedTitle:(portugueseMiniExamMeta(examId)?.title||"Mini-exame de Português");
   const itemIds=exam.items.map(item=>item.id);

@@ -141,12 +141,12 @@ test("Exame Completo · Grupo III: níveis do exame, erros até 15 e desconto de
   page.on("dialog",dialog=>dialog.accept());
   await openFullExamReview(page,[["Ir para Grupo III, item 1",words(353)]]);
 
-  const grid=page.locator("#ptx-review-PT639-FULL2-G3-Q1 .examGrid");
+  const grid=page.locator("#ptx-review-PT639-FULL2-G3-Q1-2027 .examGrid");
   await expect(grid).toContainText("Extensão: 353 palavras");
   await expect(grid).toContainText("São 3 palavras a mais do que o pedido (200 a 350). No exame, descontam 3 pontos.");
   await choose(grid,"Género e formato",/^Nível 3/u);
   await expect(grid.getByText("No exame: nível 3 de 4",{exact:true})).toBeVisible();
-  await expect(grid).toContainText("Para o nível acima: defende um ponto de vista claro");
+  await expect(grid).toContainText("Para o nível 4: descreve a imagem com os elementos que mais contam");
   await choose(grid,"Tema e pertinência",/^Nenhum destes/u);
   await expect(grid).toContainText("Fora do género ou do tema, no exame o texto vale zero");
   await choose(grid,"Tema e pertinência",/^Nível 4/u);
