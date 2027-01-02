@@ -120,8 +120,8 @@ test("Exame Completo · completar o texto e escolher três afirmações valem a 
   const statements=page.getByRole("group",{name:"Escolhe 3 afirmações"}).getByRole("checkbox");
   for(const index of [0,1,2])await statements.nth(index).click();
   await expect(page.getByText(/^Já tens 3\./u)).toBeVisible();
-  // Uma quarta não entra.
-  await statements.nth(4).click({force:true});
+  // Uma quarta não entra. (O toque vai direto ao botão: em ecrãs baixos, a barra «Seguinte» pode tapá-lo.)
+  await statements.nth(4).dispatchEvent("click");
   await expect(statements.nth(4)).toHaveAttribute("aria-checked","false");
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 
