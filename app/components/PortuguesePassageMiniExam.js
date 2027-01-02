@@ -6,6 +6,8 @@ import {snapshotSelfAssessment} from "../lib/portugueseSelfAssessment";
 import {gridOutcome,parameterStatuses,portugueseExamChecks,portugueseExamGrid} from "../lib/portugueseExamGrid";
 import {portugueseWordCount,portugueseWordLimitFeedback} from "../lib/portugueseWordLimit";
 import PortugueseExamGrid from "./PortugueseExamGrid";
+import {ReferenceText,SelectionQuestion,SelectionReview,TaskFigure,WritingRequirements} from "./PortugueseTaskParts";
+import {isPortugueseSelection,portugueseSelectionAnswered} from "../lib/portugueseSelection";
 import {loadPortugueseWritingMemory,recordPortugueseWritingMemory,savePortugueseWritingMemory,writingMemoryInsight,writingMemoryProfile} from "../lib/portugueseWritingMemory";
 import {writingResolvedAttentions,writingActivePreAnswerFocus} from "../lib/portugueseWritingProgress";
 import {portugueseMiniExamDraftSnapshot} from "../lib/portugueseMiniExamDraft";
@@ -20,11 +22,14 @@ const ExamSubmissionCheck=dynamic(()=>import("./ExamSubmissionCheck"),{ssr:false
 
 function answerFilled(item,value){
   if(item.responseType==="multiple-choice")return Number.isInteger(value);
+  if(isPortugueseSelection(item))return portugueseSelectionAnswered(item,value);
   // Respostas escritas: pelo menos 8 palavras (decisão de 2026-12-14).
   return textAnswerGiven(item,value);
 }
 
-// A escolha múltipla e a resposta curta têm uma resposta certa: a app corrige-as, como nas missões.
+const FORMAT_LABELS={"multiple-choice":"Escolha múltipla","gap-selection":"Completar o texto","statement-selection":"Três afirmações em cinco","extended-writing":"Produção escrita","short-answer":"Resposta curta"};
+
+// A seleção e a resposta curta têm uma resposta certa: a app corrige-as, como nas missões.
 const isClosed=item=>!isPortugueseOpenResponse(item);
 function resultFor(item,value){
   return isClosed(item)?gradePortugueseStudentResponse(item,value):{final:false,correct:null};
@@ -272,15 +277,18 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
             const priorPattern=writingMemoryInsight(writingMemory,withExamParameters(row),{excludeAttemptId:attemptId});
             const openStatus=isClosed(row)?null:!answerFilled(row,value)?(requiresWrittenMinimum(row)&&writtenAnswerTooShort(value)?"Curta demais":"Sem resposta"):summary.complete?"Revisão concluída":"Por rever";
             return <article id={"ptx-review-"+row.id} className="ptx-review-item" key={row.id}>
-              <div className="ptx-review-top"><span>{row.id.split("-").at(-1)}</span>{isClosed(row)?<strong className={result.correct?"is-correct":"is-wrong"}>{answerFilled(row,value)?(result.correct?"Correta":"A rever"):"Sem resposta"}</strong>:<strong className={summary.complete?"is-correct":"is-pending"}>{openStatus}</strong>}</div>
-              {reviewBlock.type==="single-item"&&row.stimulus&&<p className="ptx-review-stimulus">{row.stimulus}</p>}<h3>{row.prompt}</h3>
-              {isClosed(row)?<>
+              <div className="ptx-review-top"><span>{isFullExam?fullItemLabel(row.id):`Questão ${exam.items.indexOf(row)+1}`}</span>{isClosed(row)?<strong className={result.correct?"is-correct":"is-wrong"}>{answerFilled(row,value)?(result.correct?"Correta":"A rever"):"Sem resposta"}</strong>:<strong className={summary.complete?"is-correct":"is-pending"}>{openStatus}</strong>}</div>
+              {reviewBlock.type==="single-item"&&row.stimulus&&<p className="ptx-review-stimulus">{row.stimulus}</p>}<h3>{row.prompt}</h3>{row.figure&&<TaskFigure figure={row.figure}/>}
+              {isPortugueseSelection(row)?<>
+                <SelectionReview item={row} value={value} correct={!!result.correct}/>
+                <p className="ptx-explanation">{row.explanation}</p>
+              </>:isClosed(row)?<>
                 <p><b>A tua resposta:</b> {(row.responseType==="multiple-choice"?row.options[value]:String(value||"").trim())||"—"}</p>
                 {!result.correct&&<p><b>Resposta correta:</b> {row.responseType==="multiple-choice"?row.options[row.answerIndex]:row.acceptedAnswers?.[0]}</p>}
                 <p className="ptx-explanation">{row.explanation}</p>
               </>:<>
                 <p className="ptx-open-answer"><b>A tua resposta atual:</b> {String(value||"").trim()||"—"}</p>
-                <details open={answerFilled(row,value)}><summary>Resposta de referência</summary><p>{row.referenceAnswer}</p></details>
+                <details open={answerFilled(row,value)}><summary>Resposta de referência</summary><ReferenceText item={row}/></details>
                 {row.exampleAnswer&&<details className="ptx-example-answer"><summary>Ver um exemplo de resposta completa</summary><p className="ptx-example-note">É uma resposta possível entre muitas: outras obras, posições e exemplos podem valer o mesmo.</p>{row.exampleAnswer.split("\n").map((paragraph,index)=><p key={index}>{paragraph}</p>)}</details>}
                 {row.scoringGuidance&&<details className="ptx-quality-guide"><summary>Outras respostas certas e erros frequentes</summary>
                   <div className="ptx-quality-notes">
@@ -321,16 +329,16 @@ export default function PortuguesePassageMiniExam({exam,examId="mini-1",initialD
     <nav className={`ptx-question-nav ${isFullExam?"is-full-exam":""}`} aria-label="Navegação entre questões">{navigationGroups.map(group=><div className="ptx-nav-group" key={group.label}><span className="ptx-nav-group-label">{group.label}</span><div>{group.items.map(({row,rowIndex})=><button key={row.id} className={`${rowIndex===index?"is-active":""} ${answerFilled(row,answers[row.id])?"is-answered":""} ${markedForReview.includes(row.id)?"is-marked":""} ${isFullExam&&row.classificationMode==="best-of-five"?"is-optional":""}`} onClick={()=>goTo(rowIndex)} aria-label={`Ir para ${isFullExam?`${group.label}, item ${row.groupItemNumber??rowIndex+1}`:`questão ${rowIndex+1}`}`}>{isFullExam?(row.groupItemNumber??rowIndex+1):(rowIndex+1)}</button>)}</div></div>)}</nav>
     <button className="ptx-mobile-text-toggle" onClick={()=>setMobileTextOpen(current=>!current)}>{mobileTextOpen?"Fechar texto":"Ver texto-base"}</button>
     <div className="ptx-workspace">
-      <aside className={`ptx-passage ${mobileTextOpen?"is-mobile-open":""}`}><span className="ptx-passage-label">{block.type==="shared-passage"?(isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · texto-base`:`Texto-base · questões ${exam.items.indexOf(block.items[0])+1}–${exam.items.indexOf(block.items.at(-1))+1}`):"Suporte da questão"}</span><h2>{block.type==="shared-passage"?block.title:(item.passageTitle||"Item autónomo")}</h2><p>{block.type==="shared-passage"?block.passageText:item.stimulus}</p></aside>
+      <aside className={`ptx-passage ${mobileTextOpen?"is-mobile-open":""}`}><span className="ptx-passage-label">{block.type==="shared-passage"?(isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · texto-base`:`Texto-base · questões ${exam.items.indexOf(block.items[0])+1}–${exam.items.indexOf(block.items.at(-1))+1}`):"Suporte da questão"}</span><h2>{block.type==="shared-passage"?block.title:(item.passageTitle||"Item autónomo")}</h2><p>{block.type==="shared-passage"?block.passageText:item.stimulus}</p>{item.figure&&<TaskFigure figure={item.figure}/>}</aside>
       <section className="ptx-question-card">
-        <div className="ptx-question-meta"><span>{isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · Item ${item.groupItemNumber??index+1}`:`Questão ${index+1}`}</span><span>{item.responseType==="multiple-choice"?"Escolha múltipla":item.responseType==="extended-writing"?"Produção escrita":item.responseType==="short-answer"?"Resposta curta":"Resposta restrita"}</span></div>{isFullExam&&<div className={`ptx-classification-badge ${item.classificationMode==="best-of-five"?"is-optional":"is-mandatory"}`}>{item.classificationMode==="best-of-five"?"Item opcional · contam os 3 melhores de 5":"Item obrigatório"}</div>}<h2>{item.prompt}</h2>
-        {item.responseType==="multiple-choice"?<div className="ptx-options">{item.options.map((option,optionIndex)=><button key={optionIndex} className={answers[item.id]===optionIndex?"is-selected":""} onClick={()=>setAnswer(optionIndex)}><span>{String.fromCharCode(65+optionIndex)}</span>{option}</button>)}</div>:item.responseType==="short-answer"?<input className="portugueseShortAnswer" aria-label="A tua resposta" value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>:<div className="ptx-open-editor">
+        <div className="ptx-question-meta"><span>{isFullExam?`${String(item.passageTitle||"").split("—")[0].trim()} · Item ${item.groupItemNumber??index+1}`:`Questão ${index+1}`}</span><span>{FORMAT_LABELS[item.responseType]||"Resposta restrita"}</span></div>{isFullExam&&<div className={`ptx-classification-badge ${item.classificationMode==="best-of-five"?"is-optional":"is-mandatory"}`}>{item.classificationMode==="best-of-five"?"Item opcional · contam os 3 melhores de 5":"Item obrigatório"}</div>}{item.figure&&<TaskFigure figure={item.figure}/>}<h2>{item.prompt}</h2><WritingRequirements item={item}/>
+        {isPortugueseSelection(item)?<SelectionQuestion key={item.id} item={item} value={answers[item.id]} onChange={setAnswer}/>:item.responseType==="multiple-choice"?<div className="ptx-options">{item.options.map((option,optionIndex)=><button key={optionIndex} className={answers[item.id]===optionIndex?"is-selected":""} onClick={()=>setAnswer(optionIndex)}><span>{String.fromCharCode(65+optionIndex)}</span>{option}</button>)}</div>:item.responseType==="short-answer"?<input className="portugueseShortAnswer" aria-label="A tua resposta" value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>:<div className="ptx-open-editor">
           {activeWritingFocus.available&&!dismissedWritingFocus[item.id]&&<aside className="ptx-memory-focus" aria-label="Foco antes de responder">
             <div className="ptx-memory-focus-head"><div><span>Memória de escrita</span><strong>Antes de responder, escolhe 1–2 pontos para vigiar</strong></div><button type="button" onClick={()=>setDismissedWritingFocus(current=>({...current,[item.id]:true}))}>Ocultar</button></div>
             <p>Este lembrete vem do histórico de avaliações e revisões anteriores no mesmo domínio. Pontos que deixaram de ser atenção recorrente nas tentativas recentes deixam de aparecer aqui.</p>
             <ul>{activeWritingFocus.rows.map(focus=><li key={focus.criterionId}><b>{focus.prompt}</b><span>{focus.message}</span></li>)}</ul>
           </aside>}
-          <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={9}/><div className="ptx-word-row"><span>{portugueseWordCount(answers[item.id])} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div><small className="ptx-word-rule">{portugueseWordLimitFeedback(item,answers[item.id]).exam}</small>{requiresWrittenMinimum(item)&&writtenAnswerMinimumHint(answers[item.id])&&<small className="writtenMinimumHint">{writtenAnswerMinimumHint(answers[item.id])}</small>}<p>As respostas abertas não têm nota automática: no fim, comparas a tua resposta com a grelha de critérios.</p></div>}
+          <textarea value={answers[item.id]||""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve aqui a tua resposta…" rows={item.responseType==="extended-writing"?16:9}/><div className="ptx-word-row"><span>{portugueseWordCount(answers[item.id])} palavras</span><span>Objetivo: {item.wordLimit?.min}–{item.wordLimit?.max}</span></div><small className="ptx-word-rule">{portugueseWordLimitFeedback(item,answers[item.id]).exam}</small>{requiresWrittenMinimum(item)&&writtenAnswerMinimumHint(answers[item.id])&&<small className="writtenMinimumHint">{writtenAnswerMinimumHint(answers[item.id])}</small>}<p>As respostas abertas não têm nota automática: no fim, comparas a tua resposta com a grelha de critérios.</p></div>}
         <button type="button" className={"examMarkButton "+(markedForReview.includes(item.id)?"is-marked":"")} onClick={()=>toggleMarked(item.id)}>{markedForReview.includes(item.id)?"★ Marcada para rever":"☆ Marcar para rever"}</button>
         <div className="ptx-actions questionActionBar"><button className="ptx-ghost" onClick={()=>goTo(index-1)} disabled={index===0}>Anterior</button>{index<exam.itemCount-1?<button className="ptx-primary" onClick={()=>goTo(index+1)}>Seguinte</button>:<button className="ptx-primary" onClick={()=>setSubmitCheck(true)}>Terminar e rever o exame</button>}</div>
       </section>

@@ -328,9 +328,10 @@
       "sourceOrigin": "original",
       "reviewStatus": "prototype",
       "responseType": "extended-writing",
+      "textGenre": "opiniao",
       "cognitive": "criar",
       "stimulus": "Uma comunidade pretende transformar um edifício devoluto num espaço cultural com sala de leitura, exposições e atividades abertas a diferentes idades.",
-      "prompt": "Escreve um texto de opinião sobre a importância de reutilizar espaços existentes para fins culturais. Escreve 200 a 300 palavras.",
+      "prompt": "Escreve um texto de opinião, com 200 a 350 palavras, sobre a importância de reutilizar espaços existentes para fins culturais.",
       "rubric": {
         "maxPoints": 44,
         "criteria": [
@@ -356,12 +357,19 @@
           }
         ]
       },
-      "referenceAnswer": "A reutilização de edifícios existentes pode aproximar atividades culturais das comunidades sem exigir sempre a construção de novos equipamentos. Um espaço devoluto pode ganhar uma nova função e, ao mesmo tempo, preservar parte da memória do lugar. A criação de uma sala de leitura permite desenvolver hábitos de leitura e disponibilizar recursos a pessoas que não tenham esses materiais em casa. As exposições podem valorizar artistas, documentos ou histórias locais, enquanto as atividades abertas a diferentes idades favorecem o encontro entre membros da comunidade. Um espaço deste tipo pode ainda reforçar a participação cívica, criando oportunidades de acesso regular a iniciativas culturais diversificadas. Reutilizar um edifício também pode ser uma forma de aproveitar infraestruturas já existentes e reduzir a necessidade de abandonar ou demolir espaços que continuam a ter potencial. Contudo, a reutilização não resolve automaticamente todos os problemas de acesso à cultura. É necessário garantir horários adequados, acessibilidade, divulgação e condições para que diferentes pessoas possam participar. Por isso, transformar um edifício devoluto num espaço cultural deve ser acompanhado de uma programação regular e de uma preocupação efetiva com as necessidades da comunidade. Para que a proposta seja eficaz, importa ainda acompanhar a participação e adaptar as atividades às necessidades identificadas ao longo do tempo. Assim, o projeto pode unir preservação, utilização contemporânea e participação cultural, dando uma nova vida a um espaço sem apagar a sua história.",
+      "referenceAnswer": "Em muitas localidades há edifícios fechados há anos: antigas escolas, fábricas, cinemas. Na minha opinião, devolver-lhes a vida como espaços culturais é uma escolha mais sensata do que deixá-los cair ou construir de raiz.\n\nAntes de mais, reutilizar preserva a memória de um lugar. Um edifício guarda a história de quem lá trabalhou, estudou ou se divertiu, e essa história perde-se com a demolição. A Central Tejo, em Lisboa, é um bom exemplo: a antiga central elétrica tornou-se um museu sem esconder as caldeiras que, durante décadas, ajudaram a iluminar a cidade. Trata-se de uma solução inteligente, porque acrescenta futuro sem apagar o passado.\n\nAlém disso, um espaço cultural no centro de uma comunidade aproxima pessoas que, de outro modo, não se cruzariam. Pense-se numa antiga escola primária transformada em sala de leitura, com exposições e oficinas: de manhã, recebe os mais velhos, que ali leem o jornal; à tarde, os alunos, que ali estudam; ao sábado, famílias inteiras. Um edifício vazio não oferece nada a ninguém; um edifício partilhado combate o isolamento.\n\nÉ certo que as obras custam dinheiro e que nem todas as construções podem ser recuperadas. Contudo, abandonar também tem custos: degrada as ruas e entristece quem nelas vive.\n\nConcluo, pois, que reutilizar espaços para a cultura é um gesto de respeito pela história e de generosidade para com a comunidade. Antes de construir mais, convém olhar melhor para o que já existe.",
+      "referenceParts": [
+        "Ponto de vista",
+        "1.º argumento, com exemplo",
+        "2.º argumento, com exemplo",
+        "Resposta a uma objeção",
+        "Conclusão"
+      ],
       "gradingMode": "rubric-assisted-provisional",
       "maxPoints": 44,
       "wordLimit": {
         "min": 200,
-        "max": 300
+        "max": 350
       }
     },
     {
@@ -372,9 +380,10 @@
       "sourceOrigin": "original",
       "reviewStatus": "prototype",
       "responseType": "extended-writing",
+      "textGenre": "exposicao",
       "cognitive": "criar",
       "stimulus": "Uma escola pretende divulgar um projeto de leitura que inclui empréstimo de livros, encontros de leitores e uma sessão mensal de recomendações.",
-      "prompt": "Escreve um texto expositivo em que apresentes as principais componentes do projeto e expliques a sua finalidade. Escreve 200 a 300 palavras.",
+      "prompt": "Escreve um texto expositivo, com 200 a 350 palavras, em que apresentes as principais componentes do projeto e expliques a sua finalidade.",
       "rubric": {
         "maxPoints": 44,
         "criteria": [
@@ -400,12 +409,19 @@
           }
         ]
       },
-      "referenceAnswer": "O projeto de leitura apresenta várias componentes que se complementam. O empréstimo de livros facilita o acesso regular a diferentes obras e permite que os alunos levem as leituras para casa, criando oportunidades de contacto com textos fora do horário das aulas. Os encontros de leitores acrescentam uma dimensão de partilha, pois permitem comentar livros, comparar interpretações e descobrir sugestões feitas por outros alunos. A sessão mensal de recomendações pode funcionar como momento de divulgação, tornando visíveis novas leituras e envolvendo estudantes que ainda não têm hábitos regulares de utilização da biblioteca. As três componentes têm, assim, funções diferentes: o empréstimo garante acesso, os encontros promovem interação e a sessão de recomendações favorece a circulação de sugestões. Em conjunto, o projeto procura criar hábitos de leitura e aproximar os alunos da biblioteca enquanto espaço de aprendizagem e encontro. A sua importância não depende apenas da quantidade de livros disponíveis, mas também das oportunidades criadas ao longo do ano letivo para escolher, ler e falar sobre textos. Uma iniciativa deste tipo pode contribuir para uma relação mais regular com a leitura e para uma comunidade escolar em que os livros sejam vistos como recursos partilhados e como ponto de partida para a troca de ideias.",
+      "referenceAnswer": "O projeto de leitura da escola destina-se a aproximar os alunos dos livros e é constituído por três componentes: o empréstimo de livros, os encontros de leitores e uma sessão mensal de recomendações. Cada uma responde a uma necessidade diferente.\n\nO empréstimo garante o acesso. Qualquer aluno pode requisitar um livro, levá-lo para casa e devolvê-lo dentro do prazo estabelecido. Deste modo, quem tem poucos livros em casa dispõe das mesmas leituras que os colegas. O contacto com o livro deixa também de depender do horário das aulas e passa a poder fazer-se ao serão, ao fim de semana ou nas férias.\n\nOs encontros de leitores, por sua vez, dão à leitura uma dimensão de partilha. Nestas reuniões, os participantes comentam a obra que leram, comparam interpretações e descobrem pormenores que lhes tinham escapado. Ler, que é habitualmente uma atividade individual, torna-se assim motivo de conversa entre alunos de turmas e de idades diferentes.\n\nPor último, a sessão mensal de recomendações serve para divulgar. Em poucos minutos, alguns leitores apresentam um livro de que gostaram e explicam a quem o aconselham. Esta componente dirige-se sobretudo aos alunos que ainda não têm hábitos de leitura, pois ajuda-os a escolher por onde começar.\n\nEm conjunto, as três componentes têm uma finalidade comum: formar leitores regulares. O empréstimo torna o livro acessível, os encontros dão-lhe sentido e as recomendações fazem-no circular.",
+      "referenceParts": [
+        "Apresentação do tema",
+        "1.º aspeto: o empréstimo",
+        "2.º aspeto: os encontros",
+        "3.º aspeto: as recomendações",
+        "Conclusão"
+      ],
       "gradingMode": "rubric-assisted-provisional",
       "maxPoints": 44,
       "wordLimit": {
         "min": 200,
-        "max": 300
+        "max": 350
       }
     }
   ]

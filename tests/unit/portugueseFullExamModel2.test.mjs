@@ -8,8 +8,11 @@ import {
   portuguesePassagePrototypeExam
 } from "../../app/data/portuguesePassagePrototype.js";
 import {classifyPortugueseFullExamResults} from "../../app/lib/portugueseFullExamClassification.js";
+import {portugueseItemById} from "../../app/data/portugueseContent.js";
+import {portugueseWritingGenre} from "../../app/lib/portugueseExamGrid.js";
 import {PORTUGUESE_FULL_EXAM_MODELS,isPortugueseFullExamId,portugueseFullExamModel} from "../../app/lib/portugueseFullExams.js";
 import {describePendingAssessment} from "../../app/lib/pendingAssessment.js";
+import {isPortugueseOpenResponse} from "../../app/lib/portugueseEngine.js";
 
 // Exame Completo de Português · Modelo 2 (2026-12-05): mesma estrutura do Modelo 1
 // (prova 639 de 2026), conteúdo original e sem itens repetidos.
@@ -25,7 +28,7 @@ describe("Português · Exame Completo · Modelo 2",()=>{
       durationMinutes:120,toleranceMinutes:30,itemCount:15,maxPoints:200,availablePoints:226
     });
     expect(exam.scoringPolicy).toEqual(PORTUGUESE_FULL_PRACTICE_EXAM.scoringPolicy);
-    expect(exam.responseTypes).toEqual({"restricted-response":5,"multiple-choice":9,"extended-writing":1});
+    expect(exam.responseTypes).toEqual({"restricted-response":5,"multiple-choice":7,"gap-selection":1,"statement-selection":1,"extended-writing":1});
     expect(exam.description).toContain("10 obrigatórios");
     expect(exam.description).toContain("3 melhores de 5 opcionais");
     expect(exam.description).toContain("Não é uma prova oficial do IAVE");
@@ -33,7 +36,7 @@ describe("Português · Exame Completo · Modelo 2",()=>{
     expect(exam.items.filter(item=>item.classificationMode==="mandatory")).toHaveLength(10);
     const optional=exam.items.filter(item=>item.classificationMode==="best-of-five");
     expect(optional).toHaveLength(5);
-    expect(optional.every(item=>item.responseType==="multiple-choice"&&item.maxPoints===13)).toBe(true);
+    expect(optional.every(item=>item.gradingMode==="deterministic"&&item.maxPoints===13)).toBe(true);
   });
 
   it("é original, de 12.º ano e protótipo, sem repetir o Modelo 1 nem os Mini-exames",()=>{
@@ -60,7 +63,7 @@ describe("Português · Exame Completo · Modelo 2",()=>{
 
   it("escolha múltipla: chave válida, posições equilibradas e sem pista de comprimento",()=>{
     const choice=sourceItems.filter(item=>item.responseType==="multiple-choice");
-    expect(choice).toHaveLength(9);
+    expect(choice).toHaveLength(7);
     const positions=[0,0,0,0];
     for(const item of choice){
       expect(item.options).toHaveLength(4);
@@ -77,7 +80,7 @@ describe("Português · Exame Completo · Modelo 2",()=>{
   });
 
   it("respostas abertas: grelha com observações, âncoras e variantes aceitáveis",()=>{
-    const open=exam.items.filter(item=>item.responseType!=="multiple-choice");
+    const open=exam.items.filter(isPortugueseOpenResponse);
     expect(open).toHaveLength(6);
     for(const item of open){
       expect(item.gradingMode).toMatch(/provisional/u);
@@ -100,7 +103,7 @@ describe("Português · Exame Completo · Modelo 2",()=>{
     const classification=classifyPortugueseFullExamResults(exam,results);
     expect(classification.selectedOptionalItemIds).toEqual([optionalIds[0],optionalIds[2],optionalIds[4]]);
     expect(classification.excludedOptionalItemIds).toEqual([optionalIds[1],optionalIds[3]]);
-    expect(classification.pendingItemIds).toContain("PT639-FULL2-G3-Q1");
+    expect(classification.pendingItemIds).toContain("PT639-FULL2-G3-Q1-2027");
     expect(classification.maxPoints).toBe(200);
     expect(classifyWithDefault(results,exam)).toEqual(classification);
   });
@@ -138,7 +141,7 @@ describe("Exame Completo de Português · Modelo 2 · segunda revisão",()=>{
   });
 
   it("#4 #8 há exemplos completos de resposta dentro dos limites de palavras",()=>{
-    for(const id of ["PT639-FULL2-G1-Q7","PT639-FULL2-G3-Q1"]){
+    for(const id of ["PT639-FULL2-G1-Q7"]){
       const row=item(id);
       expect(words(row.exampleAnswer),id).toBeGreaterThanOrEqual(row.wordLimit.min);
       expect(words(row.exampleAnswer),id).toBeLessThanOrEqual(row.wordLimit.max);
@@ -158,12 +161,11 @@ describe("Exame Completo de Português · Modelo 2 · segunda revisão",()=>{
     }
   });
 
-  it("#7 o enunciado e a grelha do G3 associam um exemplo a cada argumento e preveem crédito parcial",()=>{
-    const row=item("PT639-FULL2-G3-Q1");
-    expect(row.prompt).toMatch(/ilustrando cada um deles com, pelo menos, um exemplo/u);
-    const labels=row.rubric.criteria.flatMap(criterion=>criterion.observations.map(observation=>observation.label)).join(" ");
-    expect(labels).toMatch(/se só um dos argumentos estiver exemplificado/u);
-    expect(row.scoringGuidance.partial).toMatch(/exemplifica só um dos dois argumentos/u);
+  it("#7 o texto de opinião que era o G3 está no Treino e pede um exemplo por argumento",()=>{
+    const row=portugueseItemById("PT639-FND-338");
+    expect(row.prompt).toMatch(/ensinar a formular perguntas do que a ensinar respostas/u);
+    expect(portugueseWritingGenre(row).requirements.join(" ")).toMatch(/dois argumentos diferentes, cada um com um exemplo/u);
+    expect(row.referenceParts.filter(part=>/com exemplo/u.test(part))).toHaveLength(2);
   });
 
   it("a revisão do exame mostra o exemplo completo como uma resposta possível entre muitas",()=>{

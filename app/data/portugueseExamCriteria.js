@@ -23,9 +23,41 @@ export const LANGUAGE_ERRORS=Object.freeze([
 const language=points=>({id:"correcao-linguistica",kind:"errors",label:"Correção linguística",points,focus:"Rever a pontuação, a ortografia e a construção das frases"});
 const levels=(...rows)=>rows.map(([points,text])=>({points,text}));
 
-// Grupo III. O texto de opinião saiu na 2.ª fase e na época especial de 2026. A exposição não tem saído
-// neste grupo: o género adapta-se com a mesma lógica (dois aspetos, cada um concretizado).
+// Grupo III. O exame tem pedido um destes dois géneros: apreciação crítica (1.ª fase de 2026) ou texto de
+// opinião (2.ª fase e época especial). A exposição não tem saído neste grupo: adapta-se com a mesma
+// lógica (dois aspetos, cada um concretizado).
+// «requirements» é o que o enunciado do exame diz que o texto tem de ter, por palavras nossas. A ordem é
+// a do Treino.
+export const WRITING_GENRES=Object.freeze([
+  {id:"opiniao",label:"Texto de opinião",requirements:[
+    "o teu ponto de vista sobre o tema, dito com clareza;",
+    "dois argumentos diferentes, cada um com um exemplo que o mostre;",
+    "juízos de valor: o que achas justo, útil, perigoso…;",
+    "uma conclusão que feche o que defendeste."
+  ]},
+  {id:"apreciacao",label:"Apreciação crítica",requirements:[
+    "uma descrição da imagem, com os elementos que mais contam;",
+    "um comentário crítico apoiado em, pelo menos, três aspetos da imagem;",
+    "juízos de valor: o que resulta, o que emociona, o que não convence…;",
+    "uma conclusão que feche o que comentaste."
+  ]},
+  {id:"exposicao",label:"Texto expositivo",note:"No exame, o Grupo III tem pedido texto de opinião ou apreciação crítica. A exposição sai no Grupo I, mais curta.",requirements:[
+    "uma apresentação do tema;",
+    "pelo menos dois aspetos, cada um explicado com informação concreta;",
+    "um tom neutro, sem a tua opinião;",
+    "uma conclusão que feche o que explicaste."
+  ]}
+]);
 const GENRES={
+  apreciacao:{
+    levels:levels(
+      [10,"Descreve a imagem com os elementos que mais contam, comenta três ou mais aspetos diferentes, com juízos de valor, e fecha com uma conclusão a condizer."],
+      [8,"Comenta só dois aspetos, com tudo o resto feito; ou comenta três, com uma ou duas falhas no resto (descrição, juízos de valor, conclusão)."],
+      [5,"Comenta só um aspeto, com tudo o resto feito; ou comenta dois, com uma ou duas falhas no resto."],
+      [3,"Falha em quase todos estes pontos, ou mistura a apreciação com outro género."]
+    ),
+    none:"Não é uma apreciação crítica."
+  },
   opiniao:{
     levels:levels(
       [10,"Defende um ponto de vista claro com dois ou mais argumentos, cada um com um exemplo, aprecia o tema e fecha com uma conclusão a condizer."],
@@ -45,9 +77,6 @@ const GENRES={
     none:"Não é um texto expositivo."
   }
 };
-// Propostas de texto longo que pedem uma exposição; as outras pedem opinião ou argumentação.
-export const EXPOSITORY_ITEM_IDS=Object.freeze(["PT639-FND-310","PT639-FND-329","PT639-FND-330","PT639-FND-333"]);
-
 export const PORTUGUESE_EXAM_GRIDS=Object.freeze({
   // Grupo I, itens 1, 2, 4 e 5.
   resposta:{maxPoints:13,parameters:[

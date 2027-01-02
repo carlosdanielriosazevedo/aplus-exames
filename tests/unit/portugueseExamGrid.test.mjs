@@ -2,10 +2,10 @@ import {describe,expect,it} from "vitest";
 import {PORTUGUESE_ITEMS,portugueseItemById} from "../../app/data/portugueseContent.js";
 import {PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS} from "../../app/data/portuguesePassagePrototype.js";
 import {PORTUGUESE_ANSWER_TOPICS} from "../../app/data/portugueseAnswerTopics.js";
-import {EXPOSITORY_ITEM_IDS,PORTUGUESE_EXAM_GRIDS} from "../../app/data/portugueseExamCriteria.js";
+import {PORTUGUESE_EXAM_GRIDS,WRITING_GENRES} from "../../app/data/portugueseExamCriteria.js";
 import {
   currentGridAssessment,errorChoices,examLengthRule,gridEntry,gridOutcome,languageOutcome,parameterStatuses,
-  portugueseExamChecks,portugueseExamGrid,portugueseExamKind
+  portugueseExamChecks,portugueseExamGrid,portugueseExamKind,portugueseWritingGenre
 } from "../../app/lib/portugueseExamGrid.js";
 import {
   assessPortugueseGridCheck,buildAdaptivePortugueseMission,gradePortugueseStudentResponse,gridAssessmentFromResult,portugueseCriterionLevelResult,restorePortugueseRubricEvidence
@@ -71,7 +71,7 @@ describe("grelha da prova 639",()=>{
   it("no texto longo, cada parâmetro tem quatro níveis e o nível acima diz o que falta",()=>{
     const rows=outcome(OPINION,{"genero-formato":{level:3},"tema-pertinencia":{level:4},"organizacao-coesao":{level:1},"correcao-linguistica":{a:5,b:1}});
     expect(rows["genero-formato"]).toMatchObject({points:8,level:3,levels:4,status:"partial"});
-    expect(rows["genero-formato"].next[0]).toMatch(/^Para o nível acima: defende um ponto de vista claro/u);
+    expect(rows["genero-formato"].next[0]).toMatch(/^Para o nível 4: defende um ponto de vista claro/u);
     expect(rows["tema-pertinencia"]).toMatchObject({points:10,status:"met",next:[]});
     expect(rows["organizacao-coesao"]).toMatchObject({points:3,level:1});
     expect(rows["correcao-linguistica"]).toMatchObject({points:8,weight:7});
@@ -120,9 +120,37 @@ describe("tópicos de cada resposta",()=>{
   });
   it("o género do texto longo é o que o enunciado pede",()=>{
     for(const item of OPEN.filter(row=>row.responseType==="extended-writing")){
-      const opinion=/texto de opinião|texto argumentativo/u.test(item.prompt);
-      expect(EXPOSITORY_ITEM_IDS.includes(item.id),item.id).toBe(!opinion);
-      expect(portugueseExamGrid(item).parameters[0].none,item.id).toBe(opinion?"Não é um texto de opinião.":"Não é um texto expositivo.");
+      const asked=/^Escreve (um texto de opinião|uma apreciação crítica|um texto expositivo)\b.*, com 200 a 350 palavras/u.exec(item.prompt)?.[1];
+      const genre=portugueseWritingGenre(item);
+      expect(asked,item.id).toBeTruthy();
+      expect(`${genre.id==="apreciacao"?"uma":"um"} ${genre.label.toLowerCase()}`,item.id).toBe(asked);
+      expect(item.textGenre,item.id).toBe(genre.id);
+      expect(portugueseExamGrid(item).parameters[0].none,item.id).toBe(`Não é ${asked}.`);
+      expect(item.wordLimit,item.id).toEqual({min:200,max:350});
+      expect(!!item.figure,item.id).toBe(genre.id==="apreciacao");
+    }
+  });
+  it("cada género diz ao aluno o que o texto tem de ter e tem propostas para treinar",()=>{
+    for(const genre of WRITING_GENRES){
+      expect(genre.requirements).toHaveLength(4);
+      expect(OPEN.filter(item=>portugueseWritingGenre(item)?.id===genre.id).length,genre.id).toBeGreaterThanOrEqual(4);
+    }
+    // O exame alterna entre estes dois: os Exames Completos têm um de cada.
+    for(const [id,genre] of [["full-1","opiniao"],["full-2","apreciacao"]])expect(PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS[id].items.at(-1).textGenre).toBe(genre);
+  });
+  it("o texto de referência cumpre o que o nível mais alto pede: extensão, parágrafos e cada parte no seu lugar",()=>{
+    const PARTS={
+      opiniao:[/^Ponto de vista$/u,/^1\.º argumento, com exemplo$/u,/^2\.º argumento, com exemplo$/u,/^Resposta a uma objeção$/u,/^Conclusão$/u],
+      apreciacao:[/^Descrição da imagem$/u,/^Comentário: 1\.º aspeto$/u,/^Comentário: 2\.º aspeto$/u,/^Comentário: 3\.º aspeto$/u,/^Conclusão$/u],
+      exposicao:[/^Apresentação do tema$/u,/^1\.º aspeto: /u,/^2\.º aspeto: /u,/^3\.º aspeto: /u,/^Conclusão$/u]
+    };
+    for(const item of OPEN.filter(row=>row.responseType==="extended-writing")){
+      const paragraphs=item.referenceAnswer.split("\n\n"),words=portugueseWordCount(item.referenceAnswer);
+      expect(words>=200&&words<=350,`${item.id}: ${words} palavras`).toBe(true);
+      expect(item.referenceParts,item.id).toHaveLength(paragraphs.length);
+      const expected=PARTS[item.textGenre].filter((_,index)=>paragraphs.length===5||index!==3);
+      item.referenceParts.forEach((part,index)=>expect(part,item.id).toMatch(expected[index]));
+      expect(item.referenceAnswer,item.id).not.toMatch(/ {2}|\s[,;:.!?]|[^\n]\n[^\n]|"|'/u);
     }
   });
   it("quando o enunciado manda apoiar a resposta no texto, a grelha lembra-o",()=>{

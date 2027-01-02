@@ -49,6 +49,12 @@ export const PORTUGUESE_MINI_EXAM_11_1=expandPortugueseMiniExam(buildPortugueseP
 export const PORTUGUESE_MINI_EXAM_10_2=expandPortugueseMiniExam(buildPortuguesePassagePrototypeExam(portugueseMini10Document2),"10.º",4);
 export const PORTUGUESE_MINI_EXAM_11_2=expandPortugueseMiniExam(buildPortuguesePassagePrototypeExam(portugueseMini11Document2),"11.º",4);
 // Exames Completos (prova 639): mesma estrutura em todos os modelos.
+// «previousVersion» guarda as perguntas que um modelo tinha antes da última alteração, só para quem ficou
+// com a prova a meio: continua com as perguntas com que começou, sem perder nenhuma resposta.
+function previousDocument(document){
+  const {items={},passages={}}=document.previousVersion||{};
+  return {...document,passages:document.passages.map(passage=>passages[passage.passageId]||{...passage,items:passage.items.map(item=>items[item.id]||item)})};
+}
 function buildPortugueseFullExam(document,{id,title,description}){
   const base=buildPortuguesePassagePrototypeExam(document);
   return {
@@ -71,19 +77,27 @@ function buildPortugueseFullExam(document,{id,title,description}){
   };
 }
 
-export const PORTUGUESE_FULL_PRACTICE_EXAM=buildPortugueseFullExam(portugueseFullExamDocument,{
+const FULL_EXAM_1={
   id:"full-1",
   title:"Simulado completo · Modelo 1",
   description:"Simulado original APProva+ alinhado estruturalmente com a Prova 639 de 2026: 15 itens, 10 obrigatórios e os 3 melhores de 5 opcionais. Duração: 120 minutos + 30 minutos de tolerância. Não é uma prova oficial do IAVE."
-});
+};
+export const PORTUGUESE_FULL_PRACTICE_EXAM=buildPortugueseFullExam(portugueseFullExamDocument,FULL_EXAM_1);
 
 // Modelo 2 (2026-12-05): poema e cena dramática originais no Grupo I, texto de opinião
-// original no Grupo II; nenhum item repete o Modelo 1 nem os Mini-exames.
-export const PORTUGUESE_FULL_PRACTICE_EXAM_2=buildPortugueseFullExam(portugueseFullExamDocument2,{
+// original no Grupo II; nenhum item repete o Modelo 1 nem os Mini-exames. Desde 2027-01-02, o Grupo III
+// pede a apreciação crítica de um cartoon original (o Modelo 1 pede um texto de opinião).
+const FULL_EXAM_2={
   id:"full-2",
   title:"Simulado completo · Modelo 2",
-  description:"Simulado original APProva+ alinhado estruturalmente com a Prova 639 de 2026: 15 itens, 10 obrigatórios e os 3 melhores de 5 opcionais. O Grupo I tem um poema e uma cena dramática originais. Duração: 120 minutos + 30 minutos de tolerância. Não é uma prova oficial do IAVE."
-});
+  description:"Simulado original APProva+ alinhado estruturalmente com a Prova 639 de 2026: 15 itens, 10 obrigatórios e os 3 melhores de 5 opcionais. O Grupo I tem um poema e uma cena dramática originais e o Grupo III, um cartoon original. Duração: 120 minutos + 30 minutos de tolerância. Não é uma prova oficial do IAVE."
+};
+export const PORTUGUESE_FULL_PRACTICE_EXAM_2=buildPortugueseFullExam(portugueseFullExamDocument2,FULL_EXAM_2);
+
+const PREVIOUS_FULL_EXAMS={
+  "full-1":buildPortugueseFullExam(previousDocument(portugueseFullExamDocument),FULL_EXAM_1),
+  "full-2":buildPortugueseFullExam(previousDocument(portugueseFullExamDocument2),FULL_EXAM_2)
+};
 
 export function classifyPortugueseFullExamResults(results=[],exam=PORTUGUESE_FULL_PRACTICE_EXAM){
   const resultById=new Map(results.map(result=>[result.id||result.itemId,result]));
@@ -145,6 +159,8 @@ export const PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS={
   "full-2":PORTUGUESE_FULL_PRACTICE_EXAM_2
 };
 
-export function portuguesePassagePrototypeExam(id){
-  return PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS[id]||PORTUGUESE_PASSAGE_PROTOTYPE_EXAM;
+// «startedItemIds»: as perguntas de uma prova deixada a meio.
+export function portuguesePassagePrototypeExam(id,startedItemIds=null){
+  const exam=PORTUGUESE_PASSAGE_PROTOTYPE_EXAMS[id]||PORTUGUESE_PASSAGE_PROTOTYPE_EXAM,previous=PREVIOUS_FULL_EXAMS[id];
+  return previous&&Array.isArray(startedItemIds)&&JSON.stringify(startedItemIds)===JSON.stringify(previous.items.map(item=>item.id))?previous:exam;
 }

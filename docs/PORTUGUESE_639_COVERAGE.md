@@ -6,7 +6,7 @@
 
 ## Estado geral
 
-- **334** itens originais em protótipo.
+- **338** itens originais em protótipo.
 - **16/16** competências do exame escrito com pelo menos um item.
 - **0** competências do exame escrito ainda sem item.
 - **4** competências de oralidade mapeadas separadamente e excluídas do exame escrito.
@@ -26,7 +26,7 @@
 | Educação Literária | `pt-literatura-forma` — Relação entre forma, estrutura e conteúdo | 19 | iniciada |
 | Escrita | `pt-escrita-exposicao` — Exposição e explicação | 19 | iniciada |
 | Escrita | `pt-escrita-argumentacao` — Argumentação e fundamentação | 19 | iniciada |
-| Escrita | `pt-escrita-opiniao` — Texto de opinião extenso | 18 | iniciada |
+| Escrita | `pt-escrita-opiniao` — Texto de opinião extenso | 22 | iniciada |
 | Escrita | `pt-escrita-revisao` — Planificação, revisão e aperfeiçoamento | 33 | iniciada |
 | Gramática | `pt-gramatica-sintaxe` — Funções sintáticas | 23 | iniciada |
 | Gramática | `pt-gramatica-oracoes` — Coordenação e subordinação | 22 | iniciada |

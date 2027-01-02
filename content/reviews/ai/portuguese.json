@@ -17,7 +17,8 @@
   "2026-11-17: 40 respostas curtas interpretativas convertidas em escolha múltipla (decisão do product owner); o corretor só aceitava texto exato.",
   "2026-12-05: revistos os 15 itens do Exame Completo · Modelo 2 (PT639-FULL2-*): chave e unicidade das 9 escolhas múltiplas, distratores contrariados pelo texto, classificação gramatical (interrogativa indireta como completiva, complemento oblíquo de «ajudar alguém a», pretérito perfeito composto do conjuntivo), respostas-modelo, grelhas e português europeu. Corrigidos antes do registo: explicação do G2-Q7 e título repetido no corpo do poema.",
   "2026-12-05 (segunda revisão por IA, PR #548): corrigidos no Modelo 2 a grelha do G1-Q5 (a «aparente desaprovação» passa a ser um exemplo de leitura), as obras admissíveis no G1-Q7 (só obras de leitura obrigatória da Educação Literária; sai Felizmente Há Luar!, entra Frei Luís de Sousa; «Sermão de Santo António aos Peixes»), os distratores do G2-Q2 e do G2-Q7 (sem marcas categóricas que denunciem a chave) e o enunciado e a grelha do G3 (cada argumento com, pelo menos, um exemplo; crédito parcial se só um estiver exemplificado). G1-Q7 e G3 passam a ter um exemplo completo de resposta (159 e 254 palavras), fora da orientação usada pelo corretor automático.",
-  "2027-01-01 (critérios da prova 639): cada uma das 71 respostas restritas passa a ter dois tópicos (app/data/portugueseAnswerTopics.js), com que o aluno corrige a resposta como no exame. Relidos um a um com o enunciado e a resposta de referência: cada tópico vem da resposta de referência, os dois são diferentes e juntos respondem ao que o enunciado pede. Enunciados, chaves, respostas de referência e grelhas internas não mudaram. Esta leitura é da mesma IA que escreveu os tópicos: falta a segunda revisão por outra IA."
+  "2027-01-01 (critérios da prova 639): cada uma das 71 respostas restritas passa a ter dois tópicos (app/data/portugueseAnswerTopics.js), com que o aluno corrige a resposta como no exame. Relidos um a um com o enunciado e a resposta de referência: cada tópico vem da resposta de referência, os dois são diferentes e juntos respondem ao que o enunciado pede. Enunciados, chaves, respostas de referência e grelhas internas não mudaram. Esta leitura é da mesma IA que escreveu os tópicos: falta a segunda revisão por outra IA.",
+  "2027-01-02 (Grupo III e formatos da prova 639): os 10 textos longos que já existiam pedem agora 200 a 350 palavras, como no exame, e a resposta de referência passa a cumprir o nível mais alto da grelha (parágrafos, dois argumentos com exemplo ou três aspetos, conclusão). Entram três apreciações críticas de cartoons originais (FND-335 a 337); o texto de opinião do Modelo 2 passa para o Treino (FND-338) e o Modelo 2 pede a apreciação crítica de «Volta completa». Os itens 3 e 6 do Grupo I dos dois modelos passam aos formatos da prova: completar o texto e escolher três afirmações em cinco. Relidos um a um com o texto-base, a imagem e a grelha. Esta leitura é da mesma IA que escreveu os textos e desenhou as imagens: falta a segunda revisão por outra IA."
  ],
  "items": {
   "PT639-FND-001": {
@@ -55,7 +56,9 @@
    "fingerprint": "ai1-cddff6fc"
   },
   "PT639-FND-012": {
-   "fingerprint": "ai1-23ae9d04"
+   "fingerprint": "ai1-37b5e646",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-013": {
    "fingerprint": "ai1-27c460a7"
@@ -987,10 +990,14 @@
    "fingerprint": "ai1-ce1cb806"
   },
   "PT639-FND-309": {
-   "fingerprint": "ai1-e6a9e884"
+   "fingerprint": "ai1-f1f01425",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-310": {
-   "fingerprint": "ai1-3f4a460d"
+   "fingerprint": "ai1-ecf604ef",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-311": {
    "fingerprint": "ai1-48bdb21b"
@@ -1048,22 +1055,34 @@
    "fingerprint": "ai1-f9648abd"
   },
   "PT639-FND-329": {
-   "fingerprint": "ai1-0776acb6"
+   "fingerprint": "ai1-356aa6a0",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-330": {
-   "fingerprint": "ai1-f2dbe46a"
+   "fingerprint": "ai1-ace53ac3",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-331": {
-   "fingerprint": "ai1-35aa3239"
+   "fingerprint": "ai1-eec4d60d",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-332": {
-   "fingerprint": "ai1-3d247ad4"
+   "fingerprint": "ai1-6e6e9c3c",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-333": {
-   "fingerprint": "ai1-3cc5eb71"
+   "fingerprint": "ai1-e4f0b123",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FND-334": {
-   "fingerprint": "ai1-2e8a2b53"
+   "fingerprint": "ai1-b7500f7d",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-LIT-TROV-001": {
    "fingerprint": "ai1-0f0239bb"
@@ -2581,7 +2600,9 @@
    "fingerprint": "ai1-59abf8bb"
   },
   "PT639-FULL-G3-Q1": {
-   "fingerprint": "ai1-cbdd840d"
+   "fingerprint": "ai1-5a20fb7c",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   },
   "PT639-FULL2-G1-Q1": {
    "fingerprint": "ai1-83482ef2"
@@ -2627,6 +2648,51 @@
   },
   "PT639-FULL2-G3-Q1": {
    "fingerprint": "ai1-db4ef612"
+  },
+  "PT639-FND-335": {
+   "fingerprint": "ai1-e316e05c",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FND-336": {
+   "fingerprint": "ai1-4e9fa113",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FND-337": {
+   "fingerprint": "ai1-812f2deb",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FND-338": {
+   "fingerprint": "ai1-2372856a",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FULL-G1-Q3-2027": {
+   "fingerprint": "ai1-602fcc04",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FULL-G1-Q6-2027": {
+   "fingerprint": "ai1-874d6453",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FULL2-G1-Q3-2027": {
+   "fingerprint": "ai1-1fccf988",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FULL2-G1-Q6-2027": {
+   "fingerprint": "ai1-456d2b56",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
+  },
+  "PT639-FULL2-G3-Q1-2027": {
+   "fingerprint": "ai1-04f481cd",
+   "reviewedAt": "2027-01-02",
+   "secondReviewPending": true
   }
  }
 }

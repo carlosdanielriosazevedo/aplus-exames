@@ -27,6 +27,8 @@ import {portugueseMiniExamMeta,portugueseMiniExamsForYear} from "../data/portugu
 import {PORTUGUESE_FULL_EXAM_MODELS,isPortugueseFullExamId,portugueseFullExamModel} from "../lib/portugueseFullExams";
 import {isFriendsBeta} from "../lib/friendsBeta";
 import PortugueseExamGrid from "./PortugueseExamGrid";
+import {ReferenceText,TaskFigure,WritingOutcome,WritingRequirements} from "./PortugueseTaskParts";
+import {WRITING_GENRES,portugueseWritingGenre} from "../lib/portugueseExamGrid";
 import ContentReportButton from "./ContentReportButton";
 import {useOnboardingDraft,clearOnboardingDraft} from "../lib/onboardingDraft";
 import {useRequiredFields,RequiredMark,RequiredMessage,MissingSummary} from "./RequiredFields";
@@ -52,6 +54,12 @@ const PORTUGUESE_SCOPE_DETAILS={
   "pt-gramatica-coesao":"Referência, conectores, cadeias anafóricas e coesão textual.",
   "pt-gramatica-morfologia-semantica":"Formação de palavras, valores aspetuais e modais e discurso."
 };
+
+// No Treino, o texto longo do Grupo III escolhe-se como mais um foco da Escrita.
+const LONG_WRITING="texto-longo";
+function longWritingTasks(items,year,genreId){
+  return items.filter(item=>item.year===year&&portugueseWritingGenre(item)?.id===genreId);
+}
 
 function capitalizeScopeLabel(value=""){
   return value?value.charAt(0).toLocaleUpperCase("pt-PT")+value.slice(1):value;
@@ -153,6 +161,7 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
   const [practiceCompetencyId,setPracticeCompetencyId]=useState("pt-leitura-informacao");
   const [practiceLiteraryWorkId,setPracticeLiteraryWorkId]=useState(null);
   const [practiceLevel,setPracticeLevel]=useState("auto");
+  const [practiceGenreId,setPracticeGenreId]=useState(WRITING_GENRES[0].id);
   const allowedYears=yearsThrough(currentYear);
   // Perguntas suspensas (erro conhecido) ficam de fora de tudo o que o aluno faz.
   const studentItems=withoutSuspendedItems(PORTUGUESE_ITEMS);
@@ -225,12 +234,11 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     start("training",mission.items,labelParts.join(" · "),domain);
   }
 
-  function startWritingTask(year,competencyId=null){
-    const candidates=practiceItems.filter(item=>item.year===year&&item.domain==="escrita"&&item.responseType==="extended-writing"&&(!competencyId||item.competencyId===competencyId));
-    if(!candidates.length)return;
-    const recentIds=new Set((progress.sessions||[]).slice(-4).flatMap(row=>row.itemIds||[]));
-    const item=candidates.find(row=>!recentIds.has(row.id))||candidates[0];
-    start("practice",[item],"Produção escrita longa · "+year,"escrita");
+  // Um texto do Grupo III de cada vez: primeiro os que o aluno ainda não fez, depois o que fez há mais tempo.
+  function startWritingTask(year,genre){
+    const lastDone=id=>(progress.sessions||[]).map(row=>(row.itemIds||[]).includes(id)).lastIndexOf(true);
+    const [item]=longWritingTasks(practiceItems,year,genre.id).sort((a,b)=>lastDone(a.id)-lastDone(b.id));
+    if(item)start("training",[item],`${genre.label} · ${year}`,"escrita");
   }
 
   function selectMiniExam(id){
@@ -333,6 +341,9 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
     const selectedWork=literaryWorks.find(row=>row.id===practiceLiteraryWorkId)||null;
     const selectedFocusCount=practiceDomain==="educacao-literaria"?(selectedWork?.count||0):(selectedCompetency?.count||0);
     const selectedFocusLabel=practiceDomain==="educacao-literaria"?selectedWork?.title:selectedCompetency?.label;
+    const writingGenres=WRITING_GENRES.map(genre=>({...genre,count:longWritingTasks(practiceItems,practiceYear,genre.id).length})).filter(genre=>genre.count);
+    const longWriting=practiceDomain==="escrita"&&practiceCompetencyId===LONG_WRITING;
+    const writingGenre=longWriting?writingGenres.find(genre=>genre.id===practiceGenreId)||writingGenres[0]:null;
     const levelLabel={auto:"Adaptado ao meu nível",basic:"Básico",mid:"Intermédio",adv:"Avançado",challenge:"Desafio"}[practiceLevel];
 
     function chooseDomain(domain){
@@ -362,21 +373,26 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
       {practiceDomain&&<><h3>3. Em que queres focar-te?</h3>
         <div className="chips">{practiceDomain==="educacao-literaria"
           ?literaryWorks.map(work=><button type="button" key={work.id} disabled={work.count<7} className={practiceLiteraryWorkId===work.id?"sel":""} onClick={()=>{setPracticeLiteraryWorkId(work.id);setPracticeCompetencyId(null)}}>{work.title}{work.count>=7?` (${work.count})`:""}</button>)
-          :practiceCompetencies.map(row=><button type="button" key={row.id} disabled={row.count<7} className={practiceCompetencyId===row.id?"sel":""} onClick={()=>{setPracticeCompetencyId(row.id);setPracticeLiteraryWorkId(null)}}>{row.label}{row.count>=7?` (${row.count})`:""}</button>)}</div>
+          :practiceCompetencies.map(row=><button type="button" key={row.id} disabled={row.count<7} className={practiceCompetencyId===row.id?"sel":""} onClick={()=>{setPracticeCompetencyId(row.id);setPracticeLiteraryWorkId(null)}}>{row.label}{row.count>=7?` (${row.count})`:""}</button>)}
+          {practiceDomain==="escrita"&&writingGenres.length>0&&<button type="button" className={longWriting?"sel":""} onClick={()=>{setPracticeCompetencyId(LONG_WRITING);setPracticeLiteraryWorkId(null)}}>Texto longo · Grupo III do exame ({writingGenres.reduce((sum,genre)=>sum+genre.count,0)})</button>}</div>
       </>}
 
-      {practiceDomain&&<><h3>4. Nível</h3><div className="levelGrid">{[
+      {writingGenre&&<><h3>4. Que texto?</h3><div className="chips" role="group" aria-label="Género do texto">{writingGenres.map(genre=><button type="button" key={genre.id} className={writingGenre.id===genre.id?"sel":""} aria-pressed={writingGenre.id===genre.id} onClick={()=>setPracticeGenreId(genre.id)}>{genre.label} ({genre.count})</button>)}</div>
+        <div className="trainingSummary"><b>{writingGenre.label} → um texto</b><span>De 200 a 350 palavras, como no exame, onde vale 44 dos 200 pontos. No fim, corriges o teu texto com a grelha do exame. Podes parar a meio e continuar depois.</span>{writingGenre.note&&<span>{writingGenre.note}</span>}</div></>}
+
+      {practiceDomain&&!longWriting&&<><h3>4. Nível</h3><div className="levelGrid">{[
         ["auto","✨","Adaptado ao meu nível"],["basic","🟢","Básico"],["mid","🔵","Intermédio"],["adv","🟣","Avançado"],["challenge","🔥","Desafio"]
       ].map(row=><button type="button" key={row[0]} className={practiceLevel===row[0]?"sel":""} onClick={()=>setPracticeLevel(row[0])}><span>{row[1]}</span><b>{row[2]}</b></button>)}</div></>}
 
       {practiceDomain&&selectedFocusCount>=7&&<div className="trainingSummary"><b>{PORTUGUESE_DOMAIN_LABELS[practiceDomain]} → {selectedFocusLabel}</b><span>{selectedFocusCount} perguntas disponíveis neste foco · nível: {levelLabel}. A sessão escolhe 7–10 perguntas e evita repetições recentes sempre que possível.</span></div>}
-      {practiceDomain&&selectedFocusCount<7&&<div className="notice"><b>Conteúdo ainda em construção</b><span>Ainda não há perguntas suficientes neste foco para uma sessão completa. Escolhe outro foco por agora.</span></div>}
+      {practiceDomain&&!longWriting&&selectedFocusCount<7&&<div className="notice"><b>Conteúdo ainda em construção</b><span>Ainda não há perguntas suficientes neste foco para uma sessão completa. Escolhe outro foco por agora.</span></div>}
 
       {progress.lastPosition?<>
         <PausedSessionStatus kind={progress.lastPosition.kind} position={pausedPosition(progress.lastPosition.current||0,progress.lastPosition.itemIds?.length)}/>
         <p className="pausedSessionNote">Tens uma sessão de estudo a meio. Continua-a antes de começares um treino.</p>
         <button className="primary" onClick={resume}>Continuar sessão</button>
-      </>:<button className="primary" disabled={!practiceDomain||selectedFocusCount<7} onClick={()=>startPractice(
+      </>:writingGenre?<button className="primary" onClick={()=>startWritingTask(practiceYear,writingGenre)}>Começar texto</button>
+      :<button className="primary" disabled={!practiceDomain||selectedFocusCount<7} onClick={()=>startPractice(
         practiceDomain,
         practiceYear,
         practiceDomain==="educacao-literaria"?null:practiceCompetencyId,
@@ -453,6 +469,13 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
         <button className="primary" onClick={()=>{setSession(null);setResults([]);setAnswer(null);setFeedback(null);go("home")}}>Ir para o menu inicial</button>
       </Shell>;
     }
+    // Um texto longo sozinho: não há perguntas de correção automática para contar.
+    const [onlyItem]=session.items,writtenText=session.items.length===1&&onlyItem.responseType==="extended-writing"&&finalResults[0]?.status!=="unanswered";
+    if(writtenText)return <Shell><div className="centered completionMoment"><Apronso pose="celebrate" className="resultApronso" alt="Apronso celebra o texto concluído"/><p className="eyebrow">{session.label}</p><h1>Texto concluído</h1></div>
+      <WritingOutcome item={onlyItem} assessment={gridAssessmentFromResult(finalResults[0])}/>
+      <div className="notice"><b>Sem nota</b><span>Foste tu que corrigiste o texto, com a grelha do exame. Escolhe um destes pontos para melhorar no próximo.</span></div>
+      <button className="primary" onClick={()=>{setSession(null);go("train")}}>Treinar outra coisa</button><button className="secondary" onClick={()=>{setSession(null);go("home")}}>Voltar à Home</button>
+    </Shell>;
     return <Shell><div className="centered completionMoment"><Apronso pose="celebrate" className="resultApronso" alt="Apronso celebra a sessão concluída"/><p className="eyebrow">{session.label}</p><h1>Sessão concluída</h1></div><div className="portugueseResultHero"><b>{correct}/{deterministic.length}</b><span>respostas certas nas perguntas de correção automática</span></div>{missionEvidenceFocus.length>0&&<div className="notice"><b>Esta missão foi ajustada ao teu histórico</b><span>Incluiu critérios que ficaram parciais, em falta ou por confirmar em respostas anteriores. Isto orienta o treino; as respostas abertas não têm nota.</span><ul>{missionEvidenceFocus.slice(0,3).map(row=><li key={row.competencyId+row.observationId}>{row.label}</li>)}</ul></div>}
       <div className="portugueseSubjectStats"><div><b>{session.items.length}</b><span>itens</span></div><div><b>{awaiting}</b><span>respostas abertas autoavaliadas</span></div><div><b>{results.filter(result=>result.status==="unanswered").length}</b><span>não respondidas</span></div></div>
       <div className={`dailyCompletionNote ${daily.dailyGoalComplete?"done":"partial"}`}><b>{daily.dailyGoalComplete?"Objetivo de hoje concluído":"Sessão registada"}</b><span>{daily.dailyGoalComplete?"A tua sequência está protegida por hoje.":"O XP desta sessão é extra. O objetivo diário de Português completa-se com a Missão de hoje."}</span></div>
@@ -508,15 +531,15 @@ function PortugueseSubject({s,setS,go,view="home",autoResumeDiagnostic=false}){
 
   return <Shell className="studySessionShell"><StudySessionHeader progress={((session.current+1)/session.items.length)*100} label={`${session.current+1}/${session.items.length}`} onExit={pauseSession} exitLabel="Guardar e sair"/><div className="sessionContext"><small>{session.label}</small><b>{PORTUGUESE_DOMAIN_LABELS[item.domain]} · {item.year}</b></div>
     {session.kind==="mission"&&missionEvidenceFocus.length>0&&session.current===0&&<section className="notice" aria-label="Foco desta missão"><b>Foco desta missão</b><span>Vamos dar atenção extra a pontos que ficaram incompletos ou por confirmar em respostas anteriores.</span><ul>{missionEvidenceFocus.slice(0,3).map(row=><li key={row.competencyId+row.observationId}>{row.label} <small>· {row.status==="partial"?"em parte":row.status==="not-observed"?"não identificado":"por confirmar"}</small></li>)}</ul></section>}
-    <article className="portugueseQuestion"><div className="portugueseStimulus">{item.stimulus}</div><h2>{item.prompt}</h2>
+    <article className="portugueseQuestion"><div className="portugueseStimulus">{item.stimulus}</div>{item.figure&&<TaskFigure figure={item.figure}/>}<h2>{item.prompt}</h2><WritingRequirements item={item}/>
       {isChoice?<div className="portugueseOptions">{item.options.map((option,index)=><button type="button" disabled={!!feedback} key={option} className={answerOptionState({index,selectedIndex:answer,correctIndex:item.answerIndex,submitted:!!feedback?.final})} onClick={()=>setAnswer(index)}><span>{String.fromCharCode(65+index)}</span>{option}</button>)}</div>
       :isShort?<input className="portugueseShortAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve uma resposta curta"/>
-      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}<small>{wordLimitFeedback.exam}</small></div>{minimumHint&&<small className="writtenMinimumHint">{minimumHint}</small>}</>}
+      :feedback&&answer===null?<div className="rubricRecoveryNote"><b>Resposta já submetida</b><span>A resposta foi recuperada juntamente com a evidência assinalada na grelha.</span></div>:<><textarea className="portugueseOpenAnswer" disabled={!!feedback} value={answer??""} onChange={event=>setAnswer(event.target.value)} placeholder="Escreve a tua resposta…" rows={item.responseType==="extended-writing"?16:9}/><div className={`portugueseWordCount ${wordLimitFeedback.status}`}><b>{wordLimitFeedback.label}</b><span>{wordLimitFeedback.count} palavras · pedido: {wordLimitFeedback.min}–{wordLimitFeedback.max}</span>{wordLimitFeedback.caution&&<small>{wordLimitFeedback.caution}</small>}<small>{wordLimitFeedback.exam}</small></div>{minimumHint&&<small className="writtenMinimumHint">{minimumHint}</small>}</>}
     </article>
     {feedback&&<div data-feedback-start className={`portugueseFeedback ${feedback.final?(feedback.correct?"correct":"incorrect"):"provisional"}`}><b>{feedback.final?(feedback.correct?"✓ Muito bem!":"Não é essa."):feedback.rubricCompleted?"Autoavaliação concluída":"Corrige a tua resposta como no exame"}</b>
       {feedback.final&&<><span className="portugueseCorrectAnswer"><b>Resposta certa: {isChoice?`${String.fromCharCode(65+item.answerIndex)} — ${item.options[item.answerIndex]}`:isShort?(item.acceptedAnswers?.[0]||""):item.referenceAnswer||""}</b></span><span className="portugueseAnswerExplanation">{item.explanation}</span></>}
       {!feedback.final&&<>
-        {item.referenceAnswer&&<details className="focusDisclosure" open><summary>Resposta de referência</summary><p>{item.referenceAnswer}</p></details>}
+        {item.referenceAnswer&&<details className="focusDisclosure" open><summary>Resposta de referência</summary><ReferenceText item={item}/></details>}
         <PortugueseExamGrid key={item.id} item={item} response={feedback.responseText} assessment={gridAssessmentFromResult(feedback)} onAssess={recordGridCheck}/>
       </>}
     </div>}

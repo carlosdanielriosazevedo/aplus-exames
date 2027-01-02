@@ -17,6 +17,7 @@ import wave14 from "../../content/vnext/portuguese/foundation/portuguese-639-wav
 import wave15 from "../../content/vnext/portuguese/foundation/portuguese-639-wave15.json";
 import wave16 from "../../content/vnext/portuguese/foundation/portuguese-639-wave16.json";
 import wave17 from "../../content/vnext/portuguese/foundation/portuguese-639-wave17.json";
+import wave18 from "../../content/vnext/portuguese/foundation/portuguese-639-wave18.json";
 import difficulty from "../../content/vnext/portuguese/foundation/portuguese-639-difficulty.json";
 import {applyPortugueseDifficulty} from "../lib/portugueseDifficulty.js";
 import {applyPortugueseRubricObservations} from "./portugueseRubrics.js";
@@ -30,7 +31,7 @@ import {PORTUGUESE_LITERARY_TRAINING_VARIANTS_WAVE4} from "./portugueseLiteraryT
 import {PORTUGUESE_LITERARY_TRAINING_VARIANTS_WAVE5} from "./portugueseLiteraryTrainingVariantsWave5.js";
 import {PORTUGUESE_LITERARY_TRAINING_VARIANTS_WAVE6} from "./portugueseLiteraryTrainingVariantsWave6.js";
 
-export const PORTUGUESE_CONTENT_PACKS=[pilot,wave1,wave2,wave3,wave4,wave5,wave6,wave7,wave8,wave9,wave10,wave11,wave12,wave13,wave14,wave15,wave16,wave17];
+export const PORTUGUESE_CONTENT_PACKS=[pilot,wave1,wave2,wave3,wave4,wave5,wave6,wave7,wave8,wave9,wave10,wave11,wave12,wave13,wave14,wave15,wave16,wave17,wave18];
 export const PORTUGUESE_DIFFICULTY_MATRIX=difficulty;
 // Posição da resposta certa: regra única e sem padrão entre perguntas seguidas
 // (lib/optionOrder.js), aplicada por cima das rotações antigas por ID.
