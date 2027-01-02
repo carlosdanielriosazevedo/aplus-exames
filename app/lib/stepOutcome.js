@@ -20,6 +20,8 @@ function attemptFeedback({share,term,lacks,primitive}){
 }
 // O que se provou por cálculo dentro da etapa, e quanto custa. null nas outras etapas.
 function mistakeFeedback(row){
+  // Os arredondamentos pedidos no enunciado (rounding.js).
+  if(row.rounding)return `${row.rounding} ${row.reason==="intermediate_rounding"?OVERALL:row.reason==="approximate_used_instead_of_exact"?HALF:ONE}`;
   if(row.attempted)return attemptFeedback(row.attempted);
   if(row.runningEquality)return `O resultado está certo, mas juntaste contas diferentes na mesma igualdade: ${row.slips.join("; ")}. Escreve uma conta de cada vez. Perdes 1 ponto no total da pergunta, como no exame nacional.`;
   if(row.wrongRule)return `Há aqui uma regra mal aplicada: ${row.slips.join("; ")}. No exame nacional, um erro destes deixa a etapa em metade dos pontos, no máximo.`;

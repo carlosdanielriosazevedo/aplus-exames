@@ -62,6 +62,15 @@ export function complexText(a,b){
   return `${near(a,0)?(b<0?"−":""):`${real}${b<0?"−":"+"}`}${near(Math.abs(b),1)?"":imaginary}i`;
 }
 
+// As mesmas com frações: «−1+(3/2)i», «−1+3/2i», «−1+3i/2». A primeira é a de complexText.
+export function complexForms(a,b){
+  const text=complexText(a,b),[p,q]=fractionOf(Math.abs(b),60)||[],real=fractionOf(a,60);
+  if(text===null||!q||(q===1&&real?.[1]===1))return text===null?null:[text];
+  const reals=near(a,0)?[""]:[...new Set([exact(a),real?`${String(real[0]).replace("-","−")}${real[1]>1?`/${real[1]}`:""}`:exact(a)])],sign=b<0?"−":near(a,0)?"":"+",top=p===1?"":p;
+  const imaginary=q===1?[`${top}i`]:[`(${p}/${q})i`,`${p}/${q}i`,`${top}i/${q}`,`(${top}i)/${q}`];
+  return [...new Set([text,...reals.flatMap(part=>imaginary.map(other=>`${part}${sign}${other}`))])];
+}
+
 // ---------- expressões do aluno ----------
 // Valor complexo de uma conta com «i»: [parte real, parte imaginária]; null quando não se lê.
 export function complexOf(text){

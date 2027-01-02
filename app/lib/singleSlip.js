@@ -14,7 +14,7 @@
 //   («x=π/6», e depois «S={π/7; 5π/6}»).
 // Se o aluno continuou a partir do engano, não há nada a trocar: conta a Nota 2 (stepChains.js).
 import {clausesIn,listedIn,sentencesIn,sidesOf,splitStatements} from "./mathWriting.js";
-import {coefficients,near} from "./stepValues.js";
+import {coefficients,fractionOf,near} from "./stepValues.js";
 import {unknownsIn} from "./mathReadings.js";
 
 // `LINES`, `READINGS`: para lá disto não se procura mais, para o ecrã nunca ficar preso num telemóvel lento.
@@ -98,7 +98,7 @@ function writtenElsewhere(texts,given,{line,token,piece,number,sign,text}){
   if(/[π√/]/u.test(term)&&/[^\d]/u.test(term)&&texts.some((other,index)=>(index===line?[other.slice(0,token.start),other.slice(token.end)]:[other]).some(rest=>rest.split(/[^\dπ√/,.]+/u).includes(term))))return true;
   if(!oneDigit(token.key,key))return false;
   const isWritten=found=>found.key===key||(number!=="2"&&found.key===`^${number}`);
-  if(token.whole&&others.some(found=>found.whole&&found.key===key&&found.negative===token.negative)&&!others.some(found=>found.whole&&found.key===token.key))return true;
+  if(token.whole&&others.some(found=>found.whole&&found.key===key&&found.negative===token.negative)&&!others.some(found=>found.whole&&found.key===token.key&&found.negative===token.negative))return true;
   // «96%», quando o enunciado diz 95%: um dado mal copiado. Um algarismo só («4/5») pode ser outra contagem.
   return (others.some(isWritten)||(number.length>1&&given.some(isWritten)))&&![...given,...others].some(found=>found.key===token.key);
 }
@@ -135,10 +135,17 @@ function swapsTowards(spec,piece){
     return different.to===undefined?signs:mine.filter(({key})=>key===different.from).map(token=>smallestSwap(token,different.to.replace("^",""),numbersIn(piece),piece));
   }));
 }
+// «2(cos(2π/3)+i sen(π/3))»: o ângulo tem de ser o mesmo nos dois.
+function angleSwaps(piece){
+  const [all,before,first,between,second]=piece.match(/^(.*?cos\s*\(?\s*)([-−]?[\dπ/]+)(\s*\)?\s*\+\s*(?:i\s*[×·*]?\s*)?sen\s*\(?\s*)([-−]?[\dπ/]+)/u)||[];
+  if(!all||first===second)return [];
+  const swap=(start,value,other)=>({token:{start,end:start+value.length,value,key:value,unary:true,whole:true},piece:other,number:other});
+  return [swap(before.length,first,second),swap(before.length+first.length+between.length,second,first)];
+}
 // Escrita de outra maneira («3cis(2π/3)»), não se pode comparar número a número: experimenta-se cada um.
 function everySwap(spec,piece){
-  const tokens=tokensIn(piece),numbers=[...new Set(formsOf(spec).slice(0,3).flatMap(form=>numbersIn(form).map(({key})=>key.replace("^",""))))].slice(0,5);
-  return tokens.length>10?[]:tokens.flatMap(token=>token.sign?signSwaps(token):numbers.filter(number=>number!==token.key.replace("^","")&&!/,/.test(token.key+number)).map(number=>numberSwap(token,number)));
+  const angles=angleSwaps(piece),tokens=tokensIn(piece),numbers=[...new Set(formsOf(spec).slice(0,3).flatMap(form=>numbersIn(form).map(({key})=>key.replace("^",""))))].slice(0,5);
+  return tokens.length>10?angles:[...angles,...tokens.flatMap(token=>token.sign?signSwaps(token):numbers.filter(number=>number!==token.key.replace("^","")&&!/,/.test(token.key+number)).map(number=>numberSwap(token,number)))];
 }
 // Onde pode estar a resposta de uma etapa: na linha toda, numa igualdade, no último membro dela
 // («=(x−3)²−3») ou só no nome («P(6)=…»).
@@ -156,24 +163,33 @@ function rightNumbers(source,token,{gap,value}){
     for(let round=0;round<12&&Number.isFinite(at)&&Number.isFinite(to)&&Math.abs(to)>1e-9&&Math.abs(to-at)>1e-12;round++){const next=y-to*(y-x)/(to-at);[x,at]=[y,to];y=Number(next.toFixed(10));to=missing(y)[index]}
     return Math.abs(to)<=1e-6?[y]:[];
   });
-  const known=[...solved,...(Number.isFinite(value)?[Math.abs(value)]:[])].filter(found=>Number.isFinite(found)&&found>=0&&found<1e7).map(show);
+  // «2π−π/6=11π/12»: num denominador, a procura pode não lá chegar.
+  const below=/\/\s*$/u.test(source.slice(0,token.start))?Array.from({length:12},(_,index)=>index+1).filter(number=>missing(number).every(difference=>Math.abs(difference)<=1e-6)&&missing(number).length):[];
+  const known=[...below,...solved,...(Number.isFinite(value)?[Math.abs(value)]:[])].filter(found=>Number.isFinite(found)&&found>=0&&found<1e7).map(show);
   return known.length?known:numbersIn(source).map(({key})=>key).filter(key=>!/[\^,]/.test(key));
+}
+// Onde começa uma afirmação: em «1+C=3 ⇔ C=3», «C=3» é a segunda.
+function startOf(text,statement){
+  for(let at=text.indexOf(statement);at>=0;at=text.indexOf(statement,at+1))if(!/[-−–+*/×·=(^√\p{L}\d]\s*$/u.test(text.slice(0,at))||/(?:<=+>|=+>|->)\s*$/u.test(text.slice(0,at)))return at;
+  return text.indexOf(statement);
 }
 function repairs(question,texts,rows,{slips,isRight,valueOf}){
   const found=[],given=numbersIn(question.q||""),losing=question.response.steps.map((spec,index)=>({spec,index})).filter(({index})=>rows[index].points<rows[index].maxPoints);
   const add=(line,{token,...swap},offset,extra)=>{
+    // «7/(x−3)→0»: o que tende para zero não é um número mal copiado.
+    if(token.key==="0"&&/→\s*$/u.test(texts[line].slice(0,token.start+offset)))return;
     const moved={...token,start:token.start+offset,end:token.end+offset},text=swapped(texts[line],moved,swap.piece),known=found.find(other=>other.line===line&&other.text===text);
     if(known)Object.assign(known,extra);else found.push({line,token:moved,...swap,text,...extra});
   };
   // 1. Contas que não dão o que lá está: cada número e cada sinal da conta.
   for(const {line,statement,chain,...slip} of slips.flatMap(slip=>slip.other?[slip,slip.other]:[slip])){
-    const source=texts[line].includes(statement)?statement:texts[line],offset=texts[line].indexOf(source);
+    const source=texts[line].includes(statement)?statement:texts[line],offset=startOf(texts[line],source);
     for(const token of tokensIn(source)){
       const numbers=token.sign?[]:chain&&!slip.gap?losing.flatMap(({spec})=>numbersIn(spec.expected)).map(({key})=>key.replace("^","")):rightNumbers(source,token,slip);
       for(const swap of [...[...new Set(numbers)].filter(number=>number!==token.key.replace("^","")).map(number=>numberSwap(token,number)),...signSwaps(token)]){
         // «3+9×2=3+16=19»: com 18 no lugar de 16, o resultado também muda.
         const text=swapped(source,swap.token,swap.piece),later=swap.sign?[]:carried([source],{line:0,...swap,text},valueOf);
-        if(slip.fixed(text)||(later.length&&slip.fixed(applied([source],[{line:0,start:token.start,end:token.end,piece:swap.piece},...later])[0])))add(line,swap,offset,{[chain?"chain":"calculation"]:true});
+        if(slip.fixed(text)||(later.length&&slip.fixed(applied([source],[{line:0,start:token.start,end:token.end,piece:swap.piece},...later])[0])))add(line,swap,offset,{[chain?"chain":"calculation"]:true,...(slip.kind==="concept"?{concept:true}:{})});
       }
     }
   }
@@ -199,19 +215,43 @@ function carried(texts,repair,valueOf){
   const [mine,theirs]=[[before,token.end],[text,token.end+shift]].map(([source,end])=>valueOf(memberAt(source,end))),moved=new Map();
   // «(3,1)» tanto pode ser um número com vírgula como dois: nos pares, comparam-se também um a um.
   const later=(source,from)=>{const numbers=numbersIn(source),outer=outermost(numbers),pairs=outer.filter(token=>/,/.test(token.key)&&/[[({]\s*[-−]?$/u.test(source.slice(0,token.start))&&/^\s*[\])}]/u.test(source.slice(token.end)));return [...outer,...numbers.filter(token=>pairs.some(pair=>pair!==token&&pair.start<=token.start&&pair.end>=token.end)).map(token=>({...token,inPair:true}))].filter(({start,exponent})=>start>=from&&!exponent)};
+  // «x=3 ou x=−2», e depois «(x−3)(x+2)»: no fator, a solução aparece com o sinal contrário.
+  const ofFactor=/\(\s*\p{Ll}\s*[-−+]\s*$/u.test(before.slice(0,token.start));
+  const unknown=before.slice(0,token.start).match(/(?<!\p{L})(\p{Ll})\s*=\s*[-−]?\s*$/u)?.[1],inFactor=(source,{start})=>!!unknown&&new RegExp(`(?<!\\p{L})${unknown}\\s*[-−+]\\s*$`,"u").test(source.slice(0,start));
   const found=texts.flatMap((source,index)=>index<line?[]:later(source,index===line?token.end:0).flatMap(other=>{
-    const term=other.inPair?other.value:termAt(source,other.start,other.end),at=source.lastIndexOf(term,other.start),value=Number(other.key.replace(",","."))*(other.negative?-1:1);
-    if(term===wrong&&right&&(other.negative===token.negative||/[π√/]/u.test(term)))return [{line:index,start:at,end:at+term.length,piece:right,whole:other.whole||term!==other.value}];
+    if(inFactor(source,other)){const at=other.start;return other.negative!==token.negative&&other.value===wrong&&right?[{line:index,start:at,end:other.end,piece:right,whole:true}]:[]}
+    // «(x−3)/(x+1)≥0», e depois «[3,+∞[»: aqui é ao contrário.
+    if(ofFactor&&index>line&&other.whole&&other.value===wrong&&right)return other.negative!==token.negative?[{line:index,start:other.start,end:other.end,piece:right,whole:true}]:[];
+    const term=other.inPair?other.value:termAt(source,other.start,other.end),at=source.lastIndexOf(term,other.start),binary=other.negative&&!other.unary,size=Number(other.key.replace(",",".")),value=binary&&mine>0?size:size*(other.negative?-1:1);
+    // «6/3», a fração onde está o número trocado, não é outra.
+    if(index===line&&term===wrong&&at<token.end)return [];
+    // Em «40−33», o sinal é da conta, e não do 33.
+    if(term===wrong&&right&&(other.negative===token.negative||(binary&&!token.negative)||/[π√/]/u.test(term)))return [{line:index,start:at,end:at+term.length,piece:right,whole:other.whole||term!==other.value}];
     const decimals=(other.key.split(",")[1]||"").length,near=(a,b)=>Math.abs(a-b)<=0.5*10**-decimals+1e-9;
     if(!Number.isFinite(mine)||!Number.isFinite(theirs)||near(mine,theirs)||!near(value,mine)||(mine<0)!==(theirs<0)||(decimals===0&&!Number.isInteger(Number(mine.toFixed(9)))&&!/≈|arredond/iu.test(texts.join(" "))))return [];
-    return [{line:index,start:other.start,end:other.end,piece:String(Math.abs(Number(theirs.toFixed(decimals)))).replace(".",","),whole:other.whole}];
+    // «4−6/3=2» passa a «4−8/3=4/3».
+    const whole=value=>Math.abs(value-Math.round(value))<1e-9,fraction=decimals===0&&whole(mine)&&!whole(theirs)?fractionOf(Math.abs(theirs),60):null;
+    return [{line:index,start:other.start,end:other.end,piece:fraction?`${fraction[0]}/${fraction[1]}`:String(Math.abs(Number(theirs.toFixed(decimals)))).replace(".",","),whole:other.whole}];
   }));
   for(const edit of found)moved.set(`${edit.line}/${edit.start}`,edit);
   return [...moved.values()];
 }
-// O membro da igualdade onde está o número: «(6+2)−0», em «F(2)−F(0)=(6+2)−0=8».
+// «x=3 ou x=1», em vez de −1, e depois «x−1»; «b=1», em vez de −1, e depois «y=2x+1»: o sinal também passa.
+function carriedSign(texts,{line,token}){
+  const before=texts[line].slice(0,token.start),number=token.sign?texts[line].slice(token.end).match(/^\s*(\d+(?:[.,]\d+)?)/u)?.[1]:token.value,letter=before.match(/(?<!\p{L})(\p{Ll})\s*=(?:[^=\p{L}\n]+=)*\s*[-−]?\s*$/u)?.[1];
+  if(!number||!letter)return [];
+  const pattern=new RegExp(`(?<=${letter==="x"?"(?<!\\p{L})x\\s*":"(?<!\\p{L})[yF][^\\n]*"})([-−+])(?=\\s*${number.replace(/[.,]/u,"[.,]")}(?![\\d.,]*\\d|\\s*\\p{L}))`,"gu");
+  const negative=token.sign?isMinus(token.value):token.negative,key=number.replace(".",","),after=texts.flatMap((text,index)=>index<line?[]:[...text.matchAll(pattern)].filter(({index:at})=>index>line||at>token.end).map(({0:sign,index:at})=>({line:index,start:at,end:at+1,piece:isMinus(sign)?"+":"−",whole:true})));
+  // «x=3 ou x=−1», em vez de 1, e depois «zeros: −1 e 3»: a solução aparece outra vez, sozinha.
+  return [...after,...texts.flatMap((text,index)=>index<line?[]:numbersIn(text).filter(other=>other.whole&&other.key===key&&other.negative===negative&&(index>line||other.start>token.end+number.length)).map(other=>{
+    if(!negative)return {line:index,start:other.start,end:other.end,piece:`−${other.value}`,whole:true};
+    const at=text.slice(0,other.start).search(/[-−–]\s*$/u);
+    return {line:index,start:at,end:other.end,piece:other.value,whole:true};
+  })).filter(({line:index,start})=>!after.some(other=>other.line===index&&other.start===start))];
+}
+// O membro da igualdade onde está o número: «(6+2)−0», em «F(2)−F(0)=(6+2)−0=8». «18. 18/4» são duas frases.
 function memberAt(text,end){
-  const from=Math.max(...["=","≈","⇔","⇒","\n"].map(sign=>text.lastIndexOf(sign,end-1)))+1,to=Math.min(...["=","≈","⇔","⇒","\n"].map(sign=>{const at=text.indexOf(sign,end);return at<0?text.length:at}));
+  const from=Math.max(...["=","≈","⇔","⇒","\n",". ","; "].map(sign=>text.lastIndexOf(sign,end-1)))+1,to=Math.min(...["=","≈","⇔","⇒","\n",". ","; "].map(sign=>{const at=text.indexOf(sign,end);return at<0?text.length:at}));
   return text.slice(from,to);
 }
 const applied=(texts,edits)=>texts.map((text,line)=>edits.filter(edit=>edit.line===line).sort((a,b)=>b.start-a.start).reduce((result,edit)=>result.slice(0,edit.start)+edit.piece+result.slice(edit.end),text));
@@ -265,28 +305,66 @@ function ownerOf(graded,rows,repair){
   return owner?.index??(repair.index!==undefined&&graded[repair.index].points>0?repair.index:graded.findLastIndex((row,index)=>row.points>rows[index].points));
 }
 
+// «100×0,05=5» e, a seguir, «100+5=105», quando o capital é 1000 €: o dado mal copiado (situação 6) está em todas as
+// contas. Troca-se em todo o lado, e as contas refazem-se.
+function withDatum(texts,rows){
+  const index=rows.findIndex(({reason,swapped})=>reason==="copied_data_error"&&/^\d+(?:,\d+)?$/u.test(swapped?.typed||"")&&/^\d+(?:,\d+)?$/u.test(swapped?.meant||""));
+  if(index<0)return [];
+  const {typed,meant}=rows[index].swapped,edits=texts.flatMap((text,line)=>outermost(numbersIn(text)).filter(({key,exponent})=>!exponent&&key===typed).map(token=>({line,start:token.start,end:token.end,piece:meant,token})));
+  if(edits.length<2)return [];
+  const fixed=applied(texts,edits),[{line,token}]=edits;
+  return [{index,datum:true,calculation:true,line,token,piece:meant,number:meant,edits,texts,fixed,text:fixed[line]}];
+}
+// «6+7+9+10=33» passa a 32, e por isso «40−33=7» passa a «40−32=8»: as contas que vinham do engano refazem-se, uma a
+// uma. Cada uma é mais uma troca, mas não mais um desconto.
+function recalculated(repair,{slipsIn,valueOf,known}){
+  const layers=[repair];
+  for(let round=0;round<6;round++){
+    const texts=layers.at(-1).fixed,slip=slipsIn(texts).find(({note,value,wrong,line})=>!known.has(note)&&Number.isFinite(value)&&hasText(wrong)&&line>=repair.line);
+    if(!slip)return layers;
+    const source=texts[slip.line],from=startOf(source,slip.statement),inside=slip.statement.lastIndexOf(slip.wrong),[token,...others]=outermost(numbersIn(slip.wrong));
+    if(from<0||inside<0||!token||others.length||!/^\s*[-−]?\s*\d+(?:[.,]\d+)?\s*(?:€|°|\p{L}{1,10})?\s*$/u.test(slip.wrong))return null;
+    const decimals=(token.key.split(",")[1]||"").length,size=Math.abs(slip.value),fraction=!decimals&&!near(size,Math.round(size))?fractionOf(size,60):null;
+    const shown=fraction?fraction.join("/"):String(Number(size.toFixed(decimals||(near(size,Math.round(size))?0:4)))).replace(".",","),minus=slip.wrong.search(/[-−]/u),negative=slip.value<0;
+    // O sinal também pode mudar.
+    const moved=from+inside,start=moved+(minus>=0&&!negative?minus:token.start),piece=`${negative&&minus<0?"−":""}${shown}`,main={line:slip.line,start,end:moved+token.end,piece},text=swapped(source,main,piece);
+    if(text===source)return null;
+    const later=carried(texts,{line:slip.line,token:{...token,start:moved+token.start,end:moved+token.end},piece,text},valueOf),edits=[main,...later.filter(edit=>edit.line!==slip.line||edit.start>=main.end)];
+    layers.push({consequence:true,line:slip.line,token:{...token,start,end:moved+token.end},piece,edits,texts,fixed:applied(texts,edits),text});
+  }
+  return null;
+}
+
 // `linesOf(resposta)`: as linhas. `regrade(resposta)`: corrige outra vez e devolve as etapas.
 // `slipsIn(linhas, etapas)`: as contas que não dão o que lá está (lineChecks.js). `isRight(etapa, texto)`:
 // esse texto responde à etapa? `usesRight(etapas, posição, {before, free})`: há uma etapa certa que não podia
 // vir de `before`? `charge`: tira 1 ponto. `finish`: desconta os enganos que não mudaram nada.
 // `onlyCopies(etapas, posição)`: a etapa só repete valores que já estavam certos? `valueOf(conta)`: quanto dá?
 // `rounds`: quantos enganos se procuram.
-export function withSingleSlips(question,answer,first,{linesOf,regrade,slipsIn,isRight,usesRight,onlyCopies,valueOf,charge,finish,rounds=ROUNDS}){
+export function withSingleSlips(question,answer,first,{linesOf,regrade,slipsIn,isRight,usesRight,onlyCopies,valueOf,charge,chargeConcept,finish,rounds=ROUNDS}){
   const maximum=first.reduce((sum,row)=>sum+row.maxPoints,0),accepted=[];
   let current=answer,rows=first;
   for(let round=0;round<rounds&&maximum-total(rows)>1;round++){
     const texts=linesOf(current);
     if(texts.length>LINES)break;
+    const falseIn=(lines,line)=>slipsIn([lines[line]],rows).filter(({kind})=>kind==="calculation").length,breaks=(before,after,line)=>falseIn(after,line)>falseIn(before,line);
     let best=null;
     const tries=(texts.length?repairs(question,texts,rows,{slips:slipsIn(texts,rows),isRight,valueOf}):[]).flatMap(repair=>{
       // O mesmo valor nas linhas seguintes pode ser outro número («(0+0+3)/3», depois de «xG=3»).
-      const main={line:repair.line,start:repair.token.start,end:repair.token.end,piece:repair.piece},later=repair.sign?[]:carried(texts,repair,valueOf),alone=later.filter(({whole})=>whole);
+      const main={line:repair.line,start:repair.token.start,end:repair.token.end,piece:repair.piece},later=repair.sign?carriedSign(texts,repair):carried(texts,repair,valueOf),alone=later.filter(({whole})=>whole);
       return [[main],...(alone.length&&alone.length<later.length?[[main,...alone]]:[]),...(later.length?[[main,...later]]:[])].map(edits=>({...repair,edits,texts,fixed:applied(texts,edits),text:applied(texts,edits)[repair.line]}));
     });
-    for(const repair of tries){
-      const working=repair.fixed.join("\n"),next=typeof current==="string"?working:{...current,working},graded=regrade(next),points=total(graded);
+    if(!round)tries.push(...withDatum(texts,rows));
+    const known=new Set(tries.length?slipsIn(texts,rows,{all:true}).map(({note})=>note):[]),written=fixed=>{const working=fixed.join("\n");return typeof current==="string"?working:{...current,working}};
+    for(const first of tries){
+      let layers=[first],next=written(first.fixed),graded=regrade(next),points=total(graded);
+      const again=first.calculation&&points<maximum?recalculated(first,{slipsIn:lines=>slipsIn(lines,rows,{all:true}),valueOf,known}):null;
+      if(again?.length>1){const other=written(again.at(-1).fixed),others=regrade(other);if(total(others)>points)[layers,next,graded,points]=[again,other,others,total(others)]}
+      const repair={...first,layers,text:layers.at(-1).fixed[first.line],fixed:layers.at(-1).fixed};
       if(points-total(rows)<2||(best&&points<best.points))continue;
-      const index=ownerOf(graded,rows,repair),before=texts[repair.line];
+      const index=repair.datum?repair.index:ownerOf(graded,rows,repair),before=texts[repair.line];
+      // «16×4=64» está certo: um número trocado que estraga uma igualdade certa não é um engano que se corrigiu.
+      if(layers.length<2&&breaks(texts,repair.fixed,repair.line))continue;
       if(index<0||!(repair.calculation||((repair.elsewhere||repair.chain)&&points===maximum)||(repair.index===index&&repair.close&&onlyCopies(rows,index))||usesRight(graded,index,{before:wrongStatement({...repair,before}),free:(row,later)=>isFree(row,later,repair,isRight)})))continue;
       // Com os mesmos pontos, a que não deixa mais nenhuma linha por explicar.
       const left=points-total(finish(next,graded));
@@ -295,14 +373,21 @@ export function withSingleSlips(question,answer,first,{linesOf,regrade,slipsIn,i
       if(points===maximum&&!left)break;
     }
     if(!best)break;
-    accepted.push(best);
+    accepted.push({...best,text:best.layers[0].text,fixed:best.layers[0].fixed},...best.layers.slice(1));
     ({rows,answer:current}=best);
   }
-  // Cada engano tira 1 ponto à etapa onde está; no ecrã fica o que o aluno escreveu.
-  return accepted.reduceRight((list,repair)=>list.map((row,index)=>{
+  // Cada engano tira 1 ponto à etapa onde está; no ecrã fica o que o aluno escreveu. «r=√26», depois de
+  // «12+4+9=26»: a etapa que já estava certa a partir do engano continua certa (Nota 2).
+  // Uma regra mal aplicada («√(3²+4²)=3+4») não mostra as etapas que o processo certo teria.
+  const implied=(row,index)=>accepted.some(repair=>repair.concept&&repair.index!==index)&&hasText(row.inView)&&!first[index].points;
+  const followed=list=>list.map((row,index)=>implied(row,index)?first[index]:accepted.length&&first[index].points>row.points&&!accepted.some(repair=>repair.index===index)?first[index]:row);
+  return followed(accepted.reduceRight((list,repair)=>list.map((row,index)=>{
     const shown={...row,...Object.fromEntries(["answer","inView","attempt","unfinished"].filter(key=>hasText(row[key])).map(key=>[key,original(row[key],repair)]))},{start,end}=repair.token;
-    if(index!==repair.index)return shown;
+    if(repair.consequence||index!==repair.index)return shown;
+    // O dado mal copiado desconta 1 ponto ao total da pergunta, e não à etapa.
+    if(repair.datum)return first[index];
     const note=repair.calculation?slipsIn([repair.before],first)[0]?.note:null;
-    return charge(shown,note||`escreveste «${around(repair.before,start,end)}» em vez de «${around(repair.text,start,start+repair.piece.length)}»`,!!repair.calculation);
-  }),finish(current,rows));
+    // «2³=6»: não é um engano, é não saber a regra (situação 9).
+    return (repair.concept?chargeConcept:charge)(shown,note||`escreveste «${around(repair.before,start,end)}» em vez de «${around(repair.text,start,start+repair.piece.length)}»`,!!repair.calculation);
+  }),finish(current,rows)));
 }

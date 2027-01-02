@@ -10,14 +10,16 @@
 // - `value(o)`: o número que passa a ser certo, a partir dos valores do aluno (`o`);
 // - `forms(o)`: as expressões que passam a ser certas (a primeira é a que se mostra);
 // - `numbers(o)`: os números da resposta que mudam ({4: valor}), em texto ou expressões;
+// - `needs`: só se segue um valor errado do aluno se estas etapas tiverem pontos;
+// - `work(o)`: as contas por onde a etapa começa («√(4+9)»), para ver se só um dos números está mal calculado;
 // - `copy`: a etapa só transcreve ou conclui, por isso um valor mais simples não a facilita;
 // - `oneRight`: se todas as etapas de `from` valem zero, esta também (probabilidade com as duas
 //   contagens erradas);
 // - `derives`, `integrates`: a função que se deriva ou se primitiva (derivativeStep.js).
 // `null` (ou um valor que não é um número) quer dizer que não se sabe refazer: a etapa fica como está.
 // tests/unit/stepChains.test.mjs confirma que, com os valores certos, tudo dá a resposta do item.
-import {betweenLimits,coefficients,complexOf,complexText,componentsOf,evaluate,exact,inside,linearText,near,numbersIn,onlyZero,signed,solution,solutions,substitute} from "../lib/stepValues.js";
-import {compact} from "../lib/mathWriting.js";
+import {betweenLimits,coefficients,complexForms,complexOf,complexText,componentsOf,evaluate,exact,inside,linearText,near,numbersIn,onlyZero,signed,solution,solutions,substitute} from "../lib/stepValues.js";
+import {compact,sidesOf} from "../lib/mathWriting.js";
 
 const {PI,sqrt,round}=Math;
 const squareRoot=value=>value>=0?sqrt(value):null;
@@ -57,6 +59,13 @@ const withE=value=>{
 // 27^(1/3) dá 3, e não 2,9999999999999996.
 const tidyRoot=(root,power)=>near(round(root*100)/100,root)||near((round(root*100)/100)**power,root**power)?round(root*100)/100:root;
 
+// «C(10)=4+2,5×10=29 €»: quanto vale, no fim.
+const amountOf=text=>evaluate(text)??(typeof text==="string"?evaluate(sidesOf(text).at(-1).replace(/\s*(?:€|euros?|m\/s|u\.?\s*a\.?)\s*$/iu,"")):null);
+// «√(4+9)», para 2±3i.
+const squaresOf=z=>z&&z.every(part=>Number.isInteger(part))?{form:`√(${z[0]**2}+${z[1]**2})`,roots:z.map(Math.abs)}:null;
+// «4800, 2400, 1500, 1200», «4800/2=2400; 4800/3=1500»: o que cada divisão deu.
+const quotientsIn=text=>String(text).replace(/^[^\d]*/u,"").split(/[;\n}]|,\s*(?=\d{3})|\s+(?:e\s+)?(?=\d{3})/u).map(part=>evaluate(sidesOf(part).at(-1)||"")).filter(value=>value!==null).slice(0,4);
+
 export const MATH_STEP_CHAINS={
   // ---------- Banco: missões, treino e mini-exames ----------
   "CRV2-10FUN-STEPS-1":{
@@ -71,11 +80,11 @@ export const MATH_STEP_CHAINS={
   "CRV2-11CD-STEPS-1":{
     derivative:{derives:"x³−2x"},
     substitution:{from:["derivative"],forms:o=>list(substitute(o.derivative,2))},
-    value:{from:["substitution"],value:o=>evaluate(o.substitution)}
+    value:{from:["substitution"],value:o=>amountOf(o.substitution)}
   },
   "CRV2-11CONT-STEPS-1":{
     expression:{data:["C(5,2)"]},
-    value:{from:["expression"],value:o=>evaluate(o.expression)}
+    value:{from:["expression"],value:o=>amountOf(o.expression)}
   },
   "CRV2-12FCONT-STEPS-1":{
     simplification:{from:["factorization"],forms(o){
@@ -87,7 +96,7 @@ export const MATH_STEP_CHAINS={
   "CRV2-12INT-STEPS-1":{
     primitive:{integrates:"x"},
     barrow:{from:["primitive"],forms:o=>list(betweenLimits(o.primitive,0,1))},
-    value:{from:["barrow"],value:o=>evaluate(o.barrow)}
+    value:{from:["barrow"],value:o=>amountOf(o.barrow)}
   },
   "CRV2-10FIN-STEPS-1":{
     interest:{data:["1000×0,05","1000×5/100","1000×5%"]},
@@ -99,28 +108,29 @@ export const MATH_STEP_CHAINS={
     mean:{from:["sum","count"],value:o=>o.sum/o.count}
   },
   "CRV2-11TRIG-STEPS-1":{
-    second:{from:["reference"],forms:o=>written(text=>[text],PI-evaluate(o.reference))},
-    set:{from:["reference","second"],forms:o=>solutionSet("S","x",[evaluate(o.reference),evaluate(o.second)]),copy:true}
+    second:{from:["reference"],forms:o=>written(text=>[text],PI-amountOf(o.reference))},
+    set:{from:["reference","second"],forms:o=>solutionSet("S","x",[amountOf(o.reference),amountOf(o.second)]),copy:true}
   },
   "CRV2-11PE-STEPS-1":{
     expression:{data:["2×3+(−1)×4"]},
-    value:{from:["expression"],value:o=>evaluate(o.expression)},
+    value:{from:["expression"],value:o=>amountOf(o.expression)},
     conclusion:{from:["value"],copy:true,say:o=>near(o.value,0)?{expected:"Os vetores são perpendiculares porque o produto escalar é zero.",accepted:["Como u·v é zero, os vetores são perpendiculares.","São perpendiculares, porque u·v=0.","Sim, porque u·v=0."],conceptGroups:[["perpendiculares","ortogonais"],["0","nulo","anula"]]}:null}
   },
   "CRV2-11SUC-STEPS-1":{
     formula:{data:["3+2(n−1)"]},
     substitution:{from:["formula"],forms:o=>list(substitute(o.formula,10,"n"))},
-    value:{from:["substitution"],value:o=>evaluate(o.substitution)}
+    value:{from:["substitution"],value:o=>amountOf(o.substitution)}
   },
   "CRV2-12CPLX-STEPS-1":{
     real:{data:["2+1"]},imaginary:{data:["1−3","1+(−3)"]},
     result:{from:["real","imaginary"],forms:o=>list(complexText(o.real,o.imaginary)),copy:true}
   },
   "CRV2-12PROB-STEPS-1":{
-    probability:{oneRight:true,from:["favourable","possible"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null}
+    probability:{oneRight:true,from:["favourable","possible"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null},
+    conclusion:{from:["favourable","possible"],copy:true,say:o=>o.favourable>0&&o.favourable<=o.possible?{counts:{favourable:o.favourable,possible:o.possible}}:null}
   },
   "CRV2-12EXPL-STEPS-1":{
-    equation:{from:["rewrite"],forms(o){const k=exponentOfTwo(o.rewrite);return k===null?null:[`2ˣ=2${superscript(k)}`]}},
+    equation:{from:["rewrite"],forms(o){const k=exponentOfTwo(o.rewrite);return k===null?null:[`2ˣ=2${superscript(k)}`,`2^x=2^${k}`]}},
     value:{from:["equation"],value:o=>exponentOfTwo(o.equation)}
   },
   "CRV2-10FUN-EXT-STEPS-1":{
@@ -154,17 +164,17 @@ export const MATH_STEP_CHAINS={
     primitive:{integrates:"x"},
     integral:{data:["∫₀² x dx"]},
     barrow:{from:["primitive"],forms:o=>list(betweenLimits(o.primitive,0,2))},
-    area:{from:["barrow"],value:o=>evaluate(o.barrow)}
+    area:{from:["barrow"],value:o=>amountOf(o.barrow)}
   },
   "CRV2-12CPLX-MOD-STEPS-1":{
     squares:{data:["3²+(−4)²"]},
-    sum:{from:["squares"],value:o=>evaluate(o.squares)},
+    sum:{from:["squares"],value:o=>amountOf(o.squares)},
     root:{from:["sum"],forms:o=>o.sum>=0?written((sum,root)=>/√/.test(root)?[`√${sum}`,`√${sum}=${root}`,root]:[`√${sum}=${root}`],o.sum,sqrt(o.sum)):null},
     modulus:{from:["sum"],value:o=>squareRoot(o.sum)}
   },
   "CRV2-10ELE-DHONDT-STEPS-1":{
     ranking:{from:["quotientsA"],forms(o){
-      const rows=[...numbersIn(o.quotientsA).slice(0,4).map(votes=>[votes,"A"]),...[1,2,3,4].flatMap(k=>[[2800/k,"B"],[1200/k,"C"]])].sort((x,y)=>y[0]-x[0]);
+      const rows=[...quotientsIn(o.quotientsA).map(votes=>[votes,"A"]),...[1,2,3,4].flatMap(k=>[[2800/k,"B"],[1200/k,"C"]])].sort((x,y)=>y[0]-x[0]);
       return rows.length<9||rows[3][0]===rows[4][0]?null:[rows.slice(0,4).map(([votes,party])=>`${exact(votes)}(${party})`).join(">")];
     }},
     allocation:{from:["ranking"],forms(o){
@@ -199,21 +209,21 @@ export const MATH_STEP_CHAINS={
   "CRV2-10FUN-AFIM-STEPS-1":{
     model:{data:["4+1,5x"]},
     substitution:{from:["model"],forms(o){const text=substitute(o.model,10);return text&&[`C(10)=${text}`,text]}},
-    value:{from:["substitution"],value:o=>evaluate(o.substitution)}
+    value:{from:["substitution"],value:o=>amountOf(o.substitution)}
   },
   "CRV2-10GA-DIST-STEPS-1":{
     dx:{data:["3−(−1)"]},dy:{data:["5−2"]},
     formula:{from:["dx","dy"],forms(o){const [x,y]=[o.dx,o.dy].map(inside);return list(x,y)&&[`AB=√(${x}²+${y}²)`,`√(${x}²+${y}²)`]}},
-    distance:{from:["formula"],value:o=>evaluate(o.formula)}
+    distance:{from:["formula"],value:o=>amountOf(o.formula)}
   },
   "CRV2-11CD-TV-STEPS-1":{
     derivative:{derives:"t²+3t"},
     substitution:{from:["derivative"],forms(o){const text=substitute(o.derivative,2,"t");return text&&[`s′(2)=${text}`,text]}},
-    velocity:{from:["substitution"],value:o=>evaluate(o.substitution)}
+    velocity:{from:["substitution"],value:o=>amountOf(o.substitution)}
   },
   "CRV2-12EXPL-MOD-STEPS-1":{
     substitution:{data:["1000×1,07⁵"]},
-    raw:{from:["substitution"],value:o=>evaluate(o.substitution)},
+    raw:{from:["substitution"],value:o=>amountOf(o.substitution)},
     rounded:{from:["raw"],value:o=>round(o.raw),source:o=>o.raw,copy:true}
   },
   "CRV2-10FUN-MOD-STEPS-1":{
@@ -236,7 +246,7 @@ export const MATH_STEP_CHAINS={
     }}
   },
   "CRV2-12CPLX-TRIG-STEPS-1":{
-    trig:{from:["modulus","argument"],forms:o=>trigonometric("z",evaluate(o.modulus),evaluate(o.argument)),copy:true}
+    trig:{from:["modulus","argument"],forms:o=>trigonometric("z",amountOf(o.modulus),amountOf(o.argument)),copy:true}
   },
   "CRV2-12EXPL-LOG-STEPS-1":{
     solution:{from:["exponential"],forms(o){const root=solution(o.exponential);return written((left,text)=>[`x−1=${left} ⇔ x=${text}`,`x=${text}`],root===null?NaN:root-1,root??NaN)}},
@@ -248,17 +258,18 @@ export const MATH_STEP_CHAINS={
     equation:{from:["radius"],forms:o=>o.radius>0?written(square=>[`(x−2)²+(y+1)²=${square}`],o.radius**2):null}
   },
   "CRV2-11CONT-PERM-STEPS-1":{
-    orders:{from:["objects"],forms:o=>factorial(o.objects)===null?null:[`${o.objects}!=${factorial(o.objects)}`,`${o.objects}!`,`${factorial(o.objects)}`]},
-    total:{from:["orders","internal"],value:o=>evaluate(o.orders)*o.internal}
+    // «5!=120», sem tratar A e B como um bloco: falta a ideia toda da pergunta, e não só uma conta.
+    orders:{from:["objects"],needs:["block"],forms:o=>factorial(o.objects)===null?null:[`${o.objects}!=${factorial(o.objects)}`,`${o.objects}!`,`${factorial(o.objects)}`]},
+    total:{from:["orders","internal"],value:o=>amountOf(o.orders)*o.internal}
   },
   "CRV2-11TRIG-MOD-STEPS-1":{
     model:{data:["tg(45°)=h/20"]},
     height:{from:["value"],value:o=>20*o.value}
   },
   "CRV2-12CPLX-POW-STEPS-1":{
-    trig:{from:["modulus","argument"],forms:o=>trigonometric("z³",o.modulus,evaluate(o.argument)),copy:true},
+    trig:{from:["modulus","argument"],forms:o=>trigonometric("z³",o.modulus,amountOf(o.argument)),copy:true},
     algebraic:{from:["modulus","argument"],forms(o){
-      const angle=evaluate(o.argument),text=complexText(o.modulus*Math.cos(angle),o.modulus*Math.sin(angle));
+      const angle=amountOf(o.argument),text=complexText(o.modulus*Math.cos(angle),o.modulus*Math.sin(angle));
       return text&&[`z³=${text}`,text];
     }}
   },
@@ -272,7 +283,7 @@ export const MATH_STEP_CHAINS={
       const [top,bottom]=[2,0].map(x=>evaluate(o.primitive,{x}));
       return list(top,bottom)&&written((a,b)=>[`F(2)−F(0)=${a}−${b}`,`${a}−${b}`,`F(2)=${a} e F(0)=${b}`],top,bottom);
     }},
-    result:{from:["values"],value:o=>evaluate(o.values)}
+    result:{from:["values"],value:o=>amountOf(o.values)}
   },
 
   // ---------- Exame Completo · Modelo 1 ----------
@@ -296,8 +307,8 @@ export const MATH_STEP_CHAINS={
     probability:{oneRight:true,from:["possible","favourable"],value:o=>o.favourable>0&&o.favourable<=o.possible?o.favourable/o.possible:null}
   },
   "MFE1-12CPLX-QUOCIENTE":{
-    algebraic:{from:["numerator"],forms(o){const z=complexOf(o.numerator),text=z&&complexText(z[0]/2,z[1]/2);return text&&[`z=${text}`,text]}},
-    modulus:{from:["algebraic"],value(o){const z=complexOf(o.algebraic);return z&&Math.hypot(...z)}}
+    algebraic:{from:["numerator"],forms(o){const z=complexOf(o.numerator),forms=z&&complexForms(z[0]/2,z[1]/2);return forms&&forms.flatMap(text=>[`z=${text}`,text])}},
+    modulus:{from:["algebraic"],value(o){const z=complexOf(o.algebraic);return z&&Math.hypot(...z)},work:o=>squaresOf(complexOf(o.algebraic))}
   },
   "MFE1-12EXPL-LOGEQ":{
     polynomial:{data:["(x+3)(x−1)=5"]},
@@ -373,9 +384,10 @@ export const MATH_STEP_CHAINS={
       },half);
     }},
     modulus:{from:["roots"],value(o){
-      const first=compact(o.roots).replace(/^(?:z=|s=\{|\{)/,"").split(/∨|ou|;|,(?=\d)|\}/u)[0].replace("±","+"),z=complexOf(first);
+      // «z=(4±6i)/2=2±2i»: o último valor é que segue.
+      const first=compact(o.roots).split(/∨|ou|;|,(?=\d)|\}/u)[0].replace(/^.*=/u,"").replace(/^\{/u,"").replace("±","+"),z=complexOf(first);
       return z&&Math.hypot(...z);
-    }}
+    },work:()=>squaresOf([2,3])}
   },
   "MFE2-12EXPL-SUBSTITUICAO":{
     quadratic:{data:["y²−3y−4=0"]},

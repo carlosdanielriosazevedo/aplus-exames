@@ -7,16 +7,21 @@
 //
 // Só mexe em etapas que o aluno não escreveu à parte. Onde se lê cada uma: app/data/mathStepViews.js.
 import {MATH_STEP_VIEWS} from "../data/mathStepViews.js";
-import {dependenciesOf} from "./stepChains.js";
+import {dependenciesOf,onlyCopies} from "./stepChains.js";
 import {clausesIn,compact,isFinal,isPlainNumber,sidesOf,splitStatements,structure} from "./mathWriting.js";
-import {evaluate,near} from "./stepValues.js";
+import {complexOf,evaluate,near} from "./stepValues.js";
 
 const hasText=value=>typeof value==="string"&&value.trim().length>0;
 // Os membros de cada igualdade, sem os nomes; o último de todos é o resultado.
 function membersOf(text){
   // «r=5 porque √(3²+4²)=5»: a justificação também tem contas.
-  const sides=clausesIn(text).flatMap(part=>splitStatements(part)).flatMap(statement=>sidesOf(statement).flatMap(side=>side.split("≈"))).map(side=>compact(side.replace(/^.*\p{L}[^:]*:\s*(?=[\d(√[\]∫])/u,"").replace(/(?<=[\d)²³!])[\s,;]+\p{L}{2,}[^\d=+*/^]*$/u,"").replace(/^(?:\p{L}{3,}\s+)+(?=lim(?!\p{L}))/u,"").replace(/^[^\d(√[=]*\p{L}{3}[^\d(√[=]*\s(?:é|=|dá|fica|vale)\s+(?=[\d(√])/iu,"").replace(/(?<!\p{L})(?:raiz(?:\s+quadrada)?(?:\s+de)?|sqrt)\s*/giu,"√").replace(/(?<!\p{L})pi(?!\p{L})/giu,"π"))).filter(Boolean);
+  const sides=clausesIn(text).flatMap(part=>splitStatements(part)).flatMap(statement=>sidesOf(statement).flatMap(side=>side.split("≈"))).map(side=>compact(side.replace(/^.*\p{L}[^:]*:\s*(?=[\d(√[\]∫])/u,"").replace(/(?<=[\d)²³!])[\s,;]+\p{L}{2,}[^\d=+*/^]*$/u,"").replace(/^(?:\p{L}{3,}\s+)+(?=lim(?!\p{L}))/u,"").replace(/^[^\d(√[=]*\p{L}{3}[^\d(√[=]*\s(?:é|=|dá|fica|vale)\s+(?=[\d(√]|\p{L}\s*[-−+²³^]\s*\d?)/iu,"").replace(/^(?:\p{L}{2,}\s+)+(?=\d)/u,"").replace(/(?<!\p{L})(?:raiz(?:\s+quadrada)?(?:\s+de)?|sqrt)\s*/giu,"√").replace(/(?<!\p{L})pi(?!\p{L})/giu,"π"))).filter(Boolean);
   return sides.map((member,index)=>({member,final:index===sides.length-1&&(isFinal(member)||isPlainNumber(member)||/^-?\d+\/\d+$/.test(member))}));
+}
+// Os elementos de «{π/6; 5π/6}»; null se não houver nenhum conjunto que se saiba ler.
+function elementsIn(text){
+  const inside=text.match(/\{([^{}]*\d[^{}]*)\}/u)?.[1],values=inside?inside.split(/;|,\s+|(?<=\D),|,(?=\D)/u).map(part=>evaluate(part)):[null];
+  return values.includes(null)?null:values;
 }
 const settled=row=>row.correct||row.reason==="copied_data_error";
 // O que se lê numa conta, escrito como o aluno o escreveria: «3²+(−4)²».
@@ -24,11 +29,12 @@ const RAISED="⁰¹²³⁴⁵⁶⁷⁸⁹",shownAs=text=>text.replace(/\^(\d+)/g
 // «√(3²+(−4)²)=√(9+18)»: a mesma parte, na passagem seguinte, com outro valor: «3²+(−4)²=9+18». Se a conta
 // toda continua a valer o mesmo («6/18=3/9»), é só uma simplificação. null quando nada muda.
 function changedPart(reader,members,position,id,part){
-  // «(3,5)» é um par, e não 3,5.
-  const worth=member=>structure(member)?null:evaluate(member);
-  let text=part,last=evaluate(part),whole=worth(members[position].member);
+  // «(3,5)» é um par, e não 3,5; «−2+3i» vale pelas duas partes.
+  const amount=source=>{const value=evaluate(source),complex=value===null&&/i/u.test(source)?complexOf(source):null;return complex?complex[0]+complex[1]*1e-3*Math.PI:value};
+  const worth=member=>structure(member)?null:amount(member);
+  let text=part,last=amount(part),whole=worth(members[position].member);
   for(const {member} of members.slice(position+1)){
-    const next=[].concat(reader.read(member)||[]).map(parts=>parts[id]).find(hasText),value=next?evaluate(next):null,total=worth(member);
+    const next=[].concat(reader.read(member)||[]).map(parts=>parts[id]).find(hasText),value=next?amount(next):null,total=worth(member);
     if(last===null||value===null)break;
     if(near(value,last))continue;
     if(text!==part||(whole===null)!==(total===null)||(whole!==null&&near(whole,total)))break;
@@ -39,7 +45,7 @@ function changedPart(reader,members,position,id,part){
 // As contas desta etapa que se veem nas outras, para corrigir com os valores do aluno (Nota 2).
 export function partsInView(question,id,lines){
   const readers=Object.values(MATH_STEP_VIEWS[question.id]||{}).flatMap(({reads=[]})=>reads).filter(reader=>reader.ids.includes(id)&&!reader.sentence);
-  return readers.flatMap(reader=>lines.flatMap(line=>membersOf(line).filter(({final})=>!final||reader.partial).flatMap(({member})=>[].concat(reader.read(member)||[]).map(parts=>({text:parts[id],source:line.trim()}))))).filter(({text})=>hasText(text)&&!isPlainNumber(text));
+  return readers.flatMap(reader=>lines.flatMap(line=>membersOf(line).filter(({final})=>!final||reader.partial).flatMap(({member})=>[].concat(reader.read(member)||[]).map(parts=>({text:parts[id],source:line.trim(),plain:reader.plain}))))).filter(({text,plain})=>hasText(text)&&(plain||!isPlainNumber(text)));
 }
 
 // `texts`: o que o aluno escreveu em cada etapa, pela ordem delas ("" se não se encontrou). `loose`: as
@@ -52,7 +58,10 @@ export function withStepsInView(question,results,{texts,lines=[],loose=[],grade}
     const view=views[steps[index].id],shown=own[index]||results[index].attempt;
     if(!view?.reads)continue;
     for(const reader of view.reads){
-      for(const source of hasText(shown)?[shown]:reader.sentence?lines:loose)for(const [place,{member,final},members] of (reader.sentence?[{member:source,final:false}]:membersOf(source)).map((part,index,all)=>[index,part,all]))for(const parts of [].concat(reader.read(member)||[])){
+      // «f′(x)=3(x²+1)²×(x²+1)′», e só depois «f′(x)=6x(x²+1)²»: a linha que não é de nenhuma etapa também mostra
+      // as anteriores, se estiver toda certa.
+      const unused=hasText(shown)&&!reader.sentence?loose.filter(line=>!line.includes(shown)&&!shown.includes(line)):[];
+      for(const source of hasText(shown)?[shown,...unused]:reader.sentence?lines:loose)for(const [place,{member,final},members] of (reader.sentence?[{member:source,final:false}]:membersOf(source)).map((part,index,all)=>[index,part,all]))for(const parts of [].concat(reader.read(member)||[])){
         // Uma etapa lida errada numa conta pode estar certa noutra: «(4−1,6−2)=(3,5)» e, a seguir, «√(9+25)».
         const missing=reader.ids.filter(id=>!hasText(own[at(id)])||(rows[at(id)].inView&&!rows[at(id)].points));
         if(!missing.length||(final&&!reader.final))continue;
@@ -61,7 +70,7 @@ export function withStepsInView(question,results,{texts,lines=[],loose=[],grade}
         const known=reader.ids.filter(id=>!missing.includes(id)&&parts[id]),agree=known.every(id=>{const row=grade(steps[at(id)],parts[id]);return row&&(settled(row)===settled(rows[at(id)]))});
         const right=graded.filter(({row})=>settled(row)).length;
         // Sem nenhuma parte certa, pode não ser esta conta: «(5−1)/(4−2)» não é Δy/Δx.
-        if(!graded.length||!agree||!(right||(known.length&&agree)||(reader.anchored&&reader.ids.length===1))||(reader.final&&final&&!reader.partial&&right<graded.length))continue;
+        if(!graded.length||!agree||(unused.includes(source)&&right<graded.length)||!(right||(known.length&&agree)||(reader.anchored&&reader.ids.length===1))||(reader.final&&final&&!reader.partial&&right<graded.length))continue;
         for(const {id,row:read} of graded){
           const position=at(id);
           if(hasText(own[position])&&!settled(read))continue;
@@ -76,7 +85,7 @@ export function withStepsInView(question,results,{texts,lines=[],loose=[],grade}
 }
 
 // Depois de tudo corrigido: as etapas que uma resposta certa diz ou não deixa dúvidas de que foram feitas.
-export function withImpliedSteps(question,results,{blank,textOf,slipped,almost,lines=[]}){
+export function withImpliedSteps(question,results,{blank,textOf,slipped,almost,grade,lines=[]}){
   const views=MATH_STEP_VIEWS[question.id],steps=question.response.steps;
   if(!views)return results;
   const rows=[...results],at=id=>steps.findIndex(step=>step.id===id);
@@ -112,6 +121,18 @@ export function withImpliedSteps(question,results,{blank,textOf,slipped,almost,l
     if(open)continue;
     if(view.instead?.when.test(source))for(const id of view.instead.steps)credit(id,source);
   }
+  // «z=2cis(π/3)», depois de «|z|=2» e «arg(z)=2π/3»: a etapa só junta o que já estava certo, e um dos valores foi
+  // mal copiado (situação 7).
+  for(const [index,step] of steps.entries()){
+    const row=rows[index],from=dependenciesOf(question,step);
+    if(!grade||row.points||row.correct||!onlyCopies(question,step)||from.length<2||!from.every(id=>rows[at(id)].correct&&!rows[at(id)].followedOwnError))continue;
+    for(const source of [textOf(step,row),row.attempt,...lines].filter(hasText))for(const {member} of membersOf(source))for(const reader of views[step.id]?.reads||[]){
+      if(rows[index].points||!from.every(id=>reader.ids.includes(id))||reader.sentence)continue;
+      const parts=[].concat(reader.read(member)||[]).find(found=>from.every(id=>hasText(found[id])));
+      const wrong=parts?from.filter(id=>!grade(steps[at(id)],parts[id])?.correct):[];
+      if(wrong.length===1)rows[index]=slipped({...row,answer:source},`copiaste «${parts[wrong[0]]}», mas antes tinhas «${rows[at(wrong[0])].answer||rows[at(wrong[0])].inView}»`);
+    }
+  }
   // O que só junta valores que já lá estão, na resolução numa só caixa. Com uma caixa para cada etapa, a app
   // pede a conclusão à parte, e uma caixa em branco é uma etapa por responder.
   if(!lines.length)return rows;
@@ -120,6 +141,9 @@ export function withImpliedSteps(question,results,{blank,textOf,slipped,almost,l
   const unread=lines.map(line=>line.replace(/\p{L}\s*\(\s*x\s*\)\s*=\s*0(?![\d,.])/gu,"")).some(line=>/\d/.test(line)&&!/verific|serve|satisfaz|pertence|(?<!√\s?)2 est[áa] entre/iu.test(line)&&/\p{L}{3}/u.test(line.replace(/(?<!\p{L})(?:sen|sin|cos|tan|log|lim|logo|ent[ãa]o|portanto|porque|pois)(?!\p{L})/giu,""))&&!rows.some(row=>[row.answer,row.inView].some(text=>hasText(text)&&(text.includes(line)||line.includes(text)))));
   for(const [index,step] of steps.entries()){
     const {from,when,lacks}=views[step.id]?.gathers||{},row=rows[index];
+    // «Conjunto solução {π/6, 5π/7}»: a conclusão está escrita, e não é esta.
+    const wanted=elementsIn(String(step.expected));
+    if(wanted&&lines.map(elementsIn).some(found=>found&&(found.length!==wanted.length||!wanted.every(value=>found.some(other=>near(value,other))))))continue;
     if(!from||unread||row.points===row.maxPoints||!(blank(step,row)||row.reason==="incomplete_step")||!from.every(id=>rows[at(id)].points>0))continue;
     const source=from.map(id=>rows[at(id)].inView||textOf(steps[at(id)],rows[at(id)])||"").filter(hasText),shown=[...new Set(source)].join("; ");
     if(!from.some(id=>worked(at(id),textOf(steps[at(id)],rows[at(id)])||"")))continue;

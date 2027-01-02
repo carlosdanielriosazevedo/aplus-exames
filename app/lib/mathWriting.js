@@ -64,7 +64,7 @@ function rowsOf(text){
 // As frases de uma linha: «C(5,2)=10 comissões, porque a ordem não importa», «P=3/5, pela regra de Laplace».
 const LINKS="logo|ent[ãa]o|portanto|donde|assim|por isso|porque|pois|j[áa] que|visto que|uma vez que|pel[ao]|segundo a|onde|em que|nos dois casos|em ambos os casos";
 // «…=2≠0 → não são perpendiculares»: a seta também acaba a frase; em «x → infinito», não.
-const SENTENCE_END=/(?<=[\d)[\]}€%²³°π]|\p{L}{3}|\d\p{Ll})\.\s+(?=[^\s=])|(?<=[\d)[\]}€%²³°!])\s*(?:-+>|→|⇒|=+>)\s*(?=(?!lim|sen|sin|cos|tan|log)\p{L}{3})/u,LINKED=new RegExp(`\\s*[,;:]?\\s+(?=(?:${LINKS})(?!\\p{L}))|\\s*[,;]\\s+(?=(?:[ao]s?\\s+)?\\p{L}{3,}(?:\\s|$)(?![^,;]*=))|(?<=\\p{L}{3})\\s+e\\s+(?=\\p{L}\\s*=)|(?<=[\\d)])\\s+quando\\s+(?=\\p{L}\\s*=)`,"iu");
+const SENTENCE_END=/(?<=[\d)[\]}€%²³°π]|\)['′]|\p{L}{3}|\d\p{Ll}|\s(?:d[eo]|[aà]o?|em|por)\s\p{L}|(?<!\p{L})(?:A[VHO]|CE|u\.?a))\.\s+(?=[^\s=])|(?<=[\d)[\]}€%²³°!])\s*(?:-+>|→|⇒|=+>)\s*(?=(?!lim|sen|sin|cos|tan|log)\p{L}{3})/u,LINKED=new RegExp(`\\s*[,;:]?\\s+(?=(?:${LINKS})(?!\\p{L}))|\\s*[,;]\\s+(?=(?:[ao]s?\\s+)?\\p{L}{3,}(?:\\s|$)(?![^,;]*=))|(?<=\\p{L}{3})\\s+e\\s+(?=\\p{L}\\s*=)|(?<=[\\d)])\\s+quando\\s+(?=\\p{L}\\s*=)`,"iu");
 // «Como», «São 4 observações», «Há 3 vermelhas»: palavras que só ligam.
 const OPENING=new RegExp(`^(?:(?:${LINKS}|como|e|tem de ser|t[êe]m de ser|tem que ser|temos de ter|deve ser|[ée] preciso(?: que)?|s[óo] (?:existe|est[áa] definid[oa]) (?:se|quando))\\s*,?\\s+(?=\\S)|(?:s[ãa]o|h[áa]|temos|tenho|existem|ficam?|fic(?:o|a|am|amos) com)\\s+(?=\\d))`,"iu");
 // «Pela regra de Ruffini: x²−2x−3»: o que se usou não faz parte da resposta.
@@ -74,10 +74,25 @@ const LAW=/^pel[ao]\s+(?:regra|lei|f[óo]rmula|teorema|defini[çc][ãa]o)(?:\s+d
 const opened=text=>text.replace(METHOD,"").replace(LAW,"").replace(OPENING,"").trim();
 export const sentencesIn=line=>String(line).split(SENTENCE_END).map(opened).filter(Boolean);
 // «P=3/5 (regra de Laplace)»: a observação entre parênteses é outra frase.
-export const clausesIn=line=>String(line).replace(/\s+\((\p{L}{3}[^()]*\p{L}{3}[^()]*|[-−]?\d[^()]*\s\p{L}{3}[^()]*\s\p{L}{3}[^()]*|\p{L}{1,2}\s[^()\d=]*\p{L}{4,}[^()\d=]*|[^()]*=[^()]*\s\p{L}{4,}[^()]*)\)\s*$/u,", por isso $1").split(LINKED).map(opened).filter(Boolean);
+export const clausesIn=line=>String(line).replace(/\s+\((\p{L}{3}[^()]*\p{L}{3}[^()]*|[-−]?\d[^()]*\s\p{L}{3}[^()]*\s\p{L}{3}[^()]*|\p{L}{1,2}\s[^()\d=]*\p{L}{4}[^()\d=]*|[^()]*=[^()]*\s\p{L}{4}[^()]*)\)\s*$/u,", por isso $1").split(LINKED).map(opened).filter(Boolean);
+// «casos possíveis: 3+2=5, favoráveis: 3», «2+4+4+6=16, 4 valores», «C(10)=4+15=19, 19 €»: outra ideia. Primeiro vê-se
+// o que vem a seguir à vírgula, e só depois o que está para trás: ao contrário, um texto comprido prendia o ecrã.
+function apartIn(line){
+  const text=String(line),parts=[];
+  let from=0;
+  for(const {0:gap,index} of text.matchAll(/,\s+/gu)){
+    const after=text.slice(index+gap.length,index+gap.length+80),labelled=/^(?:\p{L}|(?:os\s+)?\d\s+\p{L}{3})[^,;:=\d]{0,40}:\s*[-−\d(√]/u.test(after),counted=/^\d+(?:[.,]\d+)?\s*(?:€|\p{L}{2})/u.test(after);
+    if(!labelled&&!counted)continue;
+    const before=text.slice(0,index),colon=before.lastIndexOf(":"),equal=before.lastIndexOf("=");
+    if(!(labelled&&colon>=0&&/\d/u.test(before.slice(colon)))&&!(counted&&equal>before.lastIndexOf(",")&&/\d$/u.test(before)))continue;
+    parts.push(text.slice(from,index));
+    from=index+gap.length;
+  }
+  return [...parts,text.slice(from)];
+}
 // As igualdades que a linha enumera («soma=16, média=4»), também sem a comparação final («u·v=2≠0»).
-export const listedIn=line=>String(line).split(/(?<==[^:]*):\s+(?=[^:=]+=)/u).flatMap(splitListed).flatMap(text=>text.split(/,\s+(?=(?:[^,;=]|(?<=\d),(?=\d))*[<>≤≥])/u)).map(text=>text.trim()).filter(Boolean).flatMap(text=>{
-  const plain=text.replace(/(?<==[^=≠<>≤≥]*[\d)²³€])\s*(?:≠|!=|<|>|≤|≥)\s*[^=≠<>≤≥]*$/u,"");
+export const listedIn=line=>apartIn(line).flatMap(part=>part.split(/:(?<==[^:]*:)\s+(?=[^:=]+=)/u)).flatMap(splitListed).flatMap(text=>text.split(/,\s+(?=(?:[^,;=]|(?<=\d),(?=\d))*[<>≤≥])/u)).map(text=>text.trim()).filter(Boolean).flatMap(text=>{
+  const plain=text.replace(/(?:≠|!=|<|>|≤|≥)(?<==[^=≠<>≤≥]*[\d)²³€]\s*(?:≠|!=|<|>|≤|≥))[^=≠<>≤≥]*$/u,"").trim();
   return plain===text?[text]:[plain,text];
 });
 

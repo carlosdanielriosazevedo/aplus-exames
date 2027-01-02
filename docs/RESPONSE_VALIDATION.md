@@ -139,6 +139,9 @@ What the criteria say, in our own words, and where each rule lives:
   one (`Δx=2` for `Δy`). `answerShapes.js` reads sets, pairs, intervals, matrices and monotony written in
   other ways. `answerSentences.js` has one rule per text step. `app/data/mathAnswerForms.js` lists
   answers that cannot be deduced from the model answer.
+- **A resolution told in words counts like a written one.** `app/lib/spokenMath.js` turns `somei os valores e deu 16;
+  dividi 16 por 4 e deu 4` into `soma=16`, `16/4=4`. It never corrects a calculation, and it leaves alone what the
+  student denies or only supposes.
 - **Layout is not graded.** On a phone the whole resolution often comes in one paragraph (`Δy=2. Δx=4. m=1/2`,
   `3x=12, logo x=4`). When the grader does not understand everything as written, it also tries the same text
   with one statement per line (`layoutsOf`) and keeps the best reading. A wrong resolution in one line never
@@ -164,7 +167,19 @@ What the criteria say, in our own words, and where each rule lives:
   wrote, never the repaired text. Step boxes do not use this search.
 - **A slip that changed nothing** (`1,5×11+4=19`, with the rest right) also costs 1 point, once, in the step of
   that line. Rule: `app/lib/lineChecks.js`. Only what is proven false counts.
-- **Situation 12** costs 1 point only when the question asks for that form. **Situation 16:** leaving the
+- **A line that contradicts another line** (`x−1>0 ⇔ x<1`, `y=2x+1` after reaching `y=2x−1`, `a derivada de x³ é 4x²`)
+  is also a slip, when it can be proven. Rule: `app/lib/lineEquivalences.js`. When the slip changes later
+  calculations, those are redone from it and cost nothing more (Note 2): `6+7+9+10=33`, `40−33=7`.
+- **Situation 9: a broken rule leaves the step at half, at most**, and the next steps count by what was done from
+  it (Note 2): `x−2=−1 ⇔ x=−1`, `r=25` read from `r²=25`, the factor `x−1` for the root −1.
+- **Situations 11, 14 and 15: rounding.** The final result with other decimal places than asked, or badly rounded,
+  costs 1 point in the step of the final result (`P(5)=1402,55` when units are asked: it is not a missing step).
+  An interval has two ends and is one result: 1 point, once. An intermediate value with fewer decimal places than
+  asked, or badly rounded, costs 1 point of the total, once. Rounding too early and so reaching another result
+  (`1,07⁵=1,4`, so 1400) leaves that step and the next ones at half. Writing `=` for `≈` costs nothing. Every
+  question that asks for a rounding must be in `app/data/mathRounding.js` (there is a test); rules in
+  `app/lib/rounding.js`.
+- **Situation 12** costs 1 point only when the question asks for that form (also `1,11 rad` when degrees are asked). **Situation 16:** leaving the
   unit out costs nothing. A *wrong* unit costs 1 point of the total: this is our reading, not a written rule.
 - **Two values for the same quantity** (`m=1/2`, then `m=1`) with nothing else written score 0 and stay “por
   rever”. With the working in sight, the wrong one is a slip (−1).
@@ -186,14 +201,45 @@ before running the grader:
 | Other valid methods (67) | 60% | 79% | 1%, 26% |
 | Mixed, after those fixes (68) | 87% | 95% | 3%, 23% |
 
+Second round (2027-01-02), closer to how people write on a phone: told in words, everything in one line,
+abbreviations. “Published” is the version of 2027-01-01:
+
+| Batch (style) | Full marks at first try | Published |
+| --- | --- | --- |
+| 11: notes and short sentences (82) | 94% (used to build) | 94% |
+| 12: other layouts and methods (71) | 65% (used to build) | 65% |
+| 13: told in words (107) | 78% | 77% |
+| 14: told in words, one line (107) | 77% | 69% |
+| 15: phone writing, no accents (107) | 93% | 81% |
+| 16: typical resolutions (66) | 98% | 94% |
+
+With one mistake, marked by hand with the criteria before running the grader (423 resolutions, 7 batches; “in range”
+means inside the marks the criteria allow):
+
+| Batch | In range at first try | Published |
+| --- | --- | --- |
+| 13e, 14e, 15e: told in words (152) | 126 | 113 |
+| 16e, 17e: one slip, the rest coherent with it (130) | 105 | 103 |
+| 18e, 19e: slips of every kind (141) | 97 | 92 |
+
+About 25 of those hand marks were corrected afterwards, when the criteria allowed another reading or the exam's rounding
+rule had been forgotten. All batches are now in `tests/unit/mathEverydayResolutions.fixture.mjs`: 537 right and 421 with
+one mistake give what the criteria say, and the 4 that do not are in `KNOWN_LIMITS`.
+
+Joining the lines of the 540 right resolutions with a comma, a semicolon, a full stop, `logo` or an arrow: 99% keep full
+marks (79% to 80% before) and none loses a point for a slip that is not there (12 to 14 before).
+
 **Before changing the grader, write a new batch first and record the first-try rate.**
 
-Known limits: about 1 in 8 new right resolutions may still lose something, mostly wordy ones and processes not
-foreseen in `instead` (“Não conseguimos confirmar esta etapa”). L'Hôpital's rule is not read: to our knowledge it
-is outside the curriculum, and situation 1 asks for processes within it. About 1 in 10 isolated slips goes unnoticed, mostly where it does not change any result; about 1 in
-25 still costs a whole step. A search stops after 30 lines or 1000 readings, and each step remembers what it
-has read (`app/lib/remembered.js`): the worst wrong answer in the fixtures takes about 0.1 s on a laptop,
-and a line of 2000–3000 characters with no sense at all, 1 to 2 s.
+Known limits: in the last two batches, 1 in 14 right resolutions in phone writing and 1 in 50 typical ones lost
+something at first, mostly wordy ones and processes not foreseen in `instead` (“Não conseguimos confirmar esta
+etapa”). L'Hôpital's rule is not read: to our knowledge it is outside the curriculum, and situation 1 asks for
+processes within it. Between 1 in 5 and 1 in 4 single digits changed at random in wordy resolutions go unnoticed (24% to
+28% before), mostly where they change no result; about 1 in 25 still costs a whole step. A miscopied datum (situation
+6) is only recognised in some questions: in the others the resolution loses more than the 1 point the criteria take.
+A search stops after 30 lines or 1000 readings, texts above 1200 characters get fewer readings, and each step remembers
+what it has read (`app/lib/remembered.js`): an answer takes 9 ms at the median and 0.3 s at worst on a laptop, and a
+line of 2000–3000 characters with no sense at all, 1 to 2 s.
 
 ## Practice outside the mini-exam
 

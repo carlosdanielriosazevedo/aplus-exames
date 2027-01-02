@@ -10,12 +10,15 @@ import {equationVariable,holdsAt,rootsIn,runningEquality,sameNumber,satisfies,wr
 import {wrongProperty,wrongRule} from "./stepMistakes.js";
 import {coefficients,near} from "./stepValues.js";
 import {asFunction,definitionIn,derivativeOf,differ,functionFacts} from "./functionFacts.js";
+import {changedFraction,inconsistentLine,inconsistentStatement,parameters} from "./lineEquivalences.js";
 import {numbersOf,OPTIONS,plainMember,readMember,written} from "./memberValues.js";
 
 const FUNCTION_NAMES=/(?<!\p{L})(?:sen|sin|cos|tan|tg|ln|log|exp)(?=\s*\()/giu;
 const valueOf=text=>valuesOf(text,OPTIONS)[0]?.[0];
-// «x=3 v x=1» também diz duas soluções, e «x=π−π/6=5π/6» diz 5π/6.
-const claimsIn=text=>rootsIn(text.split(/∨|\s(?:ou|v)\s/iu).map(part=>part.replace(/^(\s*\p{L}\s*=).*=/u,"$1")).join(" ∨ "));
+// «x=3 v x=1» também diz duas soluções, e «x=π−π/6=5π/6» diz 5π/6; «x=3 é AV e lim f(x)=2» não diz x=2.
+// «sen x» e «cos 2π/3» são «sen(x)» e «cos(2π/3)».
+const withArguments=text=>text.replace(/(?<!\p{L})(sen|sin|cos|tan|tg|ln)\s+([-−]?\d*π(?:\/\d+)?|\p{Ll}(?!\p{L}))/giu,"$1($2)");
+const claimsIn=text=>rootsIn(withArguments(text).split(/∨|\s(?:ou|v)\s/iu).map(part=>part.replace(/^(\s*\p{L}\s*=)((?:(?!(?:sen|sin|cos|tan|tg|ln|log|arc\p{L}+)(?!\p{L}))(?!\p{L}{2}|→|->)|(?<=\p{L})).)*=/u,"$1")).join(" ∨ "));
 // A diferença entre a soma das soluções escritas e a das que deviam lá estar.
 const rootsGap=wanted=>text=>{const values=claimsIn(text)?.roots.map(valueOf);return values?.length===wanted.length&&!values.includes(undefined)?[values.reduce((sum,value)=>sum+value,0)-wanted.reduce((sum,value)=>sum+value,0)]:null};
 const shownNumber=value=>written(Math.round(value*1e4)/1e4);
@@ -25,9 +28,14 @@ const beforeApproximation=side=>side.replace(/≈.*$/u,"").trim();
 const membersOf=(statement,{facts,point})=>sidesOf(statement).map(side=>readMember(beforeApproximation(side),facts,point));
 // false quando se prova que são diferentes; null quando não se sabe.
 function sameMember(a,b){
-  if(a.text!==undefined&&b.text!==undefined)return !!a.pair===!!b.pair?sameNumber(a.text,b.text,OPTIONS):null;
+  if(a.text!==undefined&&b.text!==undefined)return !!a.pair===!!b.pair?sameNumber(a.text,b.text,OPTIONS)||(a.pair&&sameRounded(a,b)?true:sameNumber(a.text,b.text,OPTIONS)):null;
   const [[x]=[],[y]=[]]=[a,b].map(member=>numbersOf(member)||[]);
   return x===undefined||y===undefined?null:x===y||Math.abs(x-y)<=(a.margin||0)+(b.margin||0);
+}
+// «]0,25−0,0347; 0,25+0,0347[=]0,215; 0,285[»: cada extremo, arredondado.
+function sameRounded(a,b){
+  const [mine,theirs]=[a,b].map(numbersOf),shown=compact(b.text).match(/\d+[.,]\d+/gu)||[];
+  return !!mine&&!!theirs&&mine.length===theirs.length&&shown.length===theirs.length&&theirs.every((value,index)=>Math.abs(value-mine[index])<=0.5*10**-shown[index].split(/[.,]/)[1].length+1e-9);
 }
 function falseEquality(statement,context){
   const members=membersOf(statement,context),sides=sidesOf(statement).map(beforeApproximation),found=[];
@@ -43,19 +51,20 @@ function falseEquality(statement,context){
     const concept=a.text!==undefined&&b.text!==undefined&&!a.pair&&wrongProperty(a.text,b.text,OPTIONS),calculation=a.own&&b.own&&!concept,slip=calculation&&a.text===a.shown&&!a.pair?wrongCalculation(a.text,b.shown,OPTIONS):{member:sides[first],note:`«${sides[first]}» não é igual a «${sides[index]}»`};
     const gap=text=>{const all=membersOf(text,context),[p,q]=[all[first],all[index]].map(numbersOf);return p&&q&&p.length===q.length?p.map((value,position)=>value-q[position]):null};
     // «F(3)−F(0)=(8+2)−0=10»: o nome não condiz com as contas a seguir.
-    found.push({...slip,value:a.pair||!Number.isFinite(x)?undefined:x,kind:calculation?"calculation":concept?"concept":"function",chain:!calculation&&!concept&&!isFinal(b.shown)&&!isPlainNumber(b.shown),gap});
+    found.push({...slip,wrong:sides[index],value:a.pair||!Number.isFinite(x)?undefined:x,kind:calculation?"calculation":concept?"concept":"function",chain:!calculation&&!concept&&!isFinal(b.shown)&&!isPlainNumber(b.shown),gap});
   }
   return found.find(({kind})=>kind==="calculation")||found[0]||null;
 }
-// «1402,55≈1503»: o arredondamento tem de ficar perto.
-function falseRounding(statement){
+// «1402,55≈1503»: o arredondamento tem de ficar perto. Quando se pede para arredondar, «1402,55≈1402» também
+// está errado.
+function falseRounding(statement,{rounds=false}={}){
   for(const side of sidesOf(statement)){
     const parts=side.split("≈").map(plainMember);
     for(let index=1;index<parts.length;index++){
       const [a,b]=[parts[index-1],parts[index]],[x,y]=[a,b].map(text=>unknownsIn(text).length?undefined:valueOf(text));
       if(x===undefined||y===undefined||!isPlainNumber(b))continue;
       const digits=compact(b),unit=/[.,]/.test(digits)?10**-digits.split(/[.,]/)[1].length:10**(digits.match(/0*$/)[0].length);
-      if(Math.abs(x-y)>1.01*unit)return {member:b,note:`«${a}» não arredonda para «${b}»`,value:x,kind:"calculation"};
+      if(Math.abs(x-y)>(rounds?.5:1.01)*unit+1e-9)return {member:b,note:`«${a}» não arredonda para «${b}»`,wrong:b,value:Number((Math.round((x+Math.sign(x)*1e-9)/unit)*unit).toFixed(9)),kind:"calculation"};
     }
   }
   return null;
@@ -64,13 +73,31 @@ function falseRounding(statement){
 function equalityHolds(statement,context){
   const members=membersOf(statement,context),compared=members.slice(1).filter((member,index)=>member&&members[index]&&sameMember(members[index],member)!==null).length;
   const variable=equationVariable(statement),solved=(context.solutions[variable]||[]).some(value=>holdsAt(sidesIn(statement,variable),value,OPTIONS)===true);
-  return {compared:compared+Number(solved),right:!falseEquality(statement,{...context,strict:true})&&!falseRounding(statement)&&!wrongSolution(statement,context.solutions)};
+  return {compared:compared+Number(solved),right:!falseEquality(statement,{...context,strict:true})&&!falseRounding(statement,context)&&!wrongSolution(statement,context.solutions)};
 }
 
+// «F(0)=1+C=3» é a equação «1+C=3», e «x−1=2³=8» é «x−1=8».
+function equationOf(statement){
+  const sides=sidesOf(statement);
+  if(sides.length<3)return statement;
+  if(sides.length===3&&/^\s*\p{L}['′]*\s*\(\s*[-−]?\d+\s*\)\s*$/u.test(sides[0]))return sides.slice(1).join("=");
+  return unknownsIn(sides[0]).length===1&&sides.slice(1).every(side=>!unknownsIn(side).length&&valuesOf(side,OPTIONS).length)?`${sides[0]}=${sides.at(-1)}`:statement;
+}
 // ---------- soluções ----------
+// «x=−4 não serve», «−1 é impossível»: o aluno está a pôr essa solução de parte.
+const REJECTED=/(?<!\p{L})n[ãa]o\s+(?:serve|presta|conv[ée]m|interessa|pertence|conta|d[áa]|pode\s+ser|é\s+(?:solu[çc][ãa]o|v[áa]lid[oa]|admiss[íi]vel|poss[íi]vel)|satisfaz|verifica|est[áa]\s+no)|(?<!\p{L})(?:imposs[íi]vel|rejeit\p{L}*|exclu\p{L}*|elimin\p{L}*|descart\p{L}*|fora\s+d[oe])(?!\p{L})/iu;
 const sidesIn=(statement,variable)=>sidesOf(statement).map(side=>compact(side).replace(/ˣ/gu,"^x").split(new RegExp(`(?<!\\p{L})${variable}(?!\\p{L})`,"u")).join("ω"));
 const isSolution=(value,roots,text)=>roots.some(root=>near(value,root)||Math.abs(value-root)<=(/[.,]\d/.test(text)?.05:0));
-function wrongSolution(statement,solutions){
+// A diferença entre os dois lados da equação num ponto (um ângulo sem unidade tanto pode estar em graus).
+function readAt(statement,variable,value){
+  const sides=sidesIn(statement,variable),trig=/sen|sin|cos|tan|tg/iu.test(statement),values=sides.map(side=>readerOf(side,{...OPTIONS,letters:["ω"]})({"ω":[trig&&Math.abs(value)>7?value*Math.PI/180:value,0]})[0]?.[0]);
+  // «cos θ=4/(3×3)=4/9»: compara-se o que tem a incógnita com a última conta.
+  const unknown=Math.max(0,sides.findIndex(side=>side.includes("ω"))),known=sides.length>2?sides.findLastIndex(side=>!side.includes("ω")):1-unknown;
+  return sides.length>1&&known>=0&&!values.includes(undefined)?values[unknown]-values[known]:null;
+}
+function wrongSolution(source,solutions){
+  if(REJECTED.test(source))return null;
+  const statement=withArguments(source);
   const members=sidesOf(statement).map(plainMember),[name,...rest]=members,roots=solutions[name];
   // «x=8+2», «x=40°», quando a solução é outra.
   if(/^\p{Ll}$/u.test(name)&&rest.length===1&&roots?.length&&!unknownsIn(rest[0]).length&&valuesOf(rest[0],OPTIONS).length&&![rest[0],rest[0].replace(/[°º]/gu,"")].some(text=>valuesOf(text,OPTIONS).some(([value])=>isSolution(value,roots,text))))return {member:statement,note:`«${statement}» não é ${roots.length>1?"uma das soluções":"a solução"}`,kind:"solution"};
@@ -84,13 +111,32 @@ function wrongSolution(statement,solutions){
   const variable=equationVariable(statement),known=variable&&solutions[variable];
   if(known?.length&&!/\p{L}['′]*\s*\(/u.test(statement.replace(FUNCTION_NAMES,""))){
     const at=text=>{const values=sidesIn(text,variable).map(side=>readerOf(side,{...OPTIONS,letters:["ω"]})({"ω":[known[0],0]})[0]?.[0]);return values.length===2&&!values.includes(undefined)?[values[0]-values[1]]:null};
-    if(known.every(value=>holdsAt(sidesIn(statement,variable),value,OPTIONS)===false))return {member:statement,note:`«${statement}» não dá ${variable}=${known.map(shownNumber).join(" nem ")}`,kind:"equation",gap:at};
+    // «cos θ=4/9», com θ≈63,6°: a solução está arredondada, e a diferença troca de sinal à volta dela.
+    const rounded=value=>{const decimals=(String(value).split(".")[1]||"").length;if(!decimals||decimals>3)return false;const around=[-1,1].map(way=>readAt(statement,variable,value+way*0.5*10**-decimals));return !around.includes(null)&&around[0]*around[1]<=0};
+    // «x³−2x=0», com as soluções 0 e 2: uma equação destas tem de servir para todas.
+    const failing=known.length>1&&/[²³⁴]|\^/u.test(statement)&&!/sen|sin|cos|tan|tg|ln|log/iu.test(statement)?known.find(value=>holdsAt(sidesIn(statement,variable),value,OPTIONS)===false):undefined;
+    if(failing!==undefined)return {member:statement,note:`«${statement}» não dá ${variable}=${shownNumber(failing)}`,kind:"equation",gap:at};
+    if(known.every(value=>holdsAt(sidesIn(statement,variable),value,OPTIONS)===false&&!rounded(value)))return {member:statement,note:`«${statement}» não dá ${variable}=${known.map(shownNumber).join(" nem ")}`,kind:"equation",gap:at};
   }
   return null;
+}
+// «x−3=1 ou x−2=−1», quando as soluções são 1 e 3: tantas equações como soluções, e uma delas dá outra coisa.
+function wrongBranch(branches,variable,solutions){
+  const known=solutions[variable];
+  if(branches.length<2||known?.length!==branches.length||branches.some(branch=>/^\s*\p{Ll}\s*=/u.test(branch)))return null;
+  const found=branches.map(branch=>linearSolution(branch,variable));
+  if(found.includes(null))return null;
+  const wrong=found.flatMap((value,index)=>known.some(root=>near(root,value))?[]:[index]),all=branches.join(" ou ");
+  // «x−2=1 ou x−2=1»: duas vezes a mesma.
+  if(!wrong.length&&known.some(root=>!found.some(value=>near(root,value))))return {member:all,note:`«${all}» não dá ${variable}=${shownNumber(known.find(root=>!found.some(value=>near(root,value))))}`,kind:"equation"};
+  return wrong.length===1?{member:branches[wrong[0]],note:`«${branches[wrong[0]]}» não dá ${variable}=${known.map(shownNumber).join(" nem ")}`,kind:"equation"}:null;
 }
 // A solução de «ax+b=c»; null para as outras equações.
 function linearSolution(text,variable){
   const [left,right]=sidesOf(text).map(side=>coefficients(side,variable));
+  // «2^x=4»: o expoente, se for um número inteiro.
+  const [,base,power]=compact(text).match(new RegExp(`^(\\d+)\\^\\(?${variable}\\)?=(\\d+)$`,"u"))||[],exponent=base>1?Math.log(Number(power))/Math.log(Number(base)):NaN;
+  if(near(exponent,Math.round(exponent)))return Math.round(exponent);
   if(!left||!right||Math.max(left.length,right.length)!==2)return null;
   const a=(left[1]||0)-(right[1]||0);
   return a?((right[0]||0)-(left[0]||0))/a:null;
@@ -109,8 +155,8 @@ function unsolvedEquation(claim,equation,claimed){
   // Só uma das soluções falha, e a conta que falta fazer é uma só.
   const left=equation.branches.flatMap((branch,index)=>roots.some(root=>solves(root,branch)!==false)?[]:[index]),value=valueOf(wrong[0]);
   // «3x=12 ⇔ x=12−3»: a regra está errada, não é um engano na conta.
-  if(linear.includes(null)||wrong.length!==1||left.length!==1||value===undefined||wrongRule(equation.branches[left[0]],value,linear[left[0]]))return slip;
-  return {...slip,kind:"calculation",value:linear[left[0]],gap:rootsGap([...roots.filter(root=>root!==wrong[0]).map(valueOf),linear[left[0]]]),fixed:text=>{const again=claimsIn(text)?.roots;return again?.length===roots.length&&again.every(root=>equation.branches.some(branch=>solves(root,branch)===true))&&equation.branches.every(branch=>again.some(root=>solves(root,branch)===true))}};
+  if(linear.includes(null)||wrong.length!==1||left.length!==1||value===undefined)return slip;
+  return {...slip,kind:wrongRule(equation.branches[left[0]],value,linear[left[0]])?"concept":"calculation",wrong:wrong[0],value:linear[left[0]],gap:rootsGap([...roots.filter(root=>root!==wrong[0]).map(valueOf),linear[left[0]]]),fixed:text=>{const again=claimsIn(text)?.roots;return again?.length===roots.length&&again.every(root=>equation.branches.some(branch=>solves(root,branch)===true))&&equation.branches.every(branch=>again.some(root=>solves(root,branch)===true))}};
 }
 
 // ---------- duas linhas que se contradizem ----------
@@ -165,7 +211,7 @@ function wrongFunction(statement,facts){
   if(wrong>0)slip||={member:members[wrong],note:`«${members[wrong-1]}» não é igual a «${members[wrong]}»`,kind:"function",chain:!given||compact(members[wrong-1])!==compact(given.text),fixed:text=>{const again=definitionIn(text)?.members||[];return again.length===members.length&&again.every((member,index)=>!index||differ(asFunction(again[index-1],letter),asFunction(member,letter))===false)}};
   if(given&&differ(functions[0],given.f))slip||={member:members[0],note:`escreveste «${sides[0]}=${members[0]}», mas é «${given.text}»`,kind:"function"};
   if(sources.length&&sources.every(source=>differ(functions.at(-1),source,1e-4)))slip||={member:members.at(-1),note:`a derivada não é «${members.at(-1)}»`,kind:"function"};
-  facts.note(key,functions.at(-1));
+  facts.note(key,functions.at(-1),letter);
   return slip;
 }
 
@@ -183,9 +229,10 @@ export function calculationValue(text,asked=""){
 // - `kind`: "calculation" quando os dois lados são contas do aluno, "equation", "solution" ou "function";
 // - `fixed(texto)`: escrito assim, ficava certo? `value`: o que devia dar; `gap(texto)`: a diferença entre os
 //   dois lados; `other`: a outra linha onde pode estar. Servem para encontrar o algarismo (singleSlip.js).
-export function wrongLines(lines,{rounds=false,solutions={},statement:asked=""}={}){
-  const found=[],facts=functionFacts(asked),points={},context={rounds,solutions,facts,point:pointIn(asked)},isVariable=/(?<!\p{L})x(?!\p{L})/u.test(asked);
-  let equation=null,claimed=null,last=null;
+export function wrongLines(lines,{rounds=false,solutions={},curves=[],statement:asked=""}={}){
+  const found=[],facts=functionFacts(asked),points={},context={rounds,solutions,curves,facts,point:pointIn(asked)},isVariable=/(?<!\p{L})x(?!\p{L})/u.test(asked);
+  const substituted=parameters();
+  let equation=null,claimed=null,last=null,fraction=null;
   const add=(line,statement,slip)=>{
     if(!slip||found.some(other=>other.note===slip.note||(other.line===line&&other.statement===statement)||(isPlainNumber(slip.member)&&isPlainNumber(other.member)&&near(valueOf(slip.member),valueOf(other.member)))))return;
     // Com um número trocado, a igualdade tem de continuar a ler-se, e de dar certo.
@@ -198,15 +245,25 @@ export function wrongLines(lines,{rounds=false,solutions={},statement:asked=""}=
     const text=(isVariable?source:source.replace(/(?<=[\d)])\s*x\s*(?=\d)/giu,"×")).replace(/\s*u\.\s*a\.?(?!\p{L})/giu,"");
     // «f(2)=4−8=−4 em x=2» diz duas coisas.
     const pieces=text.split(/\s+(?:em|para|quando)\s+(?=\p{L}\s*=)/iu).flatMap(sentencesIn).flatMap(clausesIn).flatMap(listedIn);
+    add(line,source,inconsistentLine(source,asked));
     for(const piece of pieces)for(const row of splitStatements(piece)){
-      const whole=row.trim(),statements=whole.split(/∨|\s(?:ou|v)\s/iu).map(part=>part.trim());
-      add(line,whole,changedRoot(whole,claimed)||unsolvedEquation(whole,equation,claimed)||changedPoint(whole,line,points)||changedAnswer(whole,last));
+      // «passa em (1,1): 1=2+b»: o que vem antes dos dois pontos não é da equação.
+      const whole=row.trim().replace(/(?<=[\d)²³\p{L}])\s+e$/u,"").replace(/^[^=:]*\p{L}{2}[^=:]*:\s*(?=[-−\d(√]*[^=:]*=[^=]*$)/u,text=>/\)\s*:\s*$/u.test(text)?"":text),statements=whole.split(/∨|\s(?:ou|v)\s/iu).map(part=>part.trim());
+      if(/[<>≤≥]\s*0\s*$/u.test(whole)&&/\//u.test(whole)){add(line,whole,changedFraction(fraction,whole));fraction=whole}
+      add(line,whole,substituted(whole));
+      // «x=2π−π/6=11π/12»: o engano está na conta, e vê-se melhor lá.
+      const miscalculated=statements.length<2&&falseEquality(whole,context)?.kind==="calculation";
+      add(line,whole,changedRoot(whole,claimed)||(miscalculated?null:unsolvedEquation(whole,equation,claimed))||changedPoint(whole,line,points)||changedAnswer(whole,last));
       // «x=2 ou x=−4», antes de rejeitar −4: se a solução certa lá está, a outra pode ser da equação de cima.
       const listsSolution=statements.length>1&&statements.some(statement=>{const [name,value,...rest]=sidesOf(statement);return !rest.length&&value!==undefined&&solutions[name?.trim()]?.some(root=>near(valueOf(value)??NaN,root))});
-      for(const statement of statements)add(line,statement,falseEquality(statement,context)||falseRounding(statement)||(statements.length<2||(!listsSolution&&!equationVariable(statement))?wrongSolution(statement,solutions):null)||wrongFunction(statement,facts));
-      const final=readMember(sidesOf(whole).at(-1).split("≈").at(-1),facts,context.point),variables=new Set(statements.map(statement=>sidesOf(statement).length===2?equationVariable(statement):null));
+      for(const statement of statements)add(line,statement,falseEquality(statement,context)||falseRounding(statement,context)||(statements.length<2||(!listsSolution&&!equationVariable(statement))?wrongSolution(statement,solutions):null)||wrongFunction(statement,facts)||inconsistentStatement(statement,context));
+      const final=readMember(sidesOf(whole).at(-1).split("≈").at(-1),facts,context.point),equations=statements.map(equationOf),variables=new Set(equations.map(statement=>sidesOf(statement).length===2?equationVariable(statement):null));
       if(final?.text!==undefined&&!final.pair&&sidesOf(whole).length>1)last=valueOf(final.text)??last;
-      if(variables.size===1&&!variables.has(null))equation={variable:[...variables][0],branches:statements};
+      // «A: 4800/1=4800»: esse A é o nome da lista, e não uma incógnita.
+      if(variables.size===1&&!variables.has(null)&&!/^\s*\p{Lu}\s*:/u.test(whole)){
+        equation={variable:[...variables][0],branches:equations};
+        add(line,whole,wrongBranch(statements,equation.variable,solutions));
+      }
       else if(claimsIn(whole)?.roots.length)claimed={line,statement:whole};
     }
   });

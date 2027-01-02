@@ -276,7 +276,7 @@ function withoutNoun(text,spec,question){
   if(AREA.test(noun))return /area|integral/.test(label)?found[1]:text;
   if(LENGTH.test(noun))return /distancia|comprimento|raio|norma|altura/.test(label)?found[1]:text;
   // «−2i», na soma dos coeficientes de i.
-  if(noun==="i"&&/coeficientes de i/.test(label))return found[1];
+  if(noun==="i"&&/coeficientes de i/.test(label))return isPlainNumber(sidesOf(found[1]).at(-1))?found[1]:text;
   const words=noun.split(/\s+/);
   if(MEASURES.test(words[0])||(words[0].length<3&&words[0]!=="u")||words.some(word=>/^(?:sen|sin|cos|tg|tan|log|ln|ou|se)$/iu.test(word)))return text;
   return ["other","taken"].includes(verdictOf(noun,spec,question))?text:found[1];
@@ -312,6 +312,8 @@ function rename(statement,spec,question,{boxed,nameOptional}){
   const told=text.match(TOLD);
   if(told&&!NEGATION.test(told[1])&&!/^(?:sen|sin|cos|tg|tan|log|ln|lim|arc\p{L}*)$/iu.test(told[1].trim().split(/\s+/).at(-1))&&profileOf(question,spec).keys.has(keyOf(sidesOf(told[2])[0]))&&verdictOf(told[1],spec,question)!=="other")text=told[2];
   const introduced=text.match(INTRODUCED);
+  // «A escala multiplica a área por 2×3=6»: 6 é o fator, e não a área.
+  if(introduced&&/(?<!\p{L})(?:multiplic|divid|aument|diminu|reduz)\p{L}*(?:\s[^=]*)?\spor$/iu.test(introduced[1]))return numeric?null:{text};
   if(introduced&&(!introduced[2].includes("=")||NAMELIKE.test(sidesOf(introduced[2])[0])||evaluate(sidesOf(introduced[2])[0])!==null)&&(!introduced[1].split(/\s+/).some(word=>FUNCTIONS.test(word))||/^(?:uma?\s+|a\s+)?(?:primitiva|derivada)\s+de\s/iu.test(introduced[1]))&&!(text.includes("=")&&!profileOf(question,spec).keys.has(keyOf(sidesOf(introduced[2])[0]))&&verdictOf(sidesOf(text)[0],spec,question)==="same")){
     const verdict=verdictOf(introduced[1],spec,question);
     if(verdict==="other"||NEGATION.test(introduced[0].slice(0,-introduced[2].length))||(!boxed&&verdict!=="same"))return null;
@@ -342,6 +344,8 @@ function rename(statement,spec,question,{boxed,nameOptional}){
   if(!numeric&&(!nameOptional||/\{[^{}]*\}$/u.test(spec.expected)||(wanted&&keyOf(wanted)===keyOf(first))))return {text};
   // Em várias linhas, «P(5)» pode ser o valor antes e depois de arredondar: fica como está. Numa caixa,
   // não se mexe num nome que a etapa já conhece.
+  // «A e B trocam: 2», «falta: 8»: por palavras, só pode ser desta etapa.
+  if(!boxed&&wanted&&/\p{L}{3}/u.test(first)&&(formsFor(question,spec).names||[]).some(name=>keyOf(name)===keyOf(first)))return {text:`${wanted}=${answer}`};
   if(!boxed&&profileOf(question,spec).keys.has(keyOf(first)))return {text:kept};
   if([nameIn(spec),...(spec.prefixes||[])].some(name=>name&&nameKey(name)===nameKey(first)))return {text:`${first}=${answer}`};
   const verdict=verdictOf(first,spec,question,evaluate(rest.at(-1)));
@@ -386,12 +390,16 @@ export function renamedAnswer(spec,value,{boxed=true,nameOptional=false}={}){
   const text=pieces.join("");
   return text.trim()&&text!==String(value)?{text,...(misnamed?{misnamed}:{}),...(unit?{unit}:{})}:null;
 }
-// Uma resposta que a lista de app/data/mathAnswerForms.js já prevê: {same}, {lacks, onlyLast} ou null.
+// Uma resposta que a lista de app/data/mathAnswerForms.js já prevê: {same}, {lacks, onlyLast}, {rule} ou null.
 // «C(5,2)=12»: a expressão está certa; o valor é da etapa seguinte.
 // `write`: as escritas equivalentes de um texto.
+function factorsIn(text){
+  const list=String(text).replace(/^[^=]*=/u,"").replace(/^\s*\p{L}{3,}[^:]*:/u,"").replace(/[()\s;,×·*]|(?<!\p{L})e(?!\p{L})/gu," ").replace(/\s*([-−–+])\s*/gu,"$1").trim().split(/\s+/u);
+  return list.length>1&&list.every(part=>/^x[-−–+]\d+$/u.test(part))?list.map(part=>part.replace(/[−–]/gu,"-")).sort().join(" "):null;
+}
 export function otherForm(spec,value,write){
-  const {also=[],almost=[],half=[]}=formsFor(spec.question,spec);
-  if(!also.length&&!almost.length&&!half.length)return null;
+  const {also=[],almost=[],half=[],rule=[]}=formsFor(spec.question,spec);
+  if(!also.length&&!almost.length&&!half.length&&!rule.length)return null;
   const text=tidyWriting(value),written=write(text),matches=form=>write(form).some(other=>written.includes(other));
   // «5C2=10»: um dos membros é a resposta e os outros valem o mesmo.
   const sides=sidesOf(text),values=sides.map(side=>evaluate(side));
@@ -401,7 +409,9 @@ export function otherForm(spec,value,write){
   // «r²=(5−2)²+(3+1)²=25» é «r²=25», com as contas pelo meio.
   const ends=sides.length>2&&values[0]===null&&values.slice(1).every(other=>other!==null&&near(other,values.at(-1)))?write(`${sides[0]}=${sides.at(-1)}`):[],ending=form=>write(form).some(other=>ends.includes(other));
   const found=almost.find(([form])=>matches(form)||ending(form))||half.find(([form])=>matches(form)||ending(form));
-  return found?{lacks:found[1],onlyLast:almost.includes(found)}:null;
+  // «(x−2)(x−3)(x−1)» e «x−1, x−2 e x−3»: os mesmos fatores, por qualquer ordem.
+  const factors=factorsIn(text),broken=found?null:rule.find(([form])=>matches(form)||(factors&&factors===factorsIn(form)));
+  return found?{lacks:found[1],onlyLast:almost.includes(found)}:broken?{rule:broken[1]}:null;
 }
 // O nome da resposta é o de outra grandeza? {typed, meant, working} ou null. Serve para não aceitar
 // «P(6)=5/6» por «não sair 6», nem «f(x)=e^x+x²+C» por F(x).

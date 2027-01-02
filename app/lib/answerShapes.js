@@ -132,7 +132,7 @@ const repeatedRegions=text=>tidy(text).split(/,\s+(?=\p{L}[^[\](){},]*[<>≤≥]
 
 // ---------- monotonia ----------
 const DIRECTION=/(de)?cresc\p{L}*/giu;
-const WORDS=[[/(?:at[ée]|antes de|[àa] esquerda de)\s*(?:x\s*=\s*)?(-?\d+(?:[.,/]\d+)?)/iu,value=>({from:-Infinity,to:value})],[/(?:a partir de|depois de|[àa] direita de)\s*(?:x\s*=\s*)?(-?\d+(?:[.,/]\d+)?)/iu,value=>({from:value,to:Infinity})]];
+const WORDS=[[/(?:at[ée]|antes de|[àa] esquerda de)\s*(?:x\s*=\s*)?(-?\d+(?:[.,/]\d+)?)/iu,value=>({from:-Infinity,to:value})],[/(?:a partir de|depois de|[àa] direita de|(?:depois|a partir|[àa] direita) do)\s*(?:x\s*=\s*)?(-?\d+(?:[.,/]\d+)?)/iu,value=>({from:value,to:Infinity})]];
 function regionIn(text){
   const interval=text.match(/[[\](][^[\](){}]*[;,][^[\](){}]*[[\])]/u),condition=text.match(/(?:-?[\d.,/]+\s*[<>≤≥]\s*)?(?<!\p{L})x\s*[<>≤≥]\s*-?[\d.,/]+|-?[\d.,/]+\s*[<>≤≥]\s*x(?!\p{L})/u);
   const word=WORDS.map(([pattern,build])=>{const found=text.match(pattern),value=found?evaluate(found[1]):null;return value===null?null:build(value)}).find(Boolean);
@@ -147,7 +147,8 @@ const plainDirections=text=>text.replace(/(?<!\p{L})(?:f\s+)?(?:desce|diminui|ba
 // Onde a função cresce e onde decresce, por ordem; null quando não se lê tudo.
 function monotonyOf(text){
   const source=plainDirections(tidy(text));
-  if(NEGATION.test(source))return null;
+  // «A derivada é positiva e f decresce»: uma coisa nega a outra.
+  if(NEGATION.test(source)||/(?<!\p{L})(?:positiva\s*(?:,|,?\s+(?:e|logo|por\s+isso|portanto|ent[ãa]o))\s+(?:(?:a\s+fun[çc][ãa]o|f)\s+)?(?:é\s+)?decresc|negativa\s*(?:,|,?\s+(?:e|logo|por\s+isso|portanto|ent[ãa]o))\s+(?:(?:a\s+fun[çc][ãa]o|f)\s+)?(?:é\s+)?cresc)/iu.test(source))return null;
   const marks=[...source.matchAll(DIRECTION)];
   if(!marks.length)return null;
   // O intervalo vem depois da palavra («cresce em ]2,+∞[») ou antes («em ]2,+∞[ cresce»).
@@ -236,7 +237,10 @@ const READERS={
   set(text,wanted){
     const found=listMatching(text,wanted,sameSet,true);
     // «x=π/6 ou x=π−π/6»: as soluções estão certas, falta fazer a conta.
-    if(!found&&wanted.length>1)return listMatching(text,wanted,sameSet)?.parts.every(part=>sidesOf(part).length<3)?"unfinished":false;
+    if(!found&&wanted.length>1&&listMatching(text,wanted,sameSet)?.parts.every(part=>sidesOf(part).length<3))return "unfinished";
+    // «4800, 2400, 1500, 1200»: quatro contas, e uma delas saiu mal.
+    if(!found&&wanted.length>3&&listMatching(text,wanted,(mine,right)=>mine.filter((value,index)=>!same(value,right[index])).length===1,true))return "slip";
+    if(!found&&wanted.length>1)return false;
     // «√4=2» é uma conta, não a solução x=2.
     return !!found&&!(wanted.length===1&&sidesOf(found.parts[0]).length>1&&evaluate(sidesOf(found.parts[0])[0])!==null);
   },

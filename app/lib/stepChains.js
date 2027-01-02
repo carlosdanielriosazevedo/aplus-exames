@@ -15,8 +15,27 @@ export const hasChain=question=>!!MATH_STEP_CHAINS[question?.id];
 export const dependenciesOf=(question,spec)=>entryOf(question,spec)?.from||[];
 // As duas contagens valem zero: a probabilidade também, mesmo que o quociente esteja bem feito.
 export const needsOneRight=(question,spec)=>!!entryOf(question,spec)?.oneRight;
+// Sem nenhum ponto nestas etapas, um valor errado não é um engano que se siga: falta a ideia da pergunta.
+export const needsEarned=(question,spec)=>entryOf(question,spec)?.needs||[];
 // Só transcreve ou conclui: «G(2; 1)», depois de «xG=2» e «yG=1».
 export const onlyCopies=(question,spec)=>!!entryOf(question,spec)?.copy;
+// «|z|=√(4+6)=√10», para z=2+3i: a conta é a certa, com um dos quadrados mal calculado, e o resto é coerente.
+// Devolve {note, concept} ou null.
+export function miscalculatedStart(question,spec,answers,texts){
+  const entry=entryOf(question,spec);
+  if(!entry?.work||entry.from.some(id=>answers[id]?.value===null||answers[id]?.value===undefined))return null;
+  const expected=entry.work(Object.fromEntries(entry.from.map(id=>[id,answers[id].value])));
+  if(!expected)return null;
+  const wanted=numbersIn(expected.form),shapeOf=text=>compact(text).replace(/\d+/gu,"#");
+  for(const statement of texts.flatMap(text=>splitStatements(text))){
+    const sides=sidesOf(statement),at=sides.findIndex(side=>shapeOf(side)===shapeOf(expected.form)),found=at<0?[]:numbersIn(sides[at]),wrong=found.flatMap((value,index)=>near(value,wanted[index])?[]:[index]);
+    if(wrong.length!==1||!near(evaluate(sides[at])??NaN,evaluate(sides.at(-1))??Infinity))continue;
+    const [index]=wrong,root=expected.roots[index];
+    // «3²=6» é fazer a potência como um produto.
+    return {note:`${root}² é ${wanted[index]}, não ${found[index]}`,concept:near(found[index],2*root)&&root>2};
+  }
+  return null;
+}
 // A função que a etapa manda derivar ou primitivar.
 export const functionOf=(question,spec)=>{const {derives,integrates}=entryOf(question,spec)||{};return derives||integrates?{derives,integrates}:null};
 
@@ -29,11 +48,16 @@ export function answerValue(spec,raw,nameOptional){
   if(!last)return null;
   // «Δx=5, Δy=3»: cada etapa fica com a sua.
   const called=nameKey(nameOf(spec).slice(0,-1)),named=called&&statements.length>1?statements.findLast(row=>row.includes("=")&&nameKey(sidesOf(row)[0])===called):null;
-  if(spec.type!=="expression")return evaluate(sidesOf(named||last).at(-1).replace(/≈/g,""));
+  if(spec.type!=="expression"){
+    // «5 valores»: o número, sem o que ele conta.
+    const side=sidesOf(named||last).at(-1).replace(/≈/g,"");
+    return evaluate(side)??evaluate(side.match(/^\s*(?:s[ãa]o|h[áa]|temos)?\s*(\d+(?:[.,]\d+)?)\s+\p{L}{3,}[^\d]*$/iu)?.[1]||"");
+  }
   // «f′(x)=3x²+2 ⇔ f′(2)=14»: a resposta é a afirmação sobre f′(x).
   const name=nameOptional?nameKey(nameOf(spec).slice(0,-1)):"",own=name?statements.findLast(row=>row.includes("=")&&nameKey(sidesOf(row)[0])===name):null;
+  // «(x−2)²+(y+3)²=12+4+9=26»: o que segue é «(x−2)²+(y+3)²=26».
   const sides=sidesOf(own||last);
-  return nameOptional&&sides.length>1?sides.at(-1):last;
+  return nameOptional&&sides.length>1?sides.at(-1):sides.length>2&&!/[∨;]|(?<!\p{L})(?:ou|e|v)(?!\p{L})/u.test(last)?`${sides[0]}=${sides.at(-1)}`:last;
 }
 export function expectedValue(spec,nameOptional){
   if(spec.type==="numeric")return Number(spec.value);

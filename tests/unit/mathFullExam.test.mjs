@@ -192,7 +192,9 @@ const W={
   "MFE1-12FCD-TANGENTE":[[{slope:"2",tangent:"y=2x-1"},10],[{slope:"2",tangent:"y=2x"},4]],
   "MFE1-12IE-PROPORCAO":[
     [{proportion:"0,25",standardError:"0,0177",margin:"0,0347",lower:"0,215",upper:"0,285"},15],
-    [{proportion:"p̂=150/600=0,25",standardError:"EP=0,0177",margin:"ME=0,0347",lower:"a=0,2153",upper:"b=0,2847"},15],
+    [{proportion:"p̂=150/600=0,25",standardError:"EP=0,0177",margin:"ME=0,0347",lower:"a=0,215",upper:"b=0,285"},15],
+    // Os extremos pedem-se às milésimas: com outras casas decimais, 1 ponto a menos no resultado final (situação 15).
+    [{proportion:"p̂=150/600=0,25",standardError:"EP=0,0177",margin:"ME=0,0347",lower:"a=0,2153",upper:"b=0,2847"},14],
     // Divide por n sem tirar a raiz quadrada: perde só essa etapa, porque o resto parte do seu valor.
     [{proportion:"0,25",standardError:"0,0003",margin:"0,0006",lower:"0,249",upper:"0,251"},12],
     // Usa 150 em vez de p̂.

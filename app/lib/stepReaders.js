@@ -46,9 +46,10 @@ export const brackets=(id,{limits="",...revealed}={})=>({ids:[id,...Object.keys(
 // «(4−1,6−2)», «]50−3;50+3[».
 export const pairOf=(first,second)=>({ids:[first,second],read(text){const parts=structure(text)?.parts;return parts?.length===2?{[first]:parts[0],[second]:parts[1]}:null}});
 // «]0,215; 0,285[»: os dois extremos, no próprio intervalo.
-export const endsOf=(first,second)=>({ids:[first,second],final:true,partial:true,read(text){
+export const endsOf=(first,second)=>({ids:[first,second],final:true,partial:true,plain:true,read(text){
   // «de 72,06 a 77,94».
-  const found=text.match(/^(?:de|entre)(-?\d+(?:[.,]\d+)?)(?:a|e|at[ée])(-?\d+(?:[.,]\d+)?)$/iu);
+  // «72,06 g e 77,94 g», sem mais nada.
+  const found=text.match(/^(?:de|entre)(-?\d+(?:[.,]\d+)?)(?:a|e|at[ée])(-?\d+(?:[.,]\d+)?)$/iu)||text.match(/^(-?\d+[.,]\d+)(?:g|%)?(?:e|a|;)(-?\d+[.,]\d+)(?:g|%)?$/iu);
   return found?{[first]:found[1],[second]:found[2]}:pairOf(first,second).read(text);
 }});
 // «lim (x−3)(x+3)/(x−3)=lim (x+3)=6».
@@ -61,6 +62,9 @@ export const limitMembers=(factorization,simplification)=>({ids:[factorization,s
 export const chainRule=(inner,outer,innerDerivative)=>({ids:[inner,outer,innerDerivative],read(text){
   const factor="(\\d+)\\*?\\(([^()]+)\\)\\^\\(?(\\d+)\\)?",rest="(?:\\(([^()']+)\\)|([^()*']+))";
   const straight=text.match(new RegExp(`^${factor}\\*?${rest}$`,"u")),turned=text.match(new RegExp(`^${rest}\\*${factor}$`,"u"));
+  // «3(x²+1)²×(x²+1)′»: ainda sem a derivada da função interior.
+  const open=text.match(new RegExp(`^${factor}\\*?\\(([^()]+)\\)'$`,"u"));
+  if(open&&open[2]===open[4])return {[inner]:open[2],[outer]:`${open[1]}u^${open[3]}`};
   const [number,inside,power,derivative]=straight?[straight[1],straight[2],straight[3],straight[4]||straight[5]]:turned?[turned[3],turned[4],turned[5],turned[1]||turned[2]]:[];
   return number?{[inner]:inside,[outer]:`${number}u^${power}`,[innerDerivative]:derivative}:null;
 }});

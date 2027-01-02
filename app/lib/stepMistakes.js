@@ -55,8 +55,10 @@ const figures=text=>(compact(text).match(/\d+(?:[.,]\d+)?/g)||[]).map(number=>Nu
 // não mudou ao passar de membro.
 export function wrongRule(equation,found,target){
   const numbers=figures(equation);
-  if(close(found,-target)||(target&&close(found,1/target)))return true;
-  return numbers.some((a,i)=>numbers.some((b,j)=>i!==j&&[a+b,a-b,b-a,-a-b,a*b,-a*b,a/b,-a/b].some(value=>!close(value,target)&&close(value,found))));
+  // Em «1=2+b», ninguém multiplica nem divide: «b=−2» é um engano, e não uma regra.
+  const scaled=/\d\*?\p{L}|\p{L}\*?\d|\/|\^/u.test(compact(equation));
+  if(close(found,-target)||(scaled&&target&&close(found,1/target)))return true;
+  return numbers.some((a,i)=>numbers.some((b,j)=>i!==j&&[a+b,a-b,b-a,-a-b,...(scaled?[a*b,-a*b,a/b,-a/b]:[])].some(value=>!close(value,target)&&close(value,found))));
 }
 
 // ---------- contas ----------
@@ -163,6 +165,8 @@ export function writtenMistake({links,target,right,start=null,repeats=()=>false,
   // «sen x=1/2 ⇔ x=π/6», quando se pede 5π/6: resolve a equação, por isso não é um engano na conta.
   if(previous.member===undefined&&follows(previous)===true)return null;
   if(previous.member!==undefined&&isPlainNumber(previous.member)&&isPlainNumber(wrong.member??""))return null;
+  // «1000×1,4=1400»: a conta está bem feita; o que falhou foi arredondar antes.
+  if(previous.member!==undefined&&wrong.member!==undefined&&sameValue(previous.member,wrong.member,options)===true)return null;
   if(previous.member!==undefined&&wrong.member!==undefined)return {verdict:wrongProperty(previous.member,wrong.member,options)?"concept":"slip",from:previous.member,to:wrong.member,last:working===1};
   if(previous.member!==undefined)return null;
   return {verdict:wrongRule(previous.text,final,target)?"concept":"slip",from:previous.text,to:wrong.text,ofEquation:true,last:working===1};
